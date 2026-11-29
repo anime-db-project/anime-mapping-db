@@ -6,6 +6,8 @@ import json
 import re
 import sqlite3
 import unicodedata
+
+from anime_mapping_db.title_catalogue_specs import CATALOGUES
 from contextlib import closing
 from pathlib import Path
 
@@ -16,6 +18,7 @@ LANGUAGE_TAG = re.compile(r"[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2})?")
 # AOD already includes names in its existing downloadable JSONL snapshot.
 # Native API collectors project only name fields alongside their IDs.
 NATIVE_SOURCES = {
+    **{key: value[0] for key, value in CATALOGUES.items()},
     "animeon": "animeon",
     "allanime": "allanime",
     "kodik_materials": "kodik",

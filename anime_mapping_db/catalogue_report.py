@@ -8,8 +8,10 @@ from pathlib import Path
 
 from anime_mapping_db.malsync_authorized import PROVIDERS
 from anime_mapping_db.native_ids import ANCHORS, positive_id
+from anime_mapping_db.title_catalogue_specs import CATALOGUES
 
 _NATIVE = {
+    *CATALOGUES,
     *PROVIDERS,
     "aniliberty",
     "anime365",

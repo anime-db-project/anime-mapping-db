@@ -482,6 +482,31 @@ for _provider, _display, _url in (
     )
 
 
+# Independent title/alias catalogues. Full collection and public redistribution
+# must be explicitly allowed by the provider; credentials are not permission.
+from anime_mapping_db.title_catalogue_specs import CATALOGUES
+
+for _importer, (_provider, _url, _mode) in CATALOGUES.items():
+    _switch = f"MAPPINGS_ENABLE_{_provider.upper()}_TITLES"
+    if os.environ.get(_switch, "").strip() and not _env_bool(_switch, True):
+        continue
+    SOURCE_SPECS += (
+        MappingSourceSpec(
+            name=f"{_provider.upper()} title and alias catalogue",
+            url=_url,
+            importer=_importer,
+            required=False,
+            license_note="Only IDs and names; explicit provider permission for bulk collection and redistribution required.",
+            collection_mode=_mode,
+            collection_interval_hours=168.0,
+            credential_env="MAPPINGS_MAL_CLIENT_ID" if _provider == "mal" else None,
+            permission_env=f"MAPPINGS_{_provider.upper()}_TITLES_PERMISSION_CONFIRMED",
+            supplemental=True,
+            reference_only=True,
+        ),
+    )
+
+
 def source_preflight(spec: MappingSourceSpec) -> str | None:
     """Return a non-sensitive skip reason, never a credential value."""
     if not spec.url:

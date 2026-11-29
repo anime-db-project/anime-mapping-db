@@ -7,6 +7,7 @@ import os
 import re
 import sqlite3
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
@@ -17,6 +18,18 @@ from anime_mapping_db.title_names import project_names
 
 URL = "https://kodik-api.com/list"
 PAGE_SIZE = 100
+
+
+def worldart_id(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    url = urlsplit(value)
+    if url.scheme not in ("http", "https") or url.hostname not in ("world-art.ru", "www.world-art.ru"):
+        return None
+    if url.path != "/animation/animation.php":
+        return None
+    ids = parse_qs(url.query).get("id", [])
+    return positive_id(ids[0]) if len(ids) == 1 else None
 
 
 def validate_rows(rows: object) -> list[dict]:
@@ -87,6 +100,8 @@ def fetch_catalogue(client: httpx.Client, token: str) -> list[dict]:
                     "kinopoisk": kp,
                     "imdb": imdb,
                     "kodik_translation": translation,
+                    "worldart": worldart_id(item.get("worldart_link")),
+                    "translation_type": info.get("type") if info.get("type") in ("voice", "subtitles") else None,
                     "title_names": project_names(
                         item,
                         (

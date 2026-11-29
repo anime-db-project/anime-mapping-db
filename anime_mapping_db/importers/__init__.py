@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from functools import partial
+
+from anime_mapping_db.title_catalogues import import_catalogue
+from anime_mapping_db.title_catalogue_specs import CATALOGUES
 from anime_mapping_db.allanime import import_allanime
 from anime_mapping_db.kodik_materials import import_kodik
 from anime_mapping_db.animeon import import_animeon
@@ -67,6 +71,7 @@ IMPORTERS = {
 }
 
 SUPPLEMENTAL_IMPORTERS = {
+    **{key: partial(import_catalogue, key) for key in CATALOGUES},
     **AUTHORIZED_IMPORTERS,
     "animeon": import_animeon,
     "kodik_materials": import_kodik,

@@ -1,10 +1,6 @@
 name: Collect mapping sources
 
 on:
-  # Explicitly authorized single retry. Other pushes never collect sources.
-  push:
-    branches: [main]
-    paths: [".github/workflows/collect-sources.yml"]
   workflow_dispatch:
     inputs:
       force_all_sources:
@@ -32,6 +28,20 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  MAPPINGS_MAL_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_MAL_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_MAL_TITLES: ${{ vars.MAPPINGS_ENABLE_MAL_TITLES }}
+  MAPPINGS_SHIKIMORI_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_SHIKIMORI_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_SHIKIMORI_TITLES: ${{ vars.MAPPINGS_ENABLE_SHIKIMORI_TITLES }}
+  MAPPINGS_ANILIST_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANILIST_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANILIST_TITLES: ${{ vars.MAPPINGS_ENABLE_ANILIST_TITLES }}
+  MAPPINGS_KITSU_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_KITSU_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_KITSU_TITLES: ${{ vars.MAPPINGS_ENABLE_KITSU_TITLES }}
+  MAPPINGS_ANISEARCH_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANISEARCH_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANISEARCH_TITLES: ${{ vars.MAPPINGS_ENABLE_ANISEARCH_TITLES }}
+  MAPPINGS_ANIDB_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANIDB_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANIDB_TITLES: ${{ vars.MAPPINGS_ENABLE_ANIDB_TITLES }}
+  MAPPINGS_IMDB_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_IMDB_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_IMDB_TITLES: ${{ vars.MAPPINGS_ENABLE_IMDB_TITLES }}
   MAPPINGS_ENABLE_KODIK: ${{ vars.MAPPINGS_ENABLE_KODIK }}
   MAPPINGS_KODIK_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_KODIK_PERMISSION_CONFIRMED }}
   MAPPINGS_ENABLE_ANIMEON: ${{ vars.MAPPINGS_ENABLE_ANIMEON }}
@@ -71,7 +81,6 @@ env:
 
 jobs:
   malsync-inventory:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'amdb-one-time-20261129-32'
     name: Audit MALSync adapter inventory
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -104,7 +113,6 @@ jobs:
           overwrite: true
 
   plan:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'amdb-one-time-20261129-32'
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
@@ -138,7 +146,7 @@ jobs:
       - name: Generate matrix from configured sources
         id: matrix
         env:
-          FORCE_ALL: ${{ github.event_name == 'push' || inputs.force_all_sources }}
+          FORCE_ALL: ${{ inputs.force_all_sources }}
         shell: bash
         run: |
           args=(--previous snapshots)
@@ -162,13 +170,22 @@ jobs:
           cache: pip
       - run: python -m pip install -e .
       - name: Restore AnimeOn detail checkpoint
-        if: matrix.importer == 'animeon' && matrix.due && needs.plan.outputs.previous_run != ''
+        if: (matrix.importer == 'animeon' || matrix.importer == 'titles_anisearch') && matrix.due && needs.plan.outputs.previous_run != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS_RUN: ${{ needs.plan.outputs.previous_run }}
         run: gh run download "$PREVIOUS_RUN" --name mapping-source-snapshots --dir prior
+      - name: Restore known anime IDs for targeted title lookup
+        if: matrix.due && ((matrix.importer == 'titles_imdb' && vars.MAPPINGS_IMDB_TITLES_PERMISSION_CONFIRMED == '1') || (matrix.importer == 'titles_anisearch' && vars.MAPPINGS_ANISEARCH_TITLES_PERMISSION_CONFIRMED == '1'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --pattern mappings.db.zst --output known.db.zst
+          python -c 'import zstandard as z; z.ZstdDecompressor().copy_stream(open("known.db.zst","rb"),open("known.db","wb"))'
       - name: Collect and validate source
         env:
+          MAPPINGS_KNOWN_IDS_DB: known.db
+          MAPPINGS_MAL_CLIENT_ID: ${{ secrets.MAPPINGS_MAL_CLIENT_ID }}
           SOURCE_KEY: ${{ matrix.key }}
           SOURCE_DUE: ${{ matrix.due }}
           MAPPING_CRAWLER_USER_AGENT: ${{ vars.MAPPING_CRAWLER_USER_AGENT }}
@@ -232,7 +249,7 @@ jobs:
   publish:
     name: Build and publish validated release
     needs: assemble
-    if: github.event.head_commit.message == 'amdb-one-time-20261129-32' || inputs.publish_release == true
+    if: inputs.publish_release == true
     permissions:
       contents: write
       actions: read

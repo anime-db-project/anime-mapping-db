@@ -91,11 +91,23 @@ def write_kodik_references(
     from anime_mapping_db.kodik_materials import validate_rows
 
     rows = validate_rows(json.loads(snapshot.read_text(encoding="utf-8")))
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS kodik_translation_types (
+            translation_id TEXT NOT NULL, type TEXT NOT NULL,
+            PRIMARY KEY(translation_id, type)
+        ) WITHOUT ROWID
+    """)
+    conn.executemany(
+        "INSERT OR IGNORE INTO kodik_translation_types VALUES (?, ?)",
+        ((row["kodik_translation"], row["translation_type"]) for row in rows
+         if row.get("kodik_translation") and row.get("translation_type")),
+    )
     scopes = {
         "shikimori": "title_reference",
         "imdb": "series_or_title",
         "kinopoisk": "series_or_title",
         "kodik_translation": "translation",
+        "worldart": "unverified_title_scope",
     }
     conn.executemany(
         "INSERT INTO source_references VALUES (?, ?, ?, ?, ?)",
