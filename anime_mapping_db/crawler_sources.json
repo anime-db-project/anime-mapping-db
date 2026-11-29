@@ -362,5 +362,70 @@
     ],
     "retry_429_wait_seconds": 30,
     "max_429_wait_seconds": 60
+  },
+  "titles_hikka": {
+    "enabled": true,
+    "max_requests": 1000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_animethemes": {
+    "enabled": true,
+    "max_requests": 500,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_simkl": {
+    "enabled": true,
+    "max_requests": 550,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_tmdb_movie": {
+    "enabled": true,
+    "max_requests": 550,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_tmdb_tv": {
+    "enabled": true,
+    "max_requests": 550,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
   }
 }

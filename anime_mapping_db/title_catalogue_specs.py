@@ -1,6 +1,28 @@
 """Fixed title catalogue endpoints shared by configuration and collectors."""
 
 CATALOGUES = {
+    "titles_bangumi": (
+        "bangumi",
+        "https://raw.githubusercontent.com/bangumi/Archive/master/aux/latest.json",
+        "single",
+    ),
+    "titles_animethemes": (
+        "animethemes",
+        "https://api.animethemes.moe/anime/",
+        "paginated",
+    ),
+    "titles_hikka": ("hikka", "https://api.hikka.io/anime", "paginated"),
+    "titles_simkl": ("simkl", "https://api.simkl.com/anime", "paginated"),
+    "titles_tmdb_movie": (
+        "tmdb_movie",
+        "https://api.themoviedb.org/3/movie",
+        "paginated",
+    ),
+    "titles_tmdb_tv": (
+        "tmdb_tv",
+        "https://api.themoviedb.org/3/tv",
+        "paginated",
+    ),
     "titles_wikidata": ("wikidata", "https://www.wikidata.org/w/api.php", "paginated"),
     "titles_mal": ("mal", "https://api.myanimelist.net/v2/anime/ranking", "paginated"),
     "titles_shikimori": ("shikimori", "https://shikimori.io/api/graphql", "paginated"),
