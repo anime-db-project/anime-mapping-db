@@ -74,6 +74,22 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
 
 ## データソース
 
+### タイトルと別名の独立した収集
+
+- [AnimeOn](https://api.animeon.cloud/api/anime) — ネイティブ API：ID、タイトル、別名.
+- [AllAnime](https://api.allanime.day/api) — GraphQL, ネイティブ API：ID、タイトル、別名.
+- [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, ネイティブ API：ID、タイトル、別名.
+- [Shikimori](https://shikimori.io/api/graphql) — GraphQL, ネイティブ API：ID、タイトル、別名.
+- [Kitsu](https://kitsu.io/api/edge/anime) — JSON:API, ネイティブ API：ID、タイトル、別名.
+- [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, ネイティブ API：ID、タイトル、別名.
+- [AniDB](https://anidb.net/api/anime-titles.xml.gz) — 公式タイトルダンプ.
+- [AniSearch](https://api.anisearch.com) — 既知の ID のみ段階的に収集.
+- [IMDb](https://developer.imdb.com/non-commercial-datasets/) — `title.basics.tsv.gz`, `title.akas.tsv.gz`: 既知のアニメ関連 IMDb ID に限定した公式タイトルダンプ.
+- [Kodik](https://kodik-api.com/list) — `/list`, `/translations/v2` (material ID, translation ID, title, type).
+
+大量収集と公開には適切な許可（`MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1`）が必要です。MAL には Secret `MAPPINGS_MAL_CLIENT_ID` が必要です。AniList は許可のない大量収集を禁止しています。新しいアダプターは単体テスト済みですが、実際の全件収集は未検証です。`title_names`、`title_catalogue_ids`、`title_catalogue_references`、`title_languages`、`title_source_languages` は anime-db に依存せず、タイトル、ID、別名、言語の範囲を管理します。収集とリリースは手動で実行します。
+
+
 ビルダーは直接対応表と検証済み補助カタログを含む 28 種類の入力を統合します。補助データだけで新しい作品同一性を作ることはありません。入力と利用条件はリリースのマニフェストに記録されます。
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)

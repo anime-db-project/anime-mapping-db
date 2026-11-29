@@ -74,6 +74,22 @@ Bei Neubauten bleiben Anker für unveränderte oder erweiterte Einheiten erhalte
 
 ## Datenquellen
 
+### Unabhängige Erfassung von Titeln und Alternativtiteln
+
+- [AnimeOn](https://api.animeon.cloud/api/anime) — native API; IDs, Titel und Alternativtitel.
+- [AllAnime](https://api.allanime.day/api) — GraphQL, native API; IDs, Titel und Alternativtitel.
+- [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, native API; IDs, Titel und Alternativtitel.
+- [Shikimori](https://shikimori.io/api/graphql) — GraphQL, native API; IDs, Titel und Alternativtitel.
+- [Kitsu](https://kitsu.io/api/edge/anime) — JSON:API, native API; IDs, Titel und Alternativtitel.
+- [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, native API; IDs, Titel und Alternativtitel.
+- [AniDB](https://anidb.net/api/anime-titles.xml.gz) — offizieller Titeldump.
+- [AniSearch](https://api.anisearch.com) — nur bekannte IDs, schrittweise.
+- [IMDb](https://developer.imdb.com/non-commercial-datasets/) — `title.basics.tsv.gz`, `title.akas.tsv.gz`: offizielle Titeldumps nur für bekannte IMDb-IDs von Anime.
+- [Kodik](https://kodik-api.com/list) — `/list`, `/translations/v2` (material ID, translation ID, title, type).
+
+Massenerfassung und Veröffentlichung erfordern eine entsprechende Freigabe (`MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1`). MAL benötigt das Secret `MAPPINGS_MAL_CLIENT_ID`. AniList untersagt Massenerfassung ohne Genehmigung. Neue Adapter sind durch Modultests geprüft, nicht durch eine vollständige Live-Erfassung. `title_names`, `title_catalogue_ids`, `title_catalogue_references`, `title_languages` und `title_source_languages` speichern Titel, IDs, Alternativtitel und Sprachabdeckung unabhängig von anime-db. Erfassung und Releases werden manuell gestartet.
+
+
 Der Builder kombiniert 28 Eingaben aus direkten Mapping-Datensätzen und streng geprüften ergänzenden Katalogen. Ergänzungen dürfen ohne unabhängige Bestätigung keine neue Titelidentität begründen. Quellen und Lizenzen stehen im Release-Manifest.
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)

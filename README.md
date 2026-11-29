@@ -84,7 +84,7 @@ During rebuilds, existing anchors are retained for matching or enriched entities
 - [AniSearch](https://api.anisearch.com) — targeted metadata projection for known IDs; incremental, not a discovered complete catalogue.
 - [IMDb](https://developer.imdb.com/non-commercial-datasets/) — official title.basics and title.akas dumps restricted to existing anime-associated IMDb IDs; title.ratings (used by the bot) contains no names.
 
-New direct title collectors are permission-gated: `MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1` only with actual authorization for collection and redistribution. MAL additionally needs `MAPPINGS_MAL_CLIENT_ID` as a secret. All are implemented, fixture-tested or pending CI; full live verification is not claimed. Names remain source-attributed in `title_names`; `title_languages` and `title_source_languages` expose observed language coverage, and `title_catalogue_ids` retains IDs even when the graph cannot match them. `title_catalogue_references` preserves explicit provider references separately from equivalence. No dependency on anime-db. Only ID/name/alias fields are retained. Collection and release are manual.
+New direct title collectors are permission-gated: `MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1` only with actual authorization for collection and redistribution. MAL additionally needs `MAPPINGS_MAL_CLIENT_ID` as a secret. All are implemented, fixture-tested; full live verification is not claimed. Names remain source-attributed in `title_names`; `title_languages` and `title_source_languages` expose observed language coverage, and `title_catalogue_ids` retains IDs even when the graph cannot match them. `title_catalogue_references` preserves explicit provider references separately from equivalence. No dependency on anime-db. Only ID/name/alias fields are retained. Collection and release are manual.
 
 
 The builder combines 28 configured inputs, including direct mapping datasets and strictly validated supplemental catalogs. Supplemental records cannot establish new anime identities without independent anchor confirmation; exact inputs and their licensing are tracked in the release manifest.
@@ -114,7 +114,7 @@ The builder combines 28 configured inputs, including direct mapping datasets and
 - [Docchi](https://docchi.pl/) / [AnimeLib](https://animelib.org/) — native catalogue IDs; ADKami remains under audit.
 - [YummyAnime / Yani](https://api.yani.tv/swagger) — optional metadata collector, configured by default, requires permission and token (`MAPPINGS_ENABLE_YUMMYANI=1`, `MAPPINGS_YUMMYANI_APPLICATION_TOKEN`). Scheduled collection and release are temporarily paused during the MALSync expansion; manual workflows remain available. Native paginated sources use minimum intervals of 48 hours (Anime365/AnimeLib) or 72 hours (YummyAnime); configure with `MAPPINGS_ANIME365_INTERVAL_HOURS`, `MAPPINGS_ANIMELIB_INTERVAL_HOURS`, `MAPPINGS_YUMMYANI_INTERVAL_HOURS`. Deferred sources retain their previous snapshots. Manual `force_all_sources` ignores intervals, not rate limits or authorization. `MAPPINGS_YUMMYANI_PERMISSION_CONFIRMED=1`.
 - [Annict](https://annict.com/en/terms/api) — Annict works API — explicit MAL cross-references, refresh every 168 hours. Configured by default; no network collection without the read-only `MAPPINGS_ANNICT_ACCESS_TOKEN` secret and provider permission (`MAPPINGS_ANNICT_PERMISSION_CONFIRMED=1`).
-- Kodik — authorized paginated material and translation catalogue (separate from title identity mappings). Uses `MAPPINGS_KODIK_API_TOKEN` and `MAPPINGS_KODIK_PERMISSION_CONFIRMED=1`; without either the audit skips without network access.
+- Kodik — authorized paginated material catalogue and independent `/translations/v2` directory (separate from title identity mappings). Uses `MAPPINGS_KODIK_API_TOKEN` and `MAPPINGS_KODIK_PERMISSION_CONFIRMED=1`; without either the collectors skip without network access.
 
 Optional [media-index](https://github.com/anilifecommunity/media-index) enrichment is disabled by default pending upstream data-rights review. After confirming the applicable rights, use `MAPPINGS_ENABLE_MEDIA_INDEX=1` with a fresh, separate build directory. It imports only missing Bangumi, Kitsu and Simkl IDs, requires two conflict-free existing anchors, and rejects cross-record ambiguities; TVDB/TMDB series IDs are excluded.
 - [rensetsu/db.rensetsu.public-dump (SilverYasha)](https://github.com/rensetsu/db.rensetsu.public-dump)
@@ -201,7 +201,7 @@ python -m anime_mapping_db build --force
 python -m anime_mapping_db status
 ```
 
-The scheduled collector and release builder are independent: `collect-sources.yml` saves validated source snapshots at 00:17 UTC, and `release.yml` checks the latest successful collection at 04:17 UTC. Unchanged fingerprints skip the build and publication. For a local offline build:
+Collection and release are manual: `collect-sources.yml` saves validated source snapshots; with `publish_release` enabled it invokes the release workflow for the exact same snapshot. Unchanged fingerprints skip the build and publication. For a local offline build:
 
 ```bash
 python -m anime_mapping_db.snapshots collect --directory snapshots
@@ -326,7 +326,7 @@ Each published release includes runtime and evidence databases, zstd-compressed 
 
 The release manifest is authoritative for schema versions, generated size, dataset versions, hashes, counts and fingerprint. These values change with each build, so static totals in README should not be interpreted as live coverage. Validate checksums before loading remote assets.
 
-The release workflow supports repository changes, scheduled source checks, version tags and manual runs. Scheduled publishing can skip a release when input fingerprints are unchanged. GitHub already provides source-code archives, so the project does not ship redundant copies.
+The release workflow supports manual runs and explicit collection-triggered publication. Scheduled publishing can skip a release when input fingerprints are unchanged. GitHub already provides source-code archives, so the project does not ship redundant copies.
 
 | File | Purpose |
 | --- | --- |

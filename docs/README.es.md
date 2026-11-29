@@ -74,6 +74,22 @@ Las recompilaciones conservan anchors existentes cuando identifican las mismas e
 
 ## Fuentes de datos
 
+### Recopilación independiente de títulos y alias
+
+- [AnimeOn](https://api.animeon.cloud/api/anime) — API nativa; identificadores, títulos y alias.
+- [AllAnime](https://api.allanime.day/api) — GraphQL, API nativa; identificadores, títulos y alias.
+- [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, API nativa; identificadores, títulos y alias.
+- [Shikimori](https://shikimori.io/api/graphql) — GraphQL, API nativa; identificadores, títulos y alias.
+- [Kitsu](https://kitsu.io/api/edge/anime) — JSON:API, API nativa; identificadores, títulos y alias.
+- [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, API nativa; identificadores, títulos y alias.
+- [AniDB](https://anidb.net/api/anime-titles.xml.gz) — volcado oficial de títulos.
+- [AniSearch](https://api.anisearch.com) — solo identificadores conocidos, por etapas.
+- [IMDb](https://developer.imdb.com/non-commercial-datasets/) — `title.basics.tsv.gz`, `title.akas.tsv.gz`: volcados oficiales de títulos solo para identificadores IMDb de anime conocidos.
+- [Kodik](https://kodik-api.com/list) — `/list`, `/translations/v2` (material ID, translation ID, title, type).
+
+La recopilación masiva y la publicación requieren autorización (`MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1`). MAL necesita el secreto `MAPPINGS_MAL_CLIENT_ID`. AniList prohíbe la recopilación masiva sin permiso. Los adaptadores nuevos tienen pruebas unitarias; aún no se ha verificado una recopilación completa en vivo. `title_names`, `title_catalogue_ids`, `title_catalogue_references`, `title_languages` y `title_source_languages` conservan títulos, IDs, alias y cobertura lingüística sin depender de anime-db. La recopilación y las publicaciones se inician manualmente.
+
+
 El generador combina 28 entradas entre datasets directos y catálogos complementarios validados. Los datos complementarios no establecen identidades nuevas sin confirmación independiente. Las fuentes y licencias se documentan en el manifiesto.
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)
