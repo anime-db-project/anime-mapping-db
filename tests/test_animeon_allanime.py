@@ -138,3 +138,33 @@ class NativeCatalogueTests(unittest.TestCase):
         self.assertIsNone(row["shikimori"])
         self.assertIsNone(row["kinopoisk"])
         self.assertEqual(row["imdb"], "tt1234567")
+
+    def test_allanime_small_catalogue_growth(self) -> None:
+        def respond(request):
+            page = json.loads(request.content)["variables"]["page"]
+            start = 0 if page == 1 else 50
+            count = 50 if page == 1 else 2
+            return httpx.Response(
+                200,
+                json={
+                    "data": {
+                        "shows": {
+                            "edges": [
+                                {
+                                    "_id": f"native_{i:04d}",
+                                    "malId": str(i + 1),
+                                    "aniListId": None,
+                                }
+                                for i in range(start, start + count)
+                            ],
+                            "pageInfo": {"total": 51 if page == 1 else 52},
+                        }
+                    }
+                },
+            )
+
+        with (
+            httpx.Client(transport=httpx.MockTransport(respond)) as client,
+            patch("anime_mapping_db.crawler_policy.time.sleep"),
+        ):
+            self.assertEqual(len(allanime.fetch_catalogue(client)), 52)

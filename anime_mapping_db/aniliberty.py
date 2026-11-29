@@ -12,6 +12,8 @@ import httpx
 from anime_mapping_db.anchors import _union_find_components
 from anime_mapping_db.database import MappingRecord
 from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
+from anime_mapping_db.title_names import project_names
+from anime_mapping_db.malsync_native import slug_id
 
 _PAGE_SIZE = 50
 _MAX_PAGES = 500
@@ -42,7 +44,7 @@ def _fetch_catalog(client: httpx.Client, url: str) -> list[dict]:
             params={
                 "page": page,
                 "limit": _PAGE_SIZE,
-                "include": "id,mal.id,shikimori.id",
+                "include": "id,alias,name,mal.id,shikimori.id",
                 "f[sorting]": "YEAR_ASC",
             },
         )
@@ -73,11 +75,28 @@ def _fetch_catalog(client: httpx.Client, url: str) -> list[dict]:
             release = _id(item.get("id"))
             if release is None or release in rows:
                 raise ValueError("Invalid or duplicate AniLiberty release ID")
-            rows[release] = {
+            row = {
                 "id": release,
                 "mal": _external_id(item, "mal"),
                 "shikimori": _external_id(item, "shikimori"),
             }
+            if slug := slug_id(item.get("alias")):
+                row["slug"] = slug
+            name = item.get("name")
+            if isinstance(name, dict):
+                claims = project_names(
+                    name,
+                    (
+                        ("main", "ru", "primary"),
+                        ("english", "und", "primary"),
+                        ("alternative", "und", "alias"),
+                    ),
+                )
+                for claim in claims:
+                    claim["field"] = "name." + claim["field"]
+                if claims:
+                    row["title_names"] = claims
+            rows[release] = row
         if page == pages:
             if len(rows) != total:
                 raise ValueError("Incomplete AniLiberty catalog")

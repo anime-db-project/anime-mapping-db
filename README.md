@@ -74,6 +74,19 @@ During rebuilds, existing anchors are retained for matching or enriched entities
 
 ## Data sources
 
+- [AnimeOn](https://api.animeon.cloud/api/anime) — native catalogue, scoped IDs, slugs and names.
+- [AllAnime](https://api.allanime.day/api) — GraphQL IDs and names; full live catalogue collection not yet verified.
+- [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — official ranking API, title/alternative_titles; provider-issued client ID.
+- [Shikimori](https://shikimori.io/api/graphql) — GraphQL ID and localized names, synonyms.
+- [Kitsu](https://kitsu.io/api/edge/anime) — JSON:API title fields, aliases and explicit mappings.
+- [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL title fields, aliases and MAL ID; mass collection prohibited without explicit permission.
+- [AniDB](https://anidb.net/api/anime-titles.xml.gz) — official multilingual title dump.
+- [AniSearch](https://api.anisearch.com) — targeted metadata projection for known IDs; incremental, not a discovered complete catalogue.
+- [IMDb](https://developer.imdb.com/non-commercial-datasets/) — official title.basics and title.akas dumps restricted to existing anime-associated IMDb IDs; title.ratings (used by the bot) contains no names.
+
+New direct title collectors are permission-gated: `MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1` only with actual authorization for collection and redistribution. MAL additionally needs `MAPPINGS_MAL_CLIENT_ID` as a secret. All are implemented, fixture-tested or pending CI; full live verification is not claimed. Names remain source-attributed in `title_names`; `title_languages` and `title_source_languages` expose observed language coverage, and `title_catalogue_ids` retains IDs even when the graph cannot match them. `title_catalogue_references` preserves explicit provider references separately from equivalence. No dependency on anime-db. Only ID/name/alias fields are retained. Collection and release are manual.
+
+
 The builder combines 28 configured inputs, including direct mapping datasets and strictly validated supplemental catalogs. Supplemental records cannot establish new anime identities without independent anchor confirmation; exact inputs and their licensing are tracked in the release manifest.
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)
@@ -101,7 +114,7 @@ The builder combines 28 configured inputs, including direct mapping datasets and
 - [Docchi](https://docchi.pl/) / [AnimeLib](https://animelib.org/) — native catalogue IDs; ADKami remains under audit.
 - [YummyAnime / Yani](https://api.yani.tv/swagger) — optional metadata collector, configured by default, requires permission and token (`MAPPINGS_ENABLE_YUMMYANI=1`, `MAPPINGS_YUMMYANI_APPLICATION_TOKEN`). Scheduled collection and release are temporarily paused during the MALSync expansion; manual workflows remain available. Native paginated sources use minimum intervals of 48 hours (Anime365/AnimeLib) or 72 hours (YummyAnime); configure with `MAPPINGS_ANIME365_INTERVAL_HOURS`, `MAPPINGS_ANIMELIB_INTERVAL_HOURS`, `MAPPINGS_YUMMYANI_INTERVAL_HOURS`. Deferred sources retain their previous snapshots. Manual `force_all_sources` ignores intervals, not rate limits or authorization. `MAPPINGS_YUMMYANI_PERMISSION_CONFIRMED=1`.
 - [Annict](https://annict.com/en/terms/api) — Annict works API — explicit MAL cross-references, refresh every 168 hours. Configured by default; no network collection without the read-only `MAPPINGS_ANNICT_ACCESS_TOKEN` secret and provider permission (`MAPPINGS_ANNICT_PERMISSION_CONFIRMED=1`).
-- Kodik — bounded authorized material-ID audit (separate from title identity mappings). Uses `MAPPINGS_KODIK_API_TOKEN` and `MAPPINGS_KODIK_PERMISSION_CONFIRMED=1`; without either the audit skips without network access.
+- Kodik — authorized paginated material and translation catalogue (separate from title identity mappings). Uses `MAPPINGS_KODIK_API_TOKEN` and `MAPPINGS_KODIK_PERMISSION_CONFIRMED=1`; without either the audit skips without network access.
 
 Optional [media-index](https://github.com/anilifecommunity/media-index) enrichment is disabled by default pending upstream data-rights review. After confirming the applicable rights, use `MAPPINGS_ENABLE_MEDIA_INDEX=1` with a fresh, separate build directory. It imports only missing Bangumi, Kitsu and Simkl IDs, requires two conflict-free existing anchors, and rejects cross-record ambiguities; TVDB/TMDB series IDs are excluded.
 - [rensetsu/db.rensetsu.public-dump (SilverYasha)](https://github.com/rensetsu/db.rensetsu.public-dump)

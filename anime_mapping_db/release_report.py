@@ -53,6 +53,17 @@ def build_report(
                     "SELECT status, COUNT(*) FROM identifier_aliases GROUP BY status"
                 )
             )
+        if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type='table'"
+        ).fetchone():
+            typed["title_names"] = conn.execute(
+                "SELECT COUNT(*) FROM title_names"
+            ).fetchone()[0]
+            typed["title_languages"] = dict(
+                conn.execute(
+                    "SELECT language, COUNT(*) FROM title_names GROUP BY language"
+                )
+            )
     with closing(_connect(evidence)) as conn:
         # Count each provider ID only once per dataset. Staging DB uses edge_evidence.
         by_source: dict[str, dict[str, int]] = {}
@@ -219,6 +230,11 @@ def render(report: dict) -> str:
         lines.extend(["", "## Scoped identifiers and aliases", ""])
         lines.append(f"Scoped reference rows: {typed.get('scoped_references', 0):,}")
         lines.append(f"Alias rows: {sum(typed.get('aliases', {}).values()):,}")
+        if "title_names" in typed:
+            lines.append(f"Title name claims: {typed['title_names']:,}")
+            lines.extend(["", "| Language | Name claims |", "| --- | ---: |"])
+            for language, count in sorted(typed.get("title_languages", {}).items()):
+                lines.append(f"| {language} | {count:,} |")
         lines.extend(["", "| Namespace | Distinct reference IDs |", "| --- | ---: |"])
         for namespace, count in sorted(typed.get("reference_counts", {}).items()):
             lines.append(f"| {namespace} | {count:,} |")

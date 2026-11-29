@@ -96,7 +96,11 @@ def _project(item: object) -> dict:
     row = {"id": native, "slug": _slug(item.get("anime_url"))}
     names = project_names(
         item,
-        (("title", "und", "primary"), ("title_orig", "und", "original")),
+        (
+            ("title", "und", "primary"),
+            ("title_orig", "und", "original"),
+            ("other_title", "und", "alias"),
+        ),
     )
     if names:
         row["title_names"] = names

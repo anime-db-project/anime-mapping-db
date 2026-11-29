@@ -209,7 +209,17 @@ class CollectionTests(unittest.TestCase):
             | ({"annict_api"} if "annict_api" in modes else set())
             | ({"tioanime"} if modes.get("tioanime") == "paginated" else set())
             | (set(WEB_SOURCES) & modes.keys())
-            | ({"animeon", "allanime", "kodik_materials"} & modes.keys()),
+            | ({"animeon", "allanime", "kodik_materials"} & modes.keys())
+            | (
+                {
+                    "titles_mal",
+                    "titles_shikimori",
+                    "titles_anilist",
+                    "titles_kitsu",
+                    "titles_anisearch",
+                }
+                & modes.keys()
+            ),
         )
         entries = matrix(SOURCE_SPECS)["include"]
         self.assertEqual(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import sqlite3
 from collections.abc import Iterator
@@ -78,7 +79,9 @@ def fetch_catalogue(client: httpx.Client) -> list[dict]:
         if (
             type(count) is not int
             or not 1 <= count <= 100_000
-            or (total is not None and count != total)
+            or (
+                total is not None and not total <= count <= total + max(1, total // 100)
+            )
             or not isinstance(items, list)
             or len(items) != min(PAGE_SIZE, count - (page - 1) * PAGE_SIZE)
         ):
@@ -86,6 +89,10 @@ def fetch_catalogue(client: httpx.Client) -> list[dict]:
             raise ValueError(
                 f"Incomplete or changed AllAnime pagination: page={page}, "
                 f"previous_total={total}, advertised_total={count}, rows={size}"
+            )
+        if total is not None and count != total:
+            logging.info(
+                "AllAnime catalogue grew during collection: %d -> %d", total, count
             )
         total = count
         for item in items:

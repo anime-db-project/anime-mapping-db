@@ -10,6 +10,8 @@ from pathlib import Path
 # Unknown legacy namespaces are intentionally not assigned a guessed title scope.
 NAMESPACE_TYPES = {
     "animeon": ("animeon", "title", "one"),
+    "aniliberty_slug": ("aniliberty", "slug", "many"),
+    "kodik_material": ("kodik", "material", "many"),
     "animeon_slug": ("animeon", "slug", "many"),
     "animeon_franchise": ("animeon", "franchise", "many"),
     "allanime": ("allanime", "title", "one"),
@@ -96,6 +98,14 @@ def canonical_alias(
     conn: sqlite3.Connection, namespace: str, external_id: str
 ) -> tuple[str, str] | None:
     """Resolve only a uniquely claimed alias; reuse makes historical aliases ambiguous."""
+    if namespace == "kodik_material":
+        try:
+            if conn.execute(
+                "SELECT 1 FROM kodik_material_ids WHERE material_id=?", (external_id,)
+            ).fetchone():
+                return "kodik", external_id
+        except sqlite3.OperationalError:
+            pass
     try:
         rows = conn.execute(
             "SELECT canonical_provider, canonical_id FROM identifier_aliases "
