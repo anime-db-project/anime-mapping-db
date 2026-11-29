@@ -87,7 +87,9 @@ def _rows(path: Path) -> Iterator[dict[str, tuple[str, ...]]]:
                         ids[pair[0]].add(pair[1])
                 yield {p: tuple(sorted(values)) for p, values in ids.items()}
             else:
-                if not item or any(p not in _PROVIDERS and p != "title_names" for p in item):
+                if not item or any(
+                    p not in _PROVIDERS and p != "title_names" for p in item
+                ):
                     raise ValueError("Invalid normalized aggregate row")
                 normalized = {}
                 for p, values in item.items():
@@ -118,14 +120,20 @@ def normalize_snapshot(path: Path) -> None:
                 for url in item["sources"]:
                     if pair := parse_id(url):
                         ids[pair[0]].add(pair[1])
-                key = tuple(sorted((p,tuple(sorted(v))) for p,v in ids.items()))
+                key = tuple(sorted((p, tuple(sorted(v))) for p, v in ids.items()))
                 if not key:
                     continue
-                names = project_names(item, (("title","und","primary"),("synonyms","und","alias")))
+                names = project_names(
+                    item, (("title", "und", "primary"), ("synonyms", "und", "alias"))
+                )
                 entry = rows.setdefault(key, {**dict(key), "title_names": []})
-                entry["title_names"].extend(name for name in names if name not in entry["title_names"])
+                entry["title_names"].extend(
+                    name for name in names if name not in entry["title_names"]
+                )
             else:
-                key = tuple(sorted((p,tuple(v)) for p,v in item.items() if p!="title_names"))
+                key = tuple(
+                    sorted((p, tuple(v)) for p, v in item.items() if p != "title_names")
+                )
                 if key:
                     rows[key] = item
     if not rows or not any(len(row) >= 2 for row in rows):

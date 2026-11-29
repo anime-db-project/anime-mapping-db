@@ -477,8 +477,23 @@ for _provider, _display, _url in (
     ("tioanime", "TioAnime", "https://tioanime.com/directorio"),
 ):
     _switch = f"MAPPINGS_ENABLE_{_provider.upper()}"
-    _default = _provider not in {"aniyan", "anidream", "aninexus", "animepahe", "animeunity", "animeonsen", "animewho", "hinatasoul", "witanime", "miruro"}
-    if not _env_bool(_switch, _default) if os.environ.get(_switch, "").strip() else not _default:
+    _default = _provider not in {
+        "aniyan",
+        "anidream",
+        "aninexus",
+        "animepahe",
+        "animeunity",
+        "animeonsen",
+        "animewho",
+        "hinatasoul",
+        "witanime",
+        "miruro",
+    }
+    if (
+        not _env_bool(_switch, _default)
+        if os.environ.get(_switch, "").strip()
+        else not _default
+    ):
         continue
     SOURCE_SPECS += (
         MappingSourceSpec(

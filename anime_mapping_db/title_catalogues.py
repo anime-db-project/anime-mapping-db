@@ -93,8 +93,17 @@ def _id(provider: str, value: object) -> str | None:
             if isinstance(value, str) and re.fullmatch(r"Q[1-9][0-9]*", value)
             else None
         )
-    if provider in {"aniliberty_slug", "crunchyroll_series", "crunchyroll_season", "tvdb_season"}:
-        return value if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_:-]{1,256}", value) else None
+    if provider in {
+        "aniliberty_slug",
+        "crunchyroll_series",
+        "crunchyroll_season",
+        "tvdb_season",
+    }:
+        return (
+            value
+            if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_:-]{1,256}", value)
+            else None
+        )
     if provider == "imdb":
         return (
             value
@@ -421,7 +430,10 @@ def fetch_anisearch(
     ids = known_ids("anisearch")
     rows = {row["id"]: row for row in (previous or []) if row["id"] in ids}
     today = date.today().isoformat()
-    pending = sorted(ids, key=lambda native: (rows.get(native, {}).get("checked_at", ""), int(native)))
+    pending = sorted(
+        ids,
+        key=lambda native: (rows.get(native, {}).get("checked_at", ""), int(native)),
+    )
     # Fixed request budget; later runs resume the previous successful snapshot.
     for native in pending[:1000]:
         payload = paced.get(CATALOGUES[importer][1] + "/" + native + "/full").json()

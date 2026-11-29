@@ -102,7 +102,10 @@ def fetch_tioanime(client: httpx.Client, url: str) -> list[dict]:
 
         metadata = _Metadata()
         metadata.feed(html)
-        names = project_names({"h1": [" ".join(v.split()) for v in metadata.headings]}, (("h1","und","primary"),))
+        names = project_names(
+            {"h1": [" ".join(v.split()) for v in metadata.headings]},
+            (("h1", "und", "primary"),),
+        )
         # Multiple explicit references are ambiguous and never guessed.
         rows.append(
             {

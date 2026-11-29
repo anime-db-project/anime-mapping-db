@@ -163,10 +163,10 @@ def fetch_animelib(
             ani = _external(item.get("anilist_id"))
             try:
                 ani_url = _link(
-                item.get("anilist_href"),
-                {"anilist.co", "www.anilist.co"},
-                r"/anime/([1-9]\d*)(?:/[^/]*)?/?",
-            )
+                    item.get("anilist_href"),
+                    {"anilist.co", "www.anilist.co"},
+                    r"/anime/([1-9]\d*)(?:/[^/]*)?/?",
+                )
             except ValueError:
                 ani_url = None
                 logging.warning("AnimeLib invalid AniList URL for ID %s", native)
@@ -174,10 +174,10 @@ def fetch_animelib(
                 ani = ani_url = None
             try:
                 shiki = _link(
-                item.get("shikimori_href"),
-                {"shikimori.one", "shikimori.me", "shikimori.org", "shikimori.io"},
-                r"/animes/[az]?([1-9]\d*)(?:-[^/]*)?/?",
-            )
+                    item.get("shikimori_href"),
+                    {"shikimori.one", "shikimori.me", "shikimori.org", "shikimori.io"},
+                    r"/animes/[az]?([1-9]\d*)(?:-[^/]*)?/?",
+                )
             except ValueError:
                 shiki = None
                 logging.warning("AnimeLib invalid Shikimori URL for ID %s", native)
@@ -407,7 +407,11 @@ def _syncdata_rows(path: Path, provider: str) -> list[dict]:
                 "id": native,
                 "mal": next(iter(mal_values), None),
                 "anilist": next(iter(ani_values), None),
-                **({"title_names": item["title_names"]} if isinstance(item.get("title_names"), list) else {}),
+                **(
+                    {"title_names": item["title_names"]}
+                    if isinstance(item.get("title_names"), list)
+                    else {}
+                ),
             }
         )
     return rows

@@ -64,7 +64,9 @@ def finalize_registry(conn: sqlite3.Connection, *, runtime: bool) -> None:
     """)
 
 
-def retain_evidence_ids(runtime: sqlite3.Connection, evidence: sqlite3.Connection) -> None:
+def retain_evidence_ids(
+    runtime: sqlite3.Connection, evidence: sqlite3.Connection
+) -> None:
     """Retain source membership for all actual imported evidence records."""
     runtime.executemany(
         "INSERT OR IGNORE INTO title_catalogue_ids VALUES (?,?,?)",

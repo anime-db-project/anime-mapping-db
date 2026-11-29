@@ -75,9 +75,15 @@ def build_report(
                 )
             ]
             typed["source_name_coverage"] = [
-                {"dataset": d, "provider": p, "language": lang, "kind": kind,
-                 "claims": count, "named_ids": named}
-                for d,p,lang,kind,count,named in conn.execute(
+                {
+                    "dataset": d,
+                    "provider": p,
+                    "language": lang,
+                    "kind": kind,
+                    "claims": count,
+                    "named_ids": named,
+                }
+                for d, p, lang, kind, count, named in conn.execute(
                     "SELECT dataset,provider,language,kind,COUNT(*),COUNT(DISTINCT external_id) "
                     "FROM title_names GROUP BY dataset,provider,language,kind "
                     "ORDER BY dataset,provider,language,kind"

@@ -28,4 +28,4 @@ class RegistryTests(TestCase):
         status = dict(db.execute("SELECT provider,status FROM identifier_status"))
         self.assertEqual(status["anime365"], "unmatched")
         self.assertEqual(status["kinopoisk"], "scoped_reference")
-        self.assertEqual(db.execute("SELECT COUNT(*) FROM nodes").fetchone()[0],0)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM nodes").fetchone()[0], 0)

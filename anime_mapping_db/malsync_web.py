@@ -138,7 +138,10 @@ def extract_title(provider: str, url: str, html: str) -> dict:
     native = match[1]
     page = _Metadata()
     page.feed(html)
-    names = project_names({"h1": [" ".join(v.split()) for v in page.headings]}, (("h1", "und", "primary"),))
+    names = project_names(
+        {"h1": [" ".join(v.split()) for v in page.headings]},
+        (("h1", "und", "primary"),),
+    )
     if provider in _SYNC:
         if len(page.sync) != 1:
             raise ValueError("Expected a single native syncData block")

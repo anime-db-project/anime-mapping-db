@@ -72,7 +72,9 @@ def fetch_catalog(
             if native is None or int(native) <= last_id:
                 raise ValueError("YummyAnime catalogue order did not advance")
             if slug is None or slug in slugs:
-                logging.warning("YummyAnime missing or reused slug for numeric ID %s", native)
+                logging.warning(
+                    "YummyAnime missing or reused slug for numeric ID %s", native
+                )
                 slug = None
             remote = item.get("remote_ids")
             if not isinstance(remote, dict):
@@ -132,7 +134,11 @@ def enrich_titles(
             if name.get("field") in ("detail.original", "detail.other_titles")
         )
     pending = sorted(
-        (row for row in rows if row.get("slug") and row.get("details_checked", "") < cutoff),
+        (
+            row
+            for row in rows
+            if row.get("slug") and row.get("details_checked", "") < cutoff
+        ),
         key=lambda row: (row.get("details_checked", ""), int(row["id"])),
     )
     budget = min(max(0, limit), max(0, paced.policy.max_requests - paced.requests - 1))
@@ -208,7 +214,11 @@ def import_yummyani(path: Path, conn: sqlite3.Connection) -> Iterator[MappingRec
     accepted = {record.ids["yummyani_id"][0] for record in numeric}
     yield from numeric
     yield from enrich_native_ids(
-        ({**row, "id": row["slug"]} for row in rows if row["id"] in accepted and row.get("slug")),
+        (
+            {**row, "id": row["slug"]}
+            for row in rows
+            if row["id"] in accepted and row.get("slug")
+        ),
         conn,
         namespace="yummyani",
         lineage="yummyani-native",

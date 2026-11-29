@@ -36,12 +36,16 @@ class TioAnimeTests(unittest.TestCase):
         ):
             rows = fetch_tioanime(client, DIRECTORY)
         self.assertEqual(
-            rows,
+            [
+                {key: value for key, value in row.items() if key != "title_names"}
+                for row in rows
+            ],
             [
                 {"id": "a", "scope": "title", "mal": "101"},
                 {"id": "b", "scope": "title", "mal": None},
             ],
         )
+        self.assertEqual([row["title_names"][0]["name"] for row in rows], ["a", "b"])
         self.assertEqual(calls, ["/robots.txt", "/directorio", "/anime/a", "/anime/b"])
 
     def test_robots_denial_prevents_catalogue_request(self) -> None:
