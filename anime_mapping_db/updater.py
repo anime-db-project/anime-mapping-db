@@ -16,7 +16,11 @@ import httpx
 from anime_mapping_db.anchors import materialize_anchor_index
 from anime_mapping_db.allanime import download_allanime
 from anime_mapping_db.animeon import download_animeon
-from anime_mapping_db.source_references import write_animeon_references
+from anime_mapping_db.source_references import (
+    write_animeon_references,
+    write_kodik_references,
+)
+from anime_mapping_db.kodik_materials import download_kodik
 from anime_mapping_db.aniliberty import download_aniliberty
 from anime_mapping_db.annict_api import download_annict
 from anime_mapping_db.anime365 import download_anime365
@@ -72,6 +76,7 @@ _NATIVE_DOWNLOADERS = {
     "docchi": ("single", download_docchi),
     "allanime": ("paginated", download_allanime),
     "animeon": ("paginated", download_animeon),
+    "kodik_materials": ("paginated", download_kodik),
     "animelib": ("paginated", download_animelib),
     "yummyani": ("paginated", download_yummyani),
     "annict_api": ("paginated", download_annict),
@@ -613,7 +618,7 @@ def update_mapping_database(
                         sha256=sha256,
                         downloaded_at=snapshot_dates.get(spec.name, checked_at),
                     )
-                    if record_count <= 0:
+                    if record_count <= 0 and not spec.reference_only:
                         if snapshot_dir is not None and spec.name in state:
                             raise RuntimeError(
                                 f"Previously published source is empty: {spec.name}"
@@ -681,6 +686,20 @@ def update_mapping_database(
                     (builder.evidence_conn, evidence_path),
                 ):
                     write_animeon_references(
+                        conn,
+                        item[0] if item else None,
+                        prior if snapshot_dir is None else None,
+                    )
+            kodik_spec = next(
+                (spec for spec in SOURCE_SPECS if spec.importer == "kodik_materials"), None
+            )
+            if kodik_spec is not None:
+                item = staged.get(kodik_spec.name)
+                for conn, prior in (
+                    (builder.conn, db_path),
+                    (builder.evidence_conn, evidence_path),
+                ):
+                    write_kodik_references(
                         conn,
                         item[0] if item else None,
                         prior if snapshot_dir is None else None,

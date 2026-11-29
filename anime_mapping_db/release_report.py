@@ -32,6 +32,23 @@ def build_report(
                 """
             )
         )
+        typed = {}
+        if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='source_references' AND type='table'"
+        ).fetchone():
+            typed["scoped_references"] = conn.execute(
+                "SELECT COUNT(*) FROM source_references"
+            ).fetchone()[0]
+            typed["reference_counts"] = dict(conn.execute(
+                "SELECT target_provider, COUNT(DISTINCT target_id) FROM source_references "
+                "GROUP BY target_provider"
+            ))
+        if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='identifier_aliases' AND type='table'"
+        ).fetchone():
+            typed["aliases"] = dict(conn.execute(
+                "SELECT status, COUNT(*) FROM identifier_aliases GROUP BY status"
+            ))
     with closing(_connect(evidence)) as conn:
         # Count each provider ID only once per dataset. Staging DB uses edge_evidence.
         by_source: dict[str, dict[str, int]] = {}
@@ -79,6 +96,7 @@ def build_report(
         )
     return {
         "release_tag": manifest["release_tag"],
+        "typed_identifiers": typed,
         "collection_checked_at": (collection or {}).get("checked_at"),
         "previous_release": previous.get("release_tag"),
         "amdb_groups": groups,
@@ -192,6 +210,14 @@ def render(report: dict) -> str:
         lines.append(
             f"| {item['namespace']} | {item['ids']:,} | {_delta(item['delta'])} |"
         )
+    typed = report.get("typed_identifiers", {})
+    if typed:
+        lines.extend(["", "## Scoped identifiers and aliases", ""])
+        lines.append(f"Scoped reference rows: {typed.get('scoped_references', 0):,}")
+        lines.append(f"Alias rows: {sum(typed.get('aliases', {}).values()):,}")
+        lines.extend(["", "| Namespace | Distinct reference IDs |", "| --- | ---: |"])
+        for namespace, count in sorted(typed.get("reference_counts", {}).items()):
+            lines.append(f"| {namespace} | {count:,} |")
     lines.extend(
         [
             "",

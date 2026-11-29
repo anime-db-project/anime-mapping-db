@@ -445,7 +445,12 @@ class AnchorResolver:
             return None
         with closing(self._connect()) as conn:
             found: set[tuple[int, int]] = set()
+            from anime_mapping_db.identifier_types import canonical_alias
+
             for provider, external_id in normalized.items():
+                canonical = canonical_alias(conn, provider, external_id)
+                if canonical is not None:
+                    provider, external_id = canonical
                 row = conn.execute(
                     """
                     SELECT e.entity_id, e.anchor_id

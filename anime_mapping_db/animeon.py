@@ -113,6 +113,15 @@ def _validate_snapshot(rows: object) -> list[dict]:
             raise ValueError("Duplicate or unrecognized AnimeOn snapshot row")
         seen.add(row["id"])
         _slug(row.get("slug"))
+        for field in ("slug_aliases", "id_aliases"):
+            aliases = row.get(field, [])
+            if not isinstance(aliases, list):
+                raise ValueError("Invalid AnimeOn alias history")
+            for alias in aliases:
+                if field == "slug_aliases":
+                    _slug(alias)
+                elif not native_id(alias):
+                    raise ValueError("Invalid historical AnimeOn ID")
         for provider in REFERENCE_SCOPES:
             if provider in row:
                 _reference(provider, row[provider])
@@ -181,6 +190,39 @@ def fetch_catalogue(
         page += 1
     if len(rows) != total or not any(row["shikimori"] for row in rows):
         raise ValueError("Incomplete AnimeOn catalogue or missing external IDs")
+    # A slug may change while the native title and Shikimori identity stay fixed.
+    # Recover retired native IDs only with the same unique anchor AND slug.
+    from collections import Counter
+
+    old_counts = Counter(row.get("shikimori") for row in previous_by_id.values())
+    new_counts = Counter(row.get("shikimori") for row in rows)
+    old_by_anchor = {
+        row["shikimori"]: row
+        for row in previous_by_id.values()
+        if row.get("shikimori") and old_counts[row["shikimori"]] == 1
+    }
+    for row in rows:
+        old = previous_by_id.get(row["id"])
+        replaced = False
+        if old is None and row.get("shikimori") and new_counts[row["shikimori"]] == 1:
+            candidate = old_by_anchor.get(row["shikimori"])
+            if (
+                candidate
+                and candidate["id"] not in seen
+                and candidate["slug"] == row["slug"]
+            ):
+                old = candidate
+                replaced = True
+        if old is None or not row.get("shikimori") or old["shikimori"] != row["shikimori"]:
+            continue
+        old_slugs = {*old.get("slug_aliases", []), old["slug"]} - {row["slug"]}
+        old_ids = set(old.get("id_aliases", []))
+        if replaced:
+            old_ids.add(old["id"])
+        if old_slugs:
+            row["slug_aliases"] = sorted(old_slugs)
+        if old_ids - {row["id"]}:
+            row["id_aliases"] = sorted(old_ids - {row["id"]})
     cutoff = (today - timedelta(days=DETAIL_REFRESH_DAYS)).isoformat()
     due = sorted(
         (row for row in rows if row.get("detail_checked", "") <= cutoff),

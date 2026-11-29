@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from anime_mapping_db.allanime import import_allanime
+from anime_mapping_db.kodik_materials import import_kodik
 from anime_mapping_db.animeon import import_animeon
 from anime_mapping_db.aniliberty import import_aniliberty_enrichment
 from anime_mapping_db.anime365 import import_anime365_enrichment
@@ -68,6 +69,7 @@ IMPORTERS = {
 SUPPLEMENTAL_IMPORTERS = {
     **AUTHORIZED_IMPORTERS,
     "animeon": import_animeon,
+    "kodik_materials": import_kodik,
     "allanime": import_allanime,
     "animeapi": import_animeapi_enrichment,
     "animethemes": import_animethemes_enrichment,
