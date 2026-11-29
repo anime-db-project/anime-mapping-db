@@ -16,6 +16,7 @@ import httpx
 from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
 from anime_mapping_db.database import MappingRecord
 from anime_mapping_db.native_ids import enrich_native_ids, positive_id
+from anime_mapping_db.title_names import project_names
 
 URL = "https://api.animeon.cloud/api/anime"
 PAGE_SIZE = 50
@@ -93,6 +94,12 @@ def _project(item: object) -> dict:
     if not native or "shikimori_id" not in item:
         raise ValueError("Missing AnimeOn title identity")
     row = {"id": native, "slug": _slug(item.get("anime_url"))}
+    names = project_names(
+        item,
+        (("title", "und", "primary"), ("title_orig", "und", "original")),
+    )
+    if names:
+        row["title_names"] = names
     for provider, field in _FIELD_NAMES.items():
         if field in item:
             try:
@@ -261,6 +268,12 @@ def fetch_catalogue(
                 provider != "shikimori" or detail[provider] is not None
             ):
                 row[provider] = detail[provider]
+        if detail.get("title_names"):
+            by_name = {
+                (name["name"], name["language"], name["kind"], name["field"]): name
+                for name in [*row.get("title_names", []), *detail["title_names"]]
+            }
+            row["title_names"] = [by_name[key] for key in sorted(by_name)]
         row["detail_checked"] = today.isoformat()
         row["detail_status"] = "ok"
     logging.info(

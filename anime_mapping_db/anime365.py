@@ -13,6 +13,7 @@ import httpx
 from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
 from anime_mapping_db.database import MappingRecord
 from anime_mapping_db.native_ids import enrich_native_ids, positive_id
+from anime_mapping_db.title_names import project_names
 
 _PAGE_SIZE = 1000
 
@@ -28,7 +29,7 @@ def fetch_catalog(client: httpx.Client, url: str) -> list[dict]:
                 "limit": _PAGE_SIZE,
                 "afterId": cursor,
                 "order": "id",
-                "fields": "id,myAnimeListId",
+                "fields": "id,myAnimeListId,titles",
             },
         )
         payload = response.json()
@@ -59,7 +60,15 @@ def fetch_catalog(client: httpx.Client, url: str) -> list[dict]:
             ):
                 raise ValueError("Invalid Anime365 MAL ID")
             cursor = int(native)
-            rows.append({"id": native, "mal": mal})
+            row = {"id": native, "mal": mal}
+            titles = item.get("titles")
+            if isinstance(titles, dict):
+                names = project_names(titles, (("ru", "ru", "primary"),))
+                for name in names:
+                    name["field"] = "titles." + name["field"]
+                if names:
+                    row["title_names"] = names
+            rows.append(row)
     if not rows or not any(row["mal"] for row in rows):
         raise ValueError("Anime365 returned no usable external IDs")
     logging.info(

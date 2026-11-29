@@ -14,6 +14,7 @@ import httpx
 from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
 from anime_mapping_db.database import MappingRecord
 from anime_mapping_db.native_ids import enrich_native_ids, positive_id
+from anime_mapping_db.title_names import project_names
 
 _URL = "https://api.annict.com/v1/works"
 _PAGE_SIZE = 50
@@ -29,7 +30,7 @@ def fetch_catalog(client: httpx.Client, url: str) -> list[dict]:
         payload = paced.get(
             url,
             params={
-                "fields": "id,mal_anime_id",
+                "fields": "id,mal_anime_id,title,title_kana,title_en",
                 "sort_id": "asc",
                 "page": page,
                 "per_page": _PAGE_SIZE,
@@ -59,7 +60,18 @@ def fetch_catalog(client: httpx.Client, url: str) -> list[dict]:
             mal = positive_id(raw)
             if mal is None and raw not in (None, "", 0, "0"):
                 raise ValueError("Invalid Annict MAL ID")
-            rows.append({"id": native, "mal": mal})
+            row = {"id": native, "mal": mal}
+            names = project_names(
+                item,
+                (
+                    ("title", "ja", "original"),
+                    ("title_kana", "ja-Kana", "alias"),
+                    ("title_en", "en", "primary"),
+                ),
+            )
+            if names:
+                row["title_names"] = names
+            rows.append(row)
             last = int(native)
         next_page = payload["next_page"]
         if next_page is None:

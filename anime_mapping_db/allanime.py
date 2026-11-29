@@ -13,6 +13,7 @@ import httpx
 from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
 from anime_mapping_db.database import MappingRecord
 from anime_mapping_db.native_ids import enrich_native_ids, positive_id
+from anime_mapping_db.title_names import project_names
 
 URL = "https://api.allanime.day/api"
 PAGE_SIZE = 50
@@ -22,7 +23,7 @@ query($search: SearchInput, $limit: Int, $page: Int,
       $countryOrigin: VaildCountryOriginEnumType) {
   shows(search: $search, limit: $limit, page: $page,
         translationType: $translationType, countryOrigin: $countryOrigin) {
-    edges { _id malId aniListId }
+    edges { _id name malId aniListId }
     pageInfo { total }
   }
 }
@@ -97,6 +98,15 @@ def fetch_catalogue(client: httpx.Client) -> list[dict]:
                     "id": native,
                     "mal": _anchor(item["malId"]),
                     "anilist": _anchor(item["aniListId"]),
+                    **(
+                        {
+                            "title_names": project_names(
+                                item, (("name", "und", "primary"),)
+                            )
+                        }
+                        if item.get("name")
+                        else {}
+                    ),
                 }
             )
         if len(rows) == total:
