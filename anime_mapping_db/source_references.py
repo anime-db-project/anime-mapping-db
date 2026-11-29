@@ -99,8 +99,11 @@ def write_kodik_references(
     """)
     conn.executemany(
         "INSERT OR IGNORE INTO kodik_translation_types VALUES (?, ?)",
-        ((row["kodik_translation"], row["translation_type"]) for row in rows
-         if row.get("kodik_translation") and row.get("translation_type")),
+        (
+            (row["kodik_translation"], row["translation_type"])
+            for row in rows
+            if row.get("kodik_translation") and row.get("translation_type")
+        ),
     )
     scopes = {
         "shikimori": "title_reference",

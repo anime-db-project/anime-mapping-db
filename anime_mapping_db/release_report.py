@@ -56,10 +56,14 @@ def build_report(
         if conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type='table'"
         ).fetchone():
-            typed["title_names"] = conn.execute("SELECT COUNT(*) FROM title_names").fetchone()[0]
-            typed["title_languages"] = dict(conn.execute(
-                "SELECT language, COUNT(*) FROM title_names GROUP BY language"
-            ))
+            typed["title_names"] = conn.execute(
+                "SELECT COUNT(*) FROM title_names"
+            ).fetchone()[0]
+            typed["title_languages"] = dict(
+                conn.execute(
+                    "SELECT language, COUNT(*) FROM title_names GROUP BY language"
+                )
+            )
     with closing(_connect(evidence)) as conn:
         # Count each provider ID only once per dataset. Staging DB uses edge_evidence.
         by_source: dict[str, dict[str, int]] = {}

@@ -17,7 +17,11 @@ from anime_mapping_db.anchors import materialize_anchor_index
 from anime_mapping_db.allanime import download_allanime
 from anime_mapping_db.animeon import download_animeon
 from anime_mapping_db.title_names import create_title_names, write_title_names
-from anime_mapping_db.title_catalogues import create_catalogue_tables, download_catalogue, write_catalogue
+from anime_mapping_db.title_catalogues import (
+    create_catalogue_tables,
+    download_catalogue,
+    write_catalogue,
+)
 from anime_mapping_db.title_catalogue_specs import CATALOGUES
 from anime_mapping_db.source_references import (
     write_animeon_references,
@@ -96,7 +100,10 @@ def _download(
         raise ValueError(f"Source preflight: {reason}")
     if spec.importer in CATALOGUES:
         download_catalogue(
-            spec.importer, spec.url, target, timeout=mappings_request_timeout_seconds(),
+            spec.importer,
+            spec.url,
+            target,
+            timeout=mappings_request_timeout_seconds(),
             previous_path=previous_path,
         )
         return _sha256_file(target)
@@ -723,7 +730,10 @@ def update_mapping_database(
                 for spec in SOURCE_SPECS:
                     item = staged.get(spec.name)
                     write_catalogue(
-                        conn, spec.importer, spec.name, item[0] if item else None,
+                        conn,
+                        spec.importer,
+                        spec.name,
+                        item[0] if item else None,
                         prior if snapshot_dir is None else None,
                     )
                     write_title_names(

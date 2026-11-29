@@ -179,7 +179,13 @@ def compact_evidence_database(source: Path, destination: Path) -> None:
                     PRIMARY KEY(translation_id, type)
                 ) WITHOUT ROWID
             """)
-            for table in (*TABLES, "title_names", "title_catalogue_ids", "title_catalogue_references", "kodik_translation_types"):
+            for table in (
+                *TABLES,
+                "title_names",
+                "title_catalogue_ids",
+                "title_catalogue_references",
+                "kodik_translation_types",
+            ):
                 if conn.execute(
                     "SELECT 1 FROM source_db.sqlite_master WHERE type='table' AND name=?",
                     (table,),

@@ -65,11 +65,17 @@ def language_tag(value: object) -> str:
 
 def _id(provider: str, value: object) -> str | None:
     if provider == "imdb":
-        return value if isinstance(value, str) and re.fullmatch(r"tt[0-9]+", value) else None
+        return (
+            value
+            if isinstance(value, str) and re.fullmatch(r"tt[0-9]+", value)
+            else None
+        )
     return positive_id(value)
 
 
-def _row(provider: str, value: object, names: list[dict], refs: dict | None = None) -> dict:
+def _row(
+    provider: str, value: object, names: list[dict], refs: dict | None = None
+) -> dict:
     native = _id(provider, value)
     if native is None:
         raise ValueError(f"Invalid {provider} catalogue identity")
@@ -87,7 +93,11 @@ def project_mal(item: dict) -> dict:
     alternatives = item.get("alternative_titles") or {}
     for name in project_names(
         alternatives,
-        (("en", "en", "primary"), ("ja", "ja", "original"), ("synonyms", "und", "alias")),
+        (
+            ("en", "en", "primary"),
+            ("ja", "ja", "original"),
+            ("synonyms", "und", "alias"),
+        ),
     ):
         name["field"] = "alternative_titles." + name["field"]
         names.append(name)
@@ -113,7 +123,11 @@ def project_anilist(item: dict) -> dict:
     names = project_names(item, (("synonyms", "und", "alias"),))
     for name in project_names(
         item.get("title") or {},
-        (("romaji", "ja-Latn", "primary"), ("english", "en", "primary"), ("native", "und", "original")),
+        (
+            ("romaji", "ja-Latn", "primary"),
+            ("english", "en", "primary"),
+            ("native", "und", "original"),
+        ),
     ):
         name["field"] = "title." + name["field"]
         names.append(name)
@@ -124,37 +138,58 @@ def project_anilist(item: dict) -> dict:
 def project_kitsu(item: dict, included: dict) -> dict:
     attrs = item.get("attributes") or {}
     names = project_names(
-        attrs, (("canonicalTitle", "und", "primary"), ("abbreviatedTitles", "und", "alias"))
+        attrs,
+        (("canonicalTitle", "und", "primary"), ("abbreviatedTitles", "und", "alias")),
     )
     for key, value in (attrs.get("titles") or {}).items():
-        names.extend(project_names({"titles." + key: value}, (("titles." + key, language_tag(key), "primary"),)))
+        names.extend(
+            project_names(
+                {"titles." + key: value},
+                (("titles." + key, language_tag(key), "primary"),),
+            )
+        )
     refs: dict[str, set[str]] = {}
-    for ref in ((item.get("relationships") or {}).get("mappings") or {}).get("data") or []:
+    for ref in ((item.get("relationships") or {}).get("mappings") or {}).get(
+        "data"
+    ) or []:
         mapping = included.get((ref.get("type"), str(ref.get("id"))), {})
         data = mapping.get("attributes") or {}
         target = _KITSU_SITES.get(data.get("externalSite"))
         if target and (value := _id(target, data.get("externalId"))):
             refs.setdefault(target, set()).add(value)
     return _row(
-        "kitsu", item.get("id"), names,
+        "kitsu",
+        item.get("id"),
+        names,
         {key: next(iter(values)) for key, values in refs.items() if len(values) == 1},
     )
 
 
 def project_anisearch(item: dict) -> dict:
     names = project_names(
-        item, (("title", "und", "primary"), ("title_native", "und", "original"), ("synonyms", "und", "alias"))
+        item,
+        (
+            ("title", "und", "primary"),
+            ("title_native", "und", "original"),
+            ("synonyms", "und", "alias"),
+        ),
     )
     for lang, release in (item.get("releases") or {}).items():
         if not isinstance(release, dict):
             continue
         for name in project_names(
-            release, (("title", language_tag(lang), "primary"), ("synonyms", "und", "alias"))
+            release,
+            (("title", language_tag(lang), "primary"), ("synonyms", "und", "alias")),
         ):
             name["field"] = f"releases.{lang}." + name["field"]
             names.append(name)
     external = item.get("external_ids") or {}
-    return _row("anisearch", item.get("id"), names, {"mal": external.get("myanimelist"), "anidb": external.get("anidb")})
+    return _row(
+        "anisearch",
+        item.get("id"),
+        names,
+        {"mal": external.get("myanimelist"), "anidb": external.get("anidb")},
+    )
 
 
 def validate_catalogue(rows: object) -> list[dict]:
@@ -184,13 +219,24 @@ def fetch_api(client: httpx.Client, importer: str) -> list[dict]:
     offset = 0
     while True:
         if importer == "titles_mal":
-            payload = paced.get(url, params={"ranking_type": "all", "limit": 500, "offset": offset, "fields": "id,title,alternative_titles", "nsfw": "true"}).json()
+            payload = paced.get(
+                url,
+                params={
+                    "ranking_type": "all",
+                    "limit": 500,
+                    "offset": offset,
+                    "fields": "id,title,alternative_titles",
+                    "nsfw": "true",
+                },
+            ).json()
             items = payload["data"]
             batch = [project_mal(item["node"]) for item in items]
             more = bool(payload.get("paging", {}).get("next"))
         elif importer == "titles_shikimori":
             query = "query($page:Int!){animes(page:$page,limit:50,order:id){id malId name russian english japanese licenseNameRu synonyms}}"
-            payload = paced.post(url, json={"query": query, "variables": {"page": page}}).json()
+            payload = paced.post(
+                url, json={"query": query, "variables": {"page": page}}
+            ).json()
             if payload.get("errors"):
                 raise ValueError("Shikimori GraphQL catalogue error")
             items = payload["data"]["animes"]
@@ -198,16 +244,31 @@ def fetch_api(client: httpx.Client, importer: str) -> list[dict]:
             more = bool(items)
         elif importer == "titles_anilist":
             query = "query($page:Int!){Page(page:$page,perPage:50){pageInfo{hasNextPage} media(type:ANIME,sort:ID){id idMal title{romaji english native} synonyms}}}"
-            payload = paced.post(url, json={"query": query, "variables": {"page": page}}).json()
+            payload = paced.post(
+                url, json={"query": query, "variables": {"page": page}}
+            ).json()
             if payload.get("errors"):
                 raise ValueError("AniList GraphQL catalogue error")
             block = payload["data"]["Page"]
             batch = [project_anilist(item) for item in block["media"]]
             more = block["pageInfo"]["hasNextPage"]
         elif importer == "titles_kitsu":
-            payload = paced.get(url, params={"page[limit]": 20, "page[offset]": offset, "sort": "id", "fields[anime]": "titles,canonicalTitle,abbreviatedTitles,mappings", "include": "mappings", "fields[mappings]": "externalSite,externalId"}).json()
+            payload = paced.get(
+                url,
+                params={
+                    "page[limit]": 20,
+                    "page[offset]": offset,
+                    "sort": "id",
+                    "fields[anime]": "titles,canonicalTitle,abbreviatedTitles,mappings",
+                    "include": "mappings",
+                    "fields[mappings]": "externalSite,externalId",
+                },
+            ).json()
             items = payload["data"]
-            included = {(item.get("type"), str(item.get("id"))): item for item in payload.get("included", [])}
+            included = {
+                (item.get("type"), str(item.get("id"))): item
+                for item in payload.get("included", [])
+            }
             batch = [project_kitsu(item, included) for item in items]
             more = bool(payload.get("links", {}).get("next"))
         else:
@@ -220,7 +281,9 @@ def fetch_api(client: httpx.Client, importer: str) -> list[dict]:
             raise ValueError("Empty page with continuation")
         offset += len(batch)
         page += 1
-    logging.info("%s title catalogue: %d IDs, %d requests", provider, len(rows), paced.requests)
+    logging.info(
+        "%s title catalogue: %d IDs, %d requests", provider, len(rows), paced.requests
+    )
     return validate_catalogue(list(rows.values()))
 
 
@@ -228,13 +291,21 @@ def known_ids(provider: str) -> set[str]:
     path = Path(os.environ.get("MAPPINGS_KNOWN_IDS_DB", "data/mappings/mappings.db"))
     if not path.is_file():
         raise ValueError("A validated previous mapping database is required as ID seed")
-    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
-        return {value for (value,) in conn.execute(
-            "SELECT external_id FROM nodes WHERE provider=?", (provider,)
-        ) if _id(provider, value)}
+    with closing(
+        sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+    ) as conn:
+        return {
+            value
+            for (value,) in conn.execute(
+                "SELECT external_id FROM nodes WHERE provider=?", (provider,)
+            )
+            if _id(provider, value)
+        }
 
 
-def fetch_anisearch(client: httpx.Client, previous: list[dict] | None = None) -> list[dict]:
+def fetch_anisearch(
+    client: httpx.Client, previous: list[dict] | None = None
+) -> list[dict]:
     """Incremental lookup of known IDs only; no guessed or brute-force URL ranges."""
     importer = "titles_anisearch"
     paced = PacedClient(client, load_policy(importer))
@@ -267,7 +338,14 @@ def parse_anidb(path: Path) -> list[dict]:
                 if name is None:
                     continue
                 kind = title.get("type", "syn")
-                names.append({"name": name, "language": language_tag(title.get(_XML_LANG)), "kind": "primary" if kind in ("main", "official") else "alias", "field": "title:" + kind})
+                names.append(
+                    {
+                        "name": name,
+                        "language": language_tag(title.get(_XML_LANG)),
+                        "kind": "primary" if kind in ("main", "official") else "alias",
+                        "field": "title:" + kind,
+                    }
+                )
             _add(rows, _row("anidb", anime.get("aid"), names))
             anime.clear()
     return validate_catalogue(list(rows.values()))
@@ -281,7 +359,10 @@ def parse_imdb(basics: Path, akas: Path, ids: set[str]) -> list[dict]:
                 continue
             names = project_names(
                 {key: value for key, value in item.items() if value != r"\N"},
-                (("primaryTitle", "und", "primary"), ("originalTitle", "und", "original")),
+                (
+                    ("primaryTitle", "und", "primary"),
+                    ("originalTitle", "und", "original"),
+                ),
             )
             _add(rows, _row("imdb", item["tconst"], names))
     with gzip.open(akas, "rt", encoding="utf-8", newline="") as handle:
@@ -292,7 +373,14 @@ def parse_imdb(basics: Path, akas: Path, ids: set[str]) -> list[dict]:
             if not name or name == r"\N":
                 continue
             rows[item["titleId"]]["title_names"].append(
-                {"name": name, "language": language_tag(item.get("language")), "kind": "original" if item.get("isOriginalTitle") == "1" else "alias", "field": "title.akas:title"}
+                {
+                    "name": name,
+                    "language": language_tag(item.get("language")),
+                    "kind": "original"
+                    if item.get("isOriginalTitle") == "1"
+                    else "alias",
+                    "field": "title.akas:title",
+                }
             )
     return validate_catalogue(list(rows.values()))
 
@@ -309,10 +397,23 @@ def _download_dump(client: httpx.Client, url: str, path: Path) -> None:
                 handle.write(chunk)
 
 
-def download_catalogue(importer: str, url: str, target: Path, *, timeout: float, previous_path: Path | None = None) -> None:
+def download_catalogue(
+    importer: str,
+    url: str,
+    target: Path,
+    *,
+    timeout: float,
+    previous_path: Path | None = None,
+) -> None:
     provider, expected, _mode = CATALOGUES[importer]
-    if url != expected or os.environ.get(f"MAPPINGS_{provider.upper()}_TITLES_PERMISSION_CONFIRMED") != "1":
-        raise ValueError("Direct title catalogue requires confirmed collection and distribution permission")
+    if (
+        url != expected
+        or os.environ.get(f"MAPPINGS_{provider.upper()}_TITLES_PERMISSION_CONFIRMED")
+        != "1"
+    ):
+        raise ValueError(
+            "Direct title catalogue requires confirmed collection and distribution permission"
+        )
     headers = {"User-Agent": user_agent(), "Accept": "application/json"}
     if provider == "mal":
         token = os.environ.get("MAPPINGS_MAL_CLIENT_ID", "").strip()
@@ -321,7 +422,9 @@ def download_catalogue(importer: str, url: str, target: Path, *, timeout: float,
         headers["X-MAL-CLIENT-ID"] = token
     if provider == "kitsu":
         headers["Accept"] = "application/vnd.api+json"
-    with httpx.Client(timeout=timeout, follow_redirects=False, headers=headers) as client:
+    with httpx.Client(
+        timeout=timeout, follow_redirects=False, headers=headers
+    ) as client:
         if provider in ("anidb", "imdb"):
             with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
                 first = Path(tmp) / "titles.gz"
@@ -333,19 +436,37 @@ def download_catalogue(importer: str, url: str, target: Path, *, timeout: float,
                     _download_dump(client, _AKAS, second)
                     rows = parse_imdb(first, second, known_ids("imdb"))
         elif provider == "anisearch":
-            previous = validate_catalogue(json.loads(previous_path.read_text("utf-8"))) if previous_path else None
+            previous = (
+                validate_catalogue(json.loads(previous_path.read_text("utf-8")))
+                if previous_path
+                else None
+            )
             rows = fetch_anisearch(client, previous)
         else:
             rows = fetch_api(client, importer)
-    target.write_text(json.dumps(sorted(rows, key=lambda row: row["id"]), ensure_ascii=False, sort_keys=True, separators=(",", ":")), encoding="utf-8")
+    target.write_text(
+        json.dumps(
+            sorted(rows, key=lambda row: row["id"]),
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ),
+        encoding="utf-8",
+    )
 
 
 def import_catalogue(importer: str, path: Path, conn: sqlite3.Connection):
     provider = CATALOGUES[importer][0]
     rows = validate_catalogue(json.loads(path.read_text("utf-8")))
     if provider in ("shikimori", "anilist", "kitsu", "anisearch"):
-        anchors = tuple(key for key in ("mal", "shikimori", "anilist", "anidb", "kitsu") if key != provider)
-        yield from enrich_native_ids(rows, conn, namespace=provider, lineage=importer, anchor_providers=anchors)
+        anchors = tuple(
+            key
+            for key in ("mal", "shikimori", "anilist", "anidb", "kitsu")
+            if key != provider
+        )
+        yield from enrich_native_ids(
+            rows, conn, namespace=provider, lineage=importer, anchor_providers=anchors
+        )
 
 
 def create_catalogue_tables(conn: sqlite3.Connection) -> None:
@@ -371,18 +492,45 @@ def create_catalogue_tables(conn: sqlite3.Connection) -> None:
     """)
 
 
-def write_catalogue(conn: sqlite3.Connection, importer: str, dataset: str, path: Path | None, previous_db: Path | None = None) -> None:
+def write_catalogue(
+    conn: sqlite3.Connection,
+    importer: str,
+    dataset: str,
+    path: Path | None,
+    previous_db: Path | None = None,
+) -> None:
     if importer not in CATALOGUES:
         return
     if path is None:
         if previous_db is not None and previous_db.is_file():
-            with closing(sqlite3.connect(previous_db.resolve().as_uri() + "?mode=ro", uri=True)) as prior:
+            with closing(
+                sqlite3.connect(previous_db.resolve().as_uri() + "?mode=ro", uri=True)
+            ) as prior:
                 for table in ("title_catalogue_ids", "title_catalogue_references"):
-                    if prior.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+                    if prior.execute(
+                        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                        (table,),
+                    ).fetchone():
                         cols = 3 if table == "title_catalogue_ids" else 6
-                        conn.executemany(f"INSERT OR IGNORE INTO {table} VALUES ({','.join('?' for _ in range(cols))})", prior.execute(f"SELECT * FROM {table} WHERE dataset=?", (dataset,)))
+                        conn.executemany(
+                            f"INSERT OR IGNORE INTO {table} VALUES ({','.join('?' for _ in range(cols))})",
+                            prior.execute(
+                                f"SELECT * FROM {table} WHERE dataset=?", (dataset,)
+                            ),
+                        )
         return
     provider = CATALOGUES[importer][0]
     rows = validate_catalogue(json.loads(path.read_text("utf-8")))
-    conn.executemany("INSERT OR IGNORE INTO title_catalogue_ids VALUES (?, ?, ?)", ((provider, row["id"], dataset) for row in rows))
-    conn.executemany("INSERT OR IGNORE INTO title_catalogue_references VALUES (?, ?, ?, ?, ?, ?)", ((provider, row["id"], key, row[key], scope, dataset) for row in rows for key, scope in CROSSREFS.items() if key != provider and row.get(key)))
+    conn.executemany(
+        "INSERT OR IGNORE INTO title_catalogue_ids VALUES (?, ?, ?)",
+        ((provider, row["id"], dataset) for row in rows),
+    )
+    conn.executemany(
+        "INSERT OR IGNORE INTO title_catalogue_references VALUES (?, ?, ?, ?, ?, ?)",
+        (
+            (provider, row["id"], key, row[key], scope, dataset)
+            for row in rows
+            for key, scope in CROSSREFS.items()
+            if key != provider and row.get(key)
+        ),
+    )

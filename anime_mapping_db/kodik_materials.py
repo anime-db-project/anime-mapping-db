@@ -24,7 +24,10 @@ def worldart_id(value: object) -> str | None:
     if not isinstance(value, str):
         return None
     url = urlsplit(value)
-    if url.scheme not in ("http", "https") or url.hostname not in ("world-art.ru", "www.world-art.ru"):
+    if url.scheme not in ("http", "https") or url.hostname not in (
+        "world-art.ru",
+        "www.world-art.ru",
+    ):
         return None
     if url.path != "/animation/animation.php":
         return None
@@ -101,7 +104,9 @@ def fetch_catalogue(client: httpx.Client, token: str) -> list[dict]:
                     "imdb": imdb,
                     "kodik_translation": translation,
                     "worldart": worldart_id(item.get("worldart_link")),
-                    "translation_type": info.get("type") if info.get("type") in ("voice", "subtitles") else None,
+                    "translation_type": info.get("type")
+                    if info.get("type") in ("voice", "subtitles")
+                    else None,
                     "title_names": project_names(
                         item,
                         (
