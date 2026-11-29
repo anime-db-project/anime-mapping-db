@@ -8,6 +8,11 @@ on:
         required: false
         type: boolean
         default: false
+      publish_release:
+        description: "Build and publish a release after successful collection"
+        required: false
+        type: boolean
+        default: false
       allow_catalogue_shrink:
         description: "Comma-separated importer keys to accept an audited catalogue reduction"
         required: false
@@ -23,6 +28,49 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  MAPPINGS_ENABLE_MEDIA_INDEX: ${{ vars.MAPPINGS_ENABLE_MEDIA_INDEX }}
+  MAPPINGS_MAL_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_MAL_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_MAL_TITLES: ${{ vars.MAPPINGS_ENABLE_MAL_TITLES }}
+  MAPPINGS_SHIKIMORI_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_SHIKIMORI_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_SHIKIMORI_TITLES: ${{ vars.MAPPINGS_ENABLE_SHIKIMORI_TITLES }}
+  MAPPINGS_ANILIST_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANILIST_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANILIST_TITLES: ${{ vars.MAPPINGS_ENABLE_ANILIST_TITLES }}
+  MAPPINGS_KITSU_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_KITSU_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_KITSU_TITLES: ${{ vars.MAPPINGS_ENABLE_KITSU_TITLES }}
+  MAPPINGS_ANISEARCH_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANISEARCH_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANISEARCH_TITLES: ${{ vars.MAPPINGS_ENABLE_ANISEARCH_TITLES }}
+  MAPPINGS_ANIDB_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANIDB_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANIDB_TITLES: ${{ vars.MAPPINGS_ENABLE_ANIDB_TITLES }}
+  MAPPINGS_IMDB_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_IMDB_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_IMDB_TITLES: ${{ vars.MAPPINGS_ENABLE_IMDB_TITLES }}
+  MAPPINGS_ENABLE_KODIK: ${{ vars.MAPPINGS_ENABLE_KODIK }}
+  MAPPINGS_KODIK_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_KODIK_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANIMEON: ${{ vars.MAPPINGS_ENABLE_ANIMEON }}
+  MAPPINGS_ANIMEON_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIMEON_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ALLANIME: ${{ vars.MAPPINGS_ENABLE_ALLANIME }}
+  MAPPINGS_ALLANIME_INTERVAL_HOURS: ${{ vars.MAPPINGS_ALLANIME_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ANIYAN: ${{ vars.MAPPINGS_ENABLE_ANIYAN }}
+  MAPPINGS_ANIYAN_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIYAN_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ANIDREAM: ${{ vars.MAPPINGS_ENABLE_ANIDREAM }}
+  MAPPINGS_ANIDREAM_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIDREAM_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ANINEXUS: ${{ vars.MAPPINGS_ENABLE_ANINEXUS }}
+  MAPPINGS_ANINEXUS_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANINEXUS_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ANIMEPAHE: ${{ vars.MAPPINGS_ENABLE_ANIMEPAHE }}
+  MAPPINGS_ANIMEPAHE_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIMEPAHE_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ANIMEUNITY: ${{ vars.MAPPINGS_ENABLE_ANIMEUNITY }}
+  MAPPINGS_ANIMEUNITY_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIMEUNITY_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ANIMEONSEN: ${{ vars.MAPPINGS_ENABLE_ANIMEONSEN }}
+  MAPPINGS_ANIMEONSEN_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIMEONSEN_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ANIMEWHO: ${{ vars.MAPPINGS_ENABLE_ANIMEWHO }}
+  MAPPINGS_ANIMEWHO_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIMEWHO_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_HINATASOUL: ${{ vars.MAPPINGS_ENABLE_HINATASOUL }}
+  MAPPINGS_HINATASOUL_INTERVAL_HOURS: ${{ vars.MAPPINGS_HINATASOUL_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_WITANIME: ${{ vars.MAPPINGS_ENABLE_WITANIME }}
+  MAPPINGS_WITANIME_INTERVAL_HOURS: ${{ vars.MAPPINGS_WITANIME_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_MIRURO: ${{ vars.MAPPINGS_ENABLE_MIRURO }}
+  MAPPINGS_MIRURO_INTERVAL_HOURS: ${{ vars.MAPPINGS_MIRURO_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_TIOANIME: ${{ vars.MAPPINGS_ENABLE_TIOANIME }}
+  MAPPINGS_TIOANIME_INTERVAL_HOURS: ${{ vars.MAPPINGS_TIOANIME_INTERVAL_HOURS }}
   MAPPINGS_ANIME365_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIME365_INTERVAL_HOURS }}
   MAPPINGS_ANIMELIB_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIMELIB_INTERVAL_HOURS }}
   MAPPINGS_YUMMYANI_INTERVAL_HOURS: ${{ vars.MAPPINGS_YUMMYANI_INTERVAL_HOURS }}
@@ -31,59 +79,8 @@ env:
   MAPPINGS_YUMMYANI_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_YUMMYANI_PERMISSION_CONFIRMED }}
   MAPPINGS_ENABLE_ANNICT: ${{ vars.MAPPINGS_ENABLE_ANNICT }}
   MAPPINGS_ANNICT_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANNICT_PERMISSION_CONFIRMED }}
-  MAPPINGS_ADKAMI_SNAPSHOT_URL: ${{ vars.MAPPINGS_ADKAMI_SNAPSHOT_URL }}
-  MAPPINGS_ANIYAN_SNAPSHOT_URL: ${{ vars.MAPPINGS_ANIYAN_SNAPSHOT_URL }}
-  MAPPINGS_ANIDREAM_SNAPSHOT_URL: ${{ vars.MAPPINGS_ANIDREAM_SNAPSHOT_URL }}
-  MAPPINGS_ANINEXUS_SNAPSHOT_URL: ${{ vars.MAPPINGS_ANINEXUS_SNAPSHOT_URL }}
 
 jobs:
-  kodik-audit:
-    name: Audit authorized Kodik material ID scope
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check credentials and authorization
-        id: preflight
-        env:
-          MAPPINGS_KODIK_API_TOKEN: ${{ secrets.MAPPINGS_KODIK_API_TOKEN }}
-          MAPPINGS_KODIK_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_KODIK_PERMISSION_CONFIRMED }}
-          MAPPINGS_ENABLE_KODIK: ${{ vars.MAPPINGS_ENABLE_KODIK }}
-        shell: bash
-        run: |
-          enabled="${MAPPINGS_ENABLE_KODIK,,}"
-          if [[ "$enabled" =~ ^(0|false|no|off)$ ]]; then
-            echo "Kodik disabled" >> "$GITHUB_STEP_SUMMARY"
-          elif [[ -z "${MAPPINGS_KODIK_API_TOKEN//[[:space:]]/}" ]]; then
-            echo "Kodik skipped: missing_api_key" >> "$GITHUB_STEP_SUMMARY"
-          elif [[ "$MAPPINGS_KODIK_PERMISSION_CONFIRMED" != "1" ]]; then
-            echo "Kodik skipped: permission_not_confirmed" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/checkout@v4
-        if: steps.preflight.outputs.ready == 'true'
-      - uses: actions/setup-python@v5
-        if: steps.preflight.outputs.ready == 'true'
-        with:
-          python-version: "3.12"
-          cache: pip
-      - if: steps.preflight.outputs.ready == 'true'
-        run: python -m pip install -e .
-      - name: Validate bounded sample of material IDs
-        if: steps.preflight.outputs.ready == 'true'
-        env:
-          MAPPINGS_KODIK_API_TOKEN: ${{ secrets.MAPPINGS_KODIK_API_TOKEN }}
-          MAPPINGS_KODIK_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_KODIK_PERMISSION_CONFIRMED }}
-        run: python -m anime_mapping_db.kodik_audit --output kodik-audit/report.json
-      - uses: actions/upload-artifact@v4
-        if: steps.preflight.outputs.ready == 'true'
-        with:
-          name: kodik-material-audit
-          path: kodik-audit/report.json
-          if-no-files-found: error
-          retention-days: 14
-          overwrite: true
-
   malsync-inventory:
     name: Audit MALSync adapter inventory
     runs-on: ubuntu-latest
@@ -161,7 +158,7 @@ jobs:
     needs: plan
     name: Collect ${{ matrix.name }} (${{ matrix.mode }})
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: ${{ matrix.mode == 'paginated' && 360 || 120 }}
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -173,16 +170,45 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: python -m pip install -e .
+      - name: Restore AnimeOn detail checkpoint
+        if: (matrix.importer == 'animeon' || matrix.importer == 'titles_anisearch') && matrix.due && needs.plan.outputs.previous_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_RUN: ${{ needs.plan.outputs.previous_run }}
+        run: gh run download "$PREVIOUS_RUN" --name mapping-source-snapshots --dir prior
+      - name: Restore known anime IDs for targeted title lookup
+        if: matrix.due && ((matrix.importer == 'titles_imdb' && vars.MAPPINGS_IMDB_TITLES_PERMISSION_CONFIRMED == '1') || (matrix.importer == 'titles_anisearch' && vars.MAPPINGS_ANISEARCH_TITLES_PERMISSION_CONFIRMED == '1'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --pattern manifest.json --output known-manifest.json
+          tag=$(python -c 'import json; print(json.load(open("known-manifest.json"))["release_tag"])')
+          gh release download "$tag" --pattern mappings.db.zst --output known.db.zst
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import zstandard as z
+          manifest = json.loads(Path("known-manifest.json").read_text())
+          expected = manifest["assets"]["runtime_zstd"]["sha256"]
+          if hashlib.sha256(Path("known.db.zst").read_bytes()).hexdigest() != expected:
+              raise SystemExit("Known ID seed checksum mismatch")
+          with open("known.db.zst", "rb") as src, open("known.db", "wb") as dst:
+              z.ZstdDecompressor().copy_stream(src, dst)
+          PY
       - name: Collect and validate source
         env:
+          MAPPINGS_KNOWN_IDS_DB: known.db
+          MAPPINGS_MAL_CLIENT_ID: ${{ secrets.MAPPINGS_MAL_CLIENT_ID }}
           SOURCE_KEY: ${{ matrix.key }}
           SOURCE_DUE: ${{ matrix.due }}
           MAPPING_CRAWLER_USER_AGENT: ${{ vars.MAPPING_CRAWLER_USER_AGENT }}
           MAPPINGS_YUMMYANI_APPLICATION_TOKEN: ${{ secrets.MAPPINGS_YUMMYANI_APPLICATION_TOKEN }}
           MAPPINGS_ANNICT_ACCESS_TOKEN: ${{ secrets.MAPPINGS_ANNICT_ACCESS_TOKEN }}
+          MAPPINGS_KODIK_API_TOKEN: ${{ secrets.MAPPINGS_KODIK_API_TOKEN }}
         shell: bash
         run: |
-          args=()
+          args=(--previous prior)
           if [[ "$SOURCE_DUE" == "false" ]]; then args+=(--defer); fi
           python -m anime_mapping_db.collection collect --source "$SOURCE_KEY" --directory part "${args[@]}"
       - uses: actions/upload-artifact@v4
@@ -233,3 +259,15 @@ jobs:
           overwrite: true
           retention-days: 14
           compression-level: 6
+
+  publish:
+    name: Build and publish validated release
+    needs: assemble
+    if: inputs.publish_release == true
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/release.yml
+    with:
+      from_collection: true
+      force_release: true

@@ -14,10 +14,31 @@ from contextlib import closing
 import httpx
 
 from anime_mapping_db.anchors import materialize_anchor_index
+from anime_mapping_db.allanime import download_allanime
+from anime_mapping_db.animeon import download_animeon
+from anime_mapping_db.title_names import create_title_names, write_title_names
+from anime_mapping_db.identifier_types import create_identifier_tables
+from anime_mapping_db.title_catalogues import (
+    create_catalogue_tables,
+    download_catalogue,
+    write_catalogue,
+)
+from anime_mapping_db.title_catalogue_specs import CATALOGUES
+from anime_mapping_db.source_references import (
+    write_animeon_references,
+    write_kodik_references,
+    create_kodik_tables,
+    write_kodik_dictionary,
+    write_aniliberty_aliases,
+)
+from anime_mapping_db.kodik_materials import download_kodik
+from anime_mapping_db.kodik_dictionary import download_dictionary
 from anime_mapping_db.aniliberty import download_aniliberty
 from anime_mapping_db.annict_api import download_annict
 from anime_mapping_db.anime365 import download_anime365
 from anime_mapping_db.malsync_native import download_animelib, download_docchi
+from anime_mapping_db.malsync_web import WEB_SOURCES, download_web_catalogue
+from anime_mapping_db.tioanime import download_tioanime
 from anime_mapping_db.yummyani import download_yummyani
 from anime_mapping_db.config import (
     SOURCE_SPECS,
@@ -65,6 +86,10 @@ def _bootstrap_path(spec: MappingSourceSpec) -> Path | None:
 
 _NATIVE_DOWNLOADERS = {
     "docchi": ("single", download_docchi),
+    "allanime": ("paginated", download_allanime),
+    "animeon": ("paginated", download_animeon),
+    "kodik_materials": ("paginated", download_kodik),
+    "kodik_translations": ("single", download_dictionary),
     "animelib": ("paginated", download_animelib),
     "yummyani": ("paginated", download_yummyani),
     "annict_api": ("paginated", download_annict),
@@ -73,16 +98,43 @@ _NATIVE_DOWNLOADERS = {
 }
 
 
-def _download(spec: MappingSourceSpec, target: Path) -> str:
+def _download(
+    spec: MappingSourceSpec, target: Path, *, previous_path: Path | None = None
+) -> str:
     reason = source_preflight(spec)
     if reason:
         raise ValueError(f"Source preflight: {reason}")
+    if spec.importer in CATALOGUES:
+        download_catalogue(
+            spec.importer,
+            spec.url,
+            target,
+            timeout=mappings_request_timeout_seconds(),
+            previous_path=previous_path,
+        )
+        return _sha256_file(target)
+    if spec.importer in WEB_SOURCES:
+        download_web_catalogue(
+            spec.importer, spec.url, target, timeout=mappings_request_timeout_seconds()
+        )
+        return _sha256_file(target)
+    if spec.importer == "tioanime" and spec.collection_mode == "paginated":
+        download_tioanime(spec.url, target, timeout=mappings_request_timeout_seconds())
+        return _sha256_file(target)
     registration = _NATIVE_DOWNLOADERS.get(spec.importer)
     if registration:
         mode, downloader = registration
         if spec.collection_mode != mode:
             raise ValueError(f"Incorrect collection mode for {spec.name}: {mode}")
-        downloader(spec.url, target, timeout=mappings_request_timeout_seconds())
+        if spec.importer == "animeon":
+            download_animeon(
+                spec.url,
+                target,
+                timeout=mappings_request_timeout_seconds(),
+                previous_path=previous_path,
+            )
+        else:
+            downloader(spec.url, target, timeout=mappings_request_timeout_seconds())
         return _sha256_file(target)
     if spec.collection_mode != "single":
         raise ValueError(f"No paginated collector for {spec.name}")
@@ -199,6 +251,8 @@ def _checked_at_timestamp(value: str) -> float | None:
 
 
 def _source_interval_hours(spec: MappingSourceSpec) -> float:
+    if spec.collection_interval_hours:
+        return spec.collection_interval_hours
     if spec.check_interval == "wikidata":
         return mappings_wikidata_check_interval_hours()
     return mappings_update_max_age_hours()
@@ -315,6 +369,23 @@ def update_mapping_database(
     changed_sources: set[str] = set()
     snapshot_dates: dict[str, str] = {}
 
+    def download_for_update(spec: MappingSourceSpec, target: Path) -> str:
+        if spec.importer not in {"animeon", "titles_anisearch"}:
+            return _download(spec, target)
+        # A local online update has no Actions artifact; keep its ID-only
+        # checkpoint separately from disposable downloads.
+        checkpoint = db_path.parent / f".{spec.importer}-catalogue.json"
+        result = _download(
+            spec, target, previous_path=checkpoint if checkpoint.is_file() else None
+        )
+        temp_checkpoint = checkpoint.with_suffix(".tmp")
+        try:
+            shutil.copyfile(target, temp_checkpoint)
+            os.replace(temp_checkpoint, checkpoint)
+        finally:
+            temp_checkpoint.unlink(missing_ok=True)
+        return result
+
     try:
         if snapshot_dir is not None:
             from anime_mapping_db.snapshots import load_snapshot
@@ -342,7 +413,7 @@ def update_mapping_database(
                 download_path.unlink(missing_ok=True)
                 logging.info("Mapping source check: %s", spec.name)
                 try:
-                    sha256 = _download(spec, download_path)
+                    sha256 = download_for_update(spec, download_path)
                     staged[spec.name] = (download_path, sha256)
                     previous = state.get(spec.name)
                     if previous is None or previous[0].casefold() != sha256.casefold():
@@ -376,7 +447,7 @@ def update_mapping_database(
                     download_path.unlink(missing_ok=True)
                     logging.info("Supplemental mapping source refresh: %s", spec.name)
                     try:
-                        sha256 = _download(spec, download_path)
+                        sha256 = download_for_update(spec, download_path)
                         staged[spec.name] = (download_path, sha256)
                         previous = state.get(spec.name)
                         if (
@@ -485,7 +556,7 @@ def update_mapping_database(
                     download_path = _download_path(work_dir, index, spec)
                     download_path.unlink(missing_ok=True)
                     try:
-                        sha256 = _download(spec, download_path)
+                        sha256 = download_for_update(spec, download_path)
                         importer = IMPORTERS[spec.importer]
                         record_count = builder.ingest_dataset(
                             spec,
@@ -556,6 +627,9 @@ def update_mapping_database(
                         "annict_api",
                         "animap_id",
                         "athanasso",
+                        "animeon",
+                        "allanime",
+                        *CATALOGUES,
                     }:
                         builder.finalize(built_at=checked_at)
                     supplemental_importer = SUPPLEMENTAL_IMPORTERS.get(spec.importer)
@@ -569,7 +643,7 @@ def update_mapping_database(
                         sha256=sha256,
                         downloaded_at=snapshot_dates.get(spec.name, checked_at),
                     )
-                    if record_count <= 0:
+                    if record_count <= 0 and not spec.reference_only:
                         if snapshot_dir is not None and spec.name in state:
                             raise RuntimeError(
                                 f"Previously published source is empty: {spec.name}"
@@ -603,6 +677,8 @@ def update_mapping_database(
                         "annict_api",
                         "animap_id",
                         "athanasso",
+                        "animeon",
+                        "allanime",
                     }
                 ):
                     # Safe only when the base graph is unchanged. If it changed and the
@@ -627,7 +703,73 @@ def update_mapping_database(
 
             # Re-materialize with supplemental evidence included.
             stats = builder.finalize(built_at=checked_at)
-            for conn in (builder.conn, builder.evidence_conn):
+            animeon_spec = next(
+                (spec for spec in SOURCE_SPECS if spec.importer == "animeon"), None
+            )
+            if animeon_spec is not None:
+                item = staged.get(animeon_spec.name)
+                for conn, prior in (
+                    (builder.conn, db_path),
+                    (builder.evidence_conn, evidence_path),
+                ):
+                    write_animeon_references(
+                        conn,
+                        item[0] if item else None,
+                        prior if snapshot_dir is None else None,
+                    )
+            kodik_spec = next(
+                (spec for spec in SOURCE_SPECS if spec.importer == "kodik_materials"),
+                None,
+            )
+            if kodik_spec is not None:
+                item = staged.get(kodik_spec.name)
+                for conn, prior in (
+                    (builder.conn, db_path),
+                    (builder.evidence_conn, evidence_path),
+                ):
+                    write_kodik_references(
+                        conn,
+                        item[0] if item else None,
+                        prior if snapshot_dir is None else None,
+                    )
+            for conn, prior in (
+                (builder.conn, db_path),
+                (builder.evidence_conn, evidence_path),
+            ):
+                create_title_names(conn)
+                create_catalogue_tables(conn)
+                create_identifier_tables(conn)
+                create_kodik_tables(conn)
+                for spec in SOURCE_SPECS:
+                    item = staged.get(spec.name)
+                    if spec.importer == "kodik_translations":
+                        write_kodik_dictionary(
+                            conn,
+                            item[0] if item else None,
+                            prior if snapshot_dir is None else None,
+                        )
+                    if spec.importer == "aniliberty":
+                        write_aniliberty_aliases(
+                            conn,
+                            item[0] if item else None,
+                            prior if snapshot_dir is None else None,
+                        )
+                for spec in SOURCE_SPECS:
+                    item = staged.get(spec.name)
+                    write_catalogue(
+                        conn,
+                        spec.importer,
+                        spec.name,
+                        item[0] if item else None,
+                        prior if snapshot_dir is None else None,
+                    )
+                    write_title_names(
+                        conn,
+                        spec.importer,
+                        spec.name,
+                        item[0] if item else None,
+                        prior if snapshot_dir is None else None,
+                    )
                 conn.execute(
                     "INSERT OR REPLACE INTO metadata(key, value) VALUES('optional_failures', ?)",
                     (json.dumps(failed_optional, ensure_ascii=False, sort_keys=True),),

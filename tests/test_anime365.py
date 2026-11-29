@@ -24,7 +24,7 @@ class Anime365Tests(unittest.TestCase):
 
         def respond(request):
             params = request.url.params
-            self.assertEqual(params["fields"], "id,myAnimeListId")
+            self.assertEqual(params["fields"], "id,myAnimeListId,titles")
             self.assertEqual(params["order"], "id")
             self.assertEqual(params["limit"], "1000")
             return httpx.Response(200, json={"data": pages[int(params["afterId"])]})

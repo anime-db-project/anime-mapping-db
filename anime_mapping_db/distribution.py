@@ -5,6 +5,11 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from anime_mapping_db.identifier_types import TABLES, create_identifier_tables
+from anime_mapping_db.title_names import create_title_names
+from anime_mapping_db.title_catalogues import create_catalogue_tables
+from anime_mapping_db.source_references import create_kodik_tables
+
 STORAGE_PROFILE = "compact-v1"
 
 
@@ -166,6 +171,25 @@ def compact_evidence_database(source: Path, destination: Path) -> None:
                 SELECT record_id, b_node FROM source_db.edge_evidence
                 """
             )
+            create_identifier_tables(conn)
+            create_title_names(conn)
+            create_catalogue_tables(conn)
+            create_kodik_tables(conn)
+            for table in (
+                *TABLES,
+                "title_names",
+                "title_catalogue_ids",
+                "title_catalogue_references",
+                "kodik_translation_types",
+                "kodik_material_ids",
+            ):
+                if conn.execute(
+                    "SELECT 1 FROM source_db.sqlite_master WHERE type='table' AND name=?",
+                    (table,),
+                ).fetchone():
+                    conn.execute(
+                        f"INSERT OR REPLACE INTO {table} SELECT * FROM source_db.{table}"
+                    )
             source_records = int(
                 conn.execute("SELECT COUNT(*) FROM source_db.records").fetchone()[0]
             )

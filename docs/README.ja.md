@@ -17,34 +17,34 @@
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## データベースの規模
 
-このリリースには **34,995件の AMDB ID グループ**があります。これはデータベース上の識別子数であり、**重複のないアニメ作品数を証明する数値ではありません**。
+このリリースには **34,998件の AMDB ID グループ**があります。これはデータベース上の識別子数であり、**重複のないアニメ作品数を証明する数値ではありません**。
 
 | 指標 | 値 |
 | --- | ---: |
-| インデックスされた AMDB ID グループ | **34,995** |
-| プロバイダー ID 空間 | **63** |
-| 入力データセット | **21** |
-| 確認済みの対応エッジ | **1,256,760** |
-| 安全な方向付き出力経路 | **2,445,289** |
+| インデックスされた AMDB ID グループ | **34,998** |
+| プロバイダー ID 空間 | **68** |
+| 入力データセット | **28** |
+| 確認済みの対応エッジ | **1,295,652** |
+| 安全な方向付き出力経路 | **2,523,073** |
 | 方向付き競合 | **22,886** |
-| 元レコード | **830,390** |
-| 証拠関係 | **2,379,965** |
-| SQLite サイズ | **81.9 MiB** |
-| 圧縮 SQLite サイズ | **17.1 MiB** |
+| 元レコード | **869,287** |
+| 証拠関係 | **2,418,862** |
+| SQLite サイズ | **101.6 MiB** |
+| 圧縮 SQLite サイズ | **20.0 MiB** |
 
 ### ローカル検索速度
 
 | 指標 | 値 |
 | --- | ---: |
-| 中央値 | **0.240 ms** |
-| 平均 | **0.244 ms** |
-| p95 | **0.281 ms** |
-| p99 | **0.308 ms** |
-| 逐次検索/秒 | **4,082** |
+| 中央値 | **0.236 ms** |
+| 平均 | **0.239 ms** |
+| p95 | **0.270 ms** |
+| p99 | **0.295 ms** |
+| 逐次検索/秒 | **4,170** |
 
 リリース SQLite に対するキャッシュ済み MappingResolver の逐次読み取り、Linux / Python 3.12。300 ID × 2 回。ネットワーク API の遅延ではありません。
 
-リリース時点: **2026-11-28**, [v2026.11.28.56](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.28.56). [最新マニフェスト](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+リリース時点: **2026-11-29**, [v2026.11.29.collection-46278899706](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.29.collection-46278899706). [最新マニフェスト](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
@@ -74,7 +74,23 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
 
 ## データソース
 
-ビルダーは直接対応表と検証済み補助カタログを含む 30 種類の入力を統合します。補助データだけで新しい作品同一性を作ることはありません。入力と利用条件はリリースのマニフェストに記録されます。
+### タイトルと別名の独立した収集
+
+- [AnimeOn](https://api.animeon.cloud/api/anime) — ネイティブ API：ID、タイトル、別名.
+- [AllAnime](https://api.allanime.day/api) — GraphQL, ネイティブ API：ID、タイトル、別名.
+- [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, ネイティブ API：ID、タイトル、別名.
+- [Shikimori](https://shikimori.io/api/graphql) — GraphQL, ネイティブ API：ID、タイトル、別名.
+- [Kitsu](https://kitsu.io/api/edge/anime) — JSON:API, ネイティブ API：ID、タイトル、別名.
+- [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, ネイティブ API：ID、タイトル、別名.
+- [AniDB](https://anidb.net/api/anime-titles.xml.gz) — 公式タイトルダンプ.
+- [AniSearch](https://api.anisearch.com) — 既知の ID のみ段階的に収集.
+- [IMDb](https://developer.imdb.com/non-commercial-datasets/) — `title.basics.tsv.gz`, `title.akas.tsv.gz`: 既知のアニメ関連 IMDb ID に限定した公式タイトルダンプ.
+- [Kodik](https://kodik-api.com/list) — `/list`, `/translations/v2` (material ID, translation ID, title, type).
+
+大量収集と公開には適切な許可（`MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1`）が必要です。MAL には Secret `MAPPINGS_MAL_CLIENT_ID` が必要です。AniList は許可のない大量収集を禁止しています。新しいアダプターは単体テスト済みですが、実際の全件収集は未検証です。`title_names`、`title_catalogue_ids`、`title_catalogue_references`、`title_languages`、`title_source_languages` は anime-db に依存せず、タイトル、ID、別名、言語の範囲を管理します。収集とリリースは手動で実行します。
+
+
+ビルダーは直接対応表と検証済み補助カタログを含む 28 種類の入力を統合します。補助データだけで新しい作品同一性を作ることはありません。入力と利用条件はリリースのマニフェストに記録されます。
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)
 - [Kometa-Team/Anime-IDs](https://github.com/Kometa-Team/Anime-IDs)

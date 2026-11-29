@@ -15,6 +15,7 @@ import httpx
 from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
 from anime_mapping_db.database import MappingRecord
 from anime_mapping_db.native_ids import enrich_native_ids, positive_id
+from anime_mapping_db.title_names import project_names
 
 
 def slug_id(value: object) -> str | None:
@@ -89,7 +90,11 @@ def fetch_docchi(client: httpx.Client, url: str) -> list[dict]:
         native = slug_id(item.get("slug"))
         if native is None:
             raise ValueError("Invalid Docchi slug")
-        rows.append({"id": native, "mal": _external(item["mal_id"])})
+        row = {"id": native, "mal": _external(item["mal_id"])}
+        names = project_names(item, (("title", "und", "primary"),))
+        if names:
+            row["title_names"] = names
+        rows.append(row)
     logging.info("Docchi catalogue: %d records", len(rows))
     return rows
 
@@ -149,7 +154,19 @@ def fetch_animelib(client: httpx.Client, url: str) -> list[dict]:
                 {"shikimori.one", "shikimori.me", "shikimori.org", "shikimori.io"},
                 r"/animes/[az]?([1-9]\d*)(?:-[^/]*)?/?",
             )
-            rows.append({"id": native, "anilist": ani or ani_url, "shikimori": shiki})
+            row = {"id": native, "anilist": ani or ani_url, "shikimori": shiki}
+            names = project_names(
+                item,
+                (
+                    ("name", "und", "primary"),
+                    ("rus_name", "ru", "primary"),
+                    ("eng_name", "en", "primary"),
+                    ("other_names", "und", "alias"),
+                ),
+            )
+            if names:
+                row["title_names"] = names
+            rows.append(row)
         if not links["next"]:
             break
         page += 1

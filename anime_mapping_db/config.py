@@ -24,6 +24,7 @@ class MappingSourceSpec:
     collection_interval_hours: float = 0.0
     credential_env: str | None = None
     permission_env: str | None = None
+    reference_only: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -268,7 +269,7 @@ MEDIA_INDEX_SOURCE = MappingSourceSpec(
     license_note="MIT-0 code only; aggregated identifiers retain upstream data terms; redistribution rights not independently confirmed.",
     supplemental=True,
 )
-if _env_bool("MAPPINGS_ENABLE_MEDIA_INDEX", True):
+if _env_bool("MAPPINGS_ENABLE_MEDIA_INDEX", False):
     SOURCE_SPECS += (MEDIA_INDEX_SOURCE,)
 
 ANILIBERTY_SOURCE = MappingSourceSpec(
@@ -337,7 +338,7 @@ DOCCHI_SOURCE = MappingSourceSpec(
     url="https://api.docchi.pl/v1/series/list",
     importer="docchi",
     required=False,
-    license_note="Public catalogue API; explicit slug and MAL ID only; upstream data terms apply.",
+    license_note="Public catalogue API; slug, MAL ID and supplied title; upstream data terms apply.",
     supplemental=True,
 )
 ANIMELIB_SOURCE = MappingSourceSpec(
@@ -349,71 +350,13 @@ ANIMELIB_SOURCE = MappingSourceSpec(
     ),
     collection_mode="paginated",
     required=False,
-    license_note="Public LibSocial catalogue; explicit AnimeLib, AniList and Shikimori IDs only; upstream data terms apply.",
+    license_note="Public LibSocial catalogue; explicit IDs and supplied names; upstream data terms apply.",
     supplemental=True,
 )
 if _env_bool("MAPPINGS_ENABLE_DOCCHI", True):
     SOURCE_SPECS += (DOCCHI_SOURCE,)
 if _env_bool("MAPPINGS_ENABLE_ANIMELIB", True):
     SOURCE_SPECS += (ANIMELIB_SOURCE,)
-
-# ADKami's catalogue was inaccessible (HTTP 403). Only accept an explicitly
-# supplied public, authorized JSON snapshot, never bypass the site's controls.
-_adkami_url = os.environ.get("MAPPINGS_ADKAMI_SNAPSHOT_URL", "").strip()
-if _adkami_url and _env_bool("MAPPINGS_ENABLE_ADKAMI", True):
-    _adkami_parts = urlsplit(_adkami_url)
-    if (
-        _adkami_parts.scheme != "https"
-        or not _adkami_parts.hostname
-        or _adkami_parts.username
-        or _adkami_parts.password
-        or _adkami_parts.query
-        or _adkami_parts.fragment
-    ):
-        raise ValueError(
-            "ADKami requires a public HTTPS snapshot URL without credentials"
-        )
-    SOURCE_SPECS += (
-        MappingSourceSpec(
-            name="ADKami authorized syncData snapshot",
-            url=_adkami_url,
-            importer="adkami",
-            required=False,
-            license_note="Operator-supplied authorized ADKami snapshot; explicit native season IDs only.",
-            supplemental=True,
-        ),
-    )
-
-# No accessible public bulk endpoint was confirmed for these adapters.
-for _provider, _display in (
-    ("aniyan", "Aniyan"),
-    ("anidream", "AniDream"),
-    ("aninexus", "Aninexus"),
-):
-    _prefix = f"MAPPINGS_{_provider.upper()}"
-    _url = os.environ.get(f"{_prefix}_SNAPSHOT_URL", "").strip()
-    if not _url or not _env_bool(f"MAPPINGS_ENABLE_{_provider.upper()}", True):
-        continue
-    _parts = urlsplit(_url)
-    if (
-        _parts.scheme != "https"
-        or not _parts.hostname
-        or _parts.username
-        or _parts.password
-        or _parts.query
-        or _parts.fragment
-    ):
-        raise ValueError(f"{_display} requires a public HTTPS snapshot URL")
-    SOURCE_SPECS += (
-        MappingSourceSpec(
-            name=f"{_display} authorized syncData snapshot",
-            url=_url,
-            importer=_provider,
-            required=False,
-            license_note="Authorized operator-supplied snapshot; explicit native title references only.",
-            supplemental=True,
-        ),
-    )
 
 # YummyAnime's API is documented for personal use. Public redistribution
 # requires provider permission. Configured by default; preflight gates requests.
@@ -460,6 +403,123 @@ if not os.environ.get("MAPPINGS_ENABLE_ANNICT", "").strip() or _env_bool(
     )
 
 
+# Authorized Kodik materials are many-to-one references, not title edges.
+if not os.environ.get("MAPPINGS_ENABLE_KODIK", "").strip() or _env_bool(
+    "MAPPINGS_ENABLE_KODIK", True
+):
+    SOURCE_SPECS += (
+        MappingSourceSpec(
+            name="Kodik authorized material catalogue",
+            url="https://kodik-api.com/list",
+            importer="kodik_materials",
+            required=False,
+            license_note="Provider-issued token and explicit redistribution permission required.",
+            collection_mode="paginated",
+            collection_interval_hours=168.0,
+            credential_env="MAPPINGS_KODIK_API_TOKEN",
+            permission_env="MAPPINGS_KODIK_PERMISSION_CONFIRMED",
+            supplemental=True,
+            reference_only=True,
+        ),
+        MappingSourceSpec(
+            name="Kodik authorized translation directory",
+            url="https://kodik-api.com/translations/v2",
+            importer="kodik_translations",
+            required=False,
+            license_note="Provider-issued token and explicit redistribution permission required.",
+            collection_mode="single",
+            collection_interval_hours=168.0,
+            credential_env="MAPPINGS_KODIK_API_TOKEN",
+            permission_env="MAPPINGS_KODIK_PERMISSION_CONFIRMED",
+            supplemental=True,
+            reference_only=True,
+        ),
+    )
+
+
+# Native catalogue APIs; no credentials required for the observed metadata methods.
+for _provider, _display, _url, _interval in (
+    ("animeon", "AnimeOn", "https://api.animeon.cloud/api/anime", 24.0),
+    ("allanime", "AllAnime", "https://api.allanime.day/api", 168.0),
+):
+    _switch = f"MAPPINGS_ENABLE_{_provider.upper()}"
+    if os.environ.get(_switch, "").strip() and not _env_bool(_switch, True):
+        continue
+    SOURCE_SPECS += (
+        MappingSourceSpec(
+            name=f"{_display} native metadata catalogue",
+            url=_url,
+            importer=_provider,
+            required=False,
+            license_note="ID metadata only; upstream access and redistribution terms apply.",
+            collection_mode="paginated",
+            collection_interval_hours=_env_float(
+                f"MAPPINGS_{_provider.upper()}_INTERVAL_HOURS", _interval, 24.0
+            ),
+            supplemental=True,
+        ),
+    )
+
+
+# Direct public metadata collectors. A source chooses its own transport;
+# operators never supply an invented export API or toggle API authentication.
+for _provider, _display, _url in (
+    ("aniyan", "Aniyan", "https://aniyan.net"),
+    ("anidream", "AniDream", "https://anidream.cc"),
+    ("aninexus", "Aninexus", "https://aninexus.to"),
+    ("animepahe", "animepahe", "https://animepahe.com"),
+    ("animeunity", "AnimeUnity", "https://animeunity.cx"),
+    ("animeonsen", "AnimeOnsen", "https://www.animeonsen.xyz"),
+    ("animewho", "AnimeWho", "https://animewho.com"),
+    ("hinatasoul", "HinataSoul", "https://hinatasoul.com"),
+    ("witanime", "WitAnime", "https://witanime.pics"),
+    ("miruro", "Miruro", "https://miruro.to"),
+    ("tioanime", "TioAnime", "https://tioanime.com/directorio"),
+):
+    _switch = f"MAPPINGS_ENABLE_{_provider.upper()}"
+    if os.environ.get(_switch, "").strip() and not _env_bool(_switch, True):
+        continue
+    SOURCE_SPECS += (
+        MappingSourceSpec(
+            name=f"{_display} metadata catalogue",
+            url=_url,
+            importer=_provider,
+            required=False,
+            license_note="Public metadata only; upstream data and access terms apply.",
+            collection_mode="paginated",
+            collection_interval_hours=_env_float(
+                f"MAPPINGS_{_provider.upper()}_INTERVAL_HOURS", 168.0, 24.0
+            ),
+            supplemental=True,
+        ),
+    )
+
+
+# Independent title/alias catalogues. Full collection and public redistribution
+# must be explicitly allowed by the provider; credentials are not permission.
+from anime_mapping_db.title_catalogue_specs import CATALOGUES
+
+for _importer, (_provider, _url, _mode) in CATALOGUES.items():
+    _switch = f"MAPPINGS_ENABLE_{_provider.upper()}_TITLES"
+    if os.environ.get(_switch, "").strip() and not _env_bool(_switch, True):
+        continue
+    SOURCE_SPECS += (
+        MappingSourceSpec(
+            name=f"{_provider.upper()} title and alias catalogue",
+            url=_url,
+            importer=_importer,
+            required=False,
+            license_note="Only IDs and names; explicit provider permission for bulk collection and redistribution required.",
+            collection_mode=_mode,
+            collection_interval_hours=168.0,
+            credential_env="MAPPINGS_MAL_CLIENT_ID" if _provider == "mal" else None,
+            permission_env=f"MAPPINGS_{_provider.upper()}_TITLES_PERMISSION_CONFIRMED",
+            supplemental=True,
+            reference_only=True,
+        ),
+    )
+
+
 # Aggregate exports may repeat existing upstream mappings; use them only
 # to fill missing IDs after two already accepted direct anchors agree.
 if _env_bool("MAPPINGS_ENABLE_ANIMAP_ID", True):
@@ -490,6 +550,8 @@ if _env_bool("MAPPINGS_ENABLE_ATHANASSO", True):
 
 def source_preflight(spec: MappingSourceSpec) -> str | None:
     """Return a non-sensitive skip reason, never a credential value."""
+    if not spec.url:
+        return "missing_source_url"
     if spec.credential_env and not os.environ.get(spec.credential_env, "").strip():
         return "missing_api_key"
     if spec.permission_env and not _env_bool(spec.permission_env, False):

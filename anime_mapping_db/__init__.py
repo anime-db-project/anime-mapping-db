@@ -16,7 +16,9 @@ from anime_mapping_db.database import (
     MappingDatabaseBuilder,
     MappingRecord,
 )
+from anime_mapping_db.identifier_types import IdentifierResolver, TypedReference
 from anime_mapping_db.resolver import MappingResolver
+from anime_mapping_db.title_names import TitleNameResolver
 
 __all__ = [
     "ANCHOR_NAMESPACE",
@@ -29,6 +31,9 @@ __all__ = [
     "MappingDatabaseBuilder",
     "MappingRecord",
     "MappingResolver",
+    "IdentifierResolver",
+    "TypedReference",
+    "TitleNameResolver",
     "format_anchor",
     "materialize_anchor_index",
     "parse_anchor",

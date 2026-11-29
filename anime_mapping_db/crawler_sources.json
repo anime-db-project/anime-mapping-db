@@ -89,5 +89,265 @@
     ],
     "retry_429_wait_seconds": 30,
     "max_429_wait_seconds": 60
+  },
+  "tioanime": {
+    "enabled": true,
+    "max_requests": 5000,
+    "per_second": 1,
+    "per_minute": 25,
+    "per_hour": 1200,
+    "delay_seconds": [
+      2.5,
+      3.5
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "aniyan": {
+    "enabled": true,
+    "max_requests": 5000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "anidream": {
+    "enabled": true,
+    "max_requests": 5000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "aninexus": {
+    "enabled": true,
+    "max_requests": 5000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "animepahe": {
+    "enabled": true,
+    "max_requests": 5000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "animeunity": {
+    "enabled": true,
+    "max_requests": 5000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "animeonsen": {
+    "enabled": true,
+    "max_requests": 5000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "animewho": {
+    "enabled": true,
+    "max_requests": 5000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "hinatasoul": {
+    "enabled": true,
+    "max_requests": 5000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "witanime": {
+    "enabled": true,
+    "max_requests": 5000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "miruro": {
+    "enabled": true,
+    "max_requests": 5000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "animeon": {
+    "enabled": true,
+    "max_requests": 2500,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "allanime": {
+    "enabled": true,
+    "max_requests": 300,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "kodik_materials": {
+    "enabled": true,
+    "max_requests": 2000,
+    "per_second": 1,
+    "per_minute": 15,
+    "per_hour": 600,
+    "delay_seconds": [
+      4,
+      5
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_mal": {
+    "enabled": true,
+    "max_requests": 200,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_shikimori": {
+    "enabled": true,
+    "max_requests": 2000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_anilist": {
+    "enabled": true,
+    "max_requests": 2000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_kitsu": {
+    "enabled": true,
+    "max_requests": 2000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_anisearch": {
+    "enabled": true,
+    "max_requests": 1100,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "kodik_translations": {
+    "enabled": true,
+    "max_requests": 3,
+    "per_second": 1,
+    "per_minute": 15,
+    "per_hour": 600,
+    "delay_seconds": [
+      4,
+      5
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
   }
 }

@@ -17,34 +17,34 @@ Base reproductible des correspondances d'identifiants d'anime entre services, av
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## La base en chiffres
 
-Cette version contient **34,995 groupes d'identités AMDB indexés**. Il s'agit d'une mesure de la base, **pas du nombre vérifié de titres d'anime distincts**.
+Cette version contient **34,998 groupes d'identités AMDB indexés**. Il s'agit d'une mesure de la base, **pas du nombre vérifié de titres d'anime distincts**.
 
 | Indicateur | Valeur |
 | --- | ---: |
-| Groupes d'identités AMDB indexés | **34,995** |
-| Espaces d'ID fournisseurs | **63** |
-| Jeux sources | **21** |
-| Liens acceptés | **1,256,760** |
-| Routes dirigées sûres | **2,445,289** |
+| Groupes d'identités AMDB indexés | **34,998** |
+| Espaces d'ID fournisseurs | **68** |
+| Jeux sources | **28** |
+| Liens acceptés | **1,295,652** |
+| Routes dirigées sûres | **2,523,073** |
 | Conflits directionnels | **22,886** |
-| Enregistrements sources | **830,390** |
-| Relations de preuves | **2,379,965** |
-| Taille SQLite | **81.9 MiB** |
-| SQLite compressée | **17.1 MiB** |
+| Enregistrements sources | **869,287** |
+| Relations de preuves | **2,418,862** |
+| Taille SQLite | **101.6 MiB** |
+| SQLite compressée | **20.0 MiB** |
 
 ### Performance des recherches locales
 
 | Indicateur | Valeur |
 | --- | ---: |
-| Médiane | **0.240 ms** |
-| Moyenne | **0.244 ms** |
-| p95 | **0.281 ms** |
-| p99 | **0.308 ms** |
-| Requêtes séquentielles/s | **4,082** |
+| Médiane | **0.236 ms** |
+| Moyenne | **0.239 ms** |
+| p95 | **0.270 ms** |
+| p99 | **0.295 ms** |
+| Requêtes séquentielles/s | **4,170** |
 
 Appels séquentiels MappingResolver sur SQLite publiée avec cache chaud, Linux / Python 3.12. 300 IDs × 2 tours ; pas de latence réseau/API.
 
-Instantané de version: **2026-11-28**, [v2026.11.28.56](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.28.56). [Manifeste actuel](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+Instantané de version: **2026-11-29**, [v2026.11.29.collection-46278899706](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.29.collection-46278899706). [Manifeste actuel](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
@@ -74,7 +74,23 @@ Une reconstruction préserve les anchors des œuvres conservées ou enrichies. L
 
 ## Sources de données
 
-Le constructeur regroupe 30 entrées, entre jeux de données directs et catalogues complémentaires vérifiés. Ces compléments ne peuvent pas créer une identité sans confirmation indépendante. Entrées et licences figurent dans le manifeste.
+### Collecte indépendante des titres et alias
+
+- [AnimeOn](https://api.animeon.cloud/api/anime) — API native ; identifiants, titres et alias.
+- [AllAnime](https://api.allanime.day/api) — GraphQL, API native ; identifiants, titres et alias.
+- [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, API native ; identifiants, titres et alias.
+- [Shikimori](https://shikimori.io/api/graphql) — GraphQL, API native ; identifiants, titres et alias.
+- [Kitsu](https://kitsu.io/api/edge/anime) — JSON:API, API native ; identifiants, titres et alias.
+- [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, API native ; identifiants, titres et alias.
+- [AniDB](https://anidb.net/api/anime-titles.xml.gz) — export officiel des titres.
+- [AniSearch](https://api.anisearch.com) — identifiants connus uniquement, par étapes.
+- [IMDb](https://developer.imdb.com/non-commercial-datasets/) — `title.basics.tsv.gz`, `title.akas.tsv.gz`: exports officiels des titres limités aux identifiants IMDb d’animes connus.
+- [Kodik](https://kodik-api.com/list) — `/list`, `/translations/v2` (material ID, translation ID, title, type).
+
+La collecte massive et la publication nécessitent une autorisation (`MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1`). MAL nécessite le secret `MAPPINGS_MAL_CLIENT_ID`. AniList interdit la collecte massive sans permission. Les nouveaux adaptateurs sont testés unitairement ; aucune collecte complète en direct n’a encore été validée. `title_names`, `title_catalogue_ids`, `title_catalogue_references`, `title_languages` et `title_source_languages` conservent les titres, identifiants, alias et la couverture linguistique indépendamment de anime-db. La collecte et les publications sont lancées manuellement.
+
+
+Le constructeur regroupe 28 entrées, entre jeux de données directs et catalogues complémentaires vérifiés. Ces compléments ne peuvent pas créer une identité sans confirmation indépendante. Entrées et licences figurent dans le manifeste.
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)
 - [Kometa-Team/Anime-IDs](https://github.com/Kometa-Team/Anime-IDs)

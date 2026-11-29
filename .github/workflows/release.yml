@@ -1,6 +1,14 @@
 name: Build mapping release
 
 on:
+  workflow_call:
+    inputs:
+      from_collection:
+        type: boolean
+        default: false
+      force_release:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       force_release:
@@ -18,14 +26,53 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  MAPPINGS_ENABLE_MEDIA_INDEX: ${{ vars.MAPPINGS_ENABLE_MEDIA_INDEX }}
+  MAPPINGS_MAL_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_MAL_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_MAL_TITLES: ${{ vars.MAPPINGS_ENABLE_MAL_TITLES }}
+  MAPPINGS_SHIKIMORI_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_SHIKIMORI_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_SHIKIMORI_TITLES: ${{ vars.MAPPINGS_ENABLE_SHIKIMORI_TITLES }}
+  MAPPINGS_ANILIST_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANILIST_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANILIST_TITLES: ${{ vars.MAPPINGS_ENABLE_ANILIST_TITLES }}
+  MAPPINGS_KITSU_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_KITSU_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_KITSU_TITLES: ${{ vars.MAPPINGS_ENABLE_KITSU_TITLES }}
+  MAPPINGS_ANISEARCH_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANISEARCH_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANISEARCH_TITLES: ${{ vars.MAPPINGS_ENABLE_ANISEARCH_TITLES }}
+  MAPPINGS_ANIDB_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANIDB_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANIDB_TITLES: ${{ vars.MAPPINGS_ENABLE_ANIDB_TITLES }}
+  MAPPINGS_IMDB_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_IMDB_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_IMDB_TITLES: ${{ vars.MAPPINGS_ENABLE_IMDB_TITLES }}
+  MAPPINGS_ENABLE_KODIK: ${{ vars.MAPPINGS_ENABLE_KODIK }}
+  MAPPINGS_KODIK_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_KODIK_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANIMEON: ${{ vars.MAPPINGS_ENABLE_ANIMEON }}
+  MAPPINGS_ANIMEON_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIMEON_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ALLANIME: ${{ vars.MAPPINGS_ENABLE_ALLANIME }}
+  MAPPINGS_ALLANIME_INTERVAL_HOURS: ${{ vars.MAPPINGS_ALLANIME_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ANIYAN: ${{ vars.MAPPINGS_ENABLE_ANIYAN }}
+  MAPPINGS_ANIYAN_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIYAN_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ANIDREAM: ${{ vars.MAPPINGS_ENABLE_ANIDREAM }}
+  MAPPINGS_ANIDREAM_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIDREAM_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ANINEXUS: ${{ vars.MAPPINGS_ENABLE_ANINEXUS }}
+  MAPPINGS_ANINEXUS_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANINEXUS_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ANIMEPAHE: ${{ vars.MAPPINGS_ENABLE_ANIMEPAHE }}
+  MAPPINGS_ANIMEPAHE_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIMEPAHE_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ANIMEUNITY: ${{ vars.MAPPINGS_ENABLE_ANIMEUNITY }}
+  MAPPINGS_ANIMEUNITY_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIMEUNITY_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ANIMEONSEN: ${{ vars.MAPPINGS_ENABLE_ANIMEONSEN }}
+  MAPPINGS_ANIMEONSEN_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIMEONSEN_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ANIMEWHO: ${{ vars.MAPPINGS_ENABLE_ANIMEWHO }}
+  MAPPINGS_ANIMEWHO_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIMEWHO_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_HINATASOUL: ${{ vars.MAPPINGS_ENABLE_HINATASOUL }}
+  MAPPINGS_HINATASOUL_INTERVAL_HOURS: ${{ vars.MAPPINGS_HINATASOUL_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_WITANIME: ${{ vars.MAPPINGS_ENABLE_WITANIME }}
+  MAPPINGS_WITANIME_INTERVAL_HOURS: ${{ vars.MAPPINGS_WITANIME_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_MIRURO: ${{ vars.MAPPINGS_ENABLE_MIRURO }}
+  MAPPINGS_MIRURO_INTERVAL_HOURS: ${{ vars.MAPPINGS_MIRURO_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_TIOANIME: ${{ vars.MAPPINGS_ENABLE_TIOANIME }}
+  MAPPINGS_TIOANIME_INTERVAL_HOURS: ${{ vars.MAPPINGS_TIOANIME_INTERVAL_HOURS }}
   MAPPINGS_ENABLE_YUMMYANI: ${{ vars.MAPPINGS_ENABLE_YUMMYANI }}
   MAPPINGS_YUMMYANI_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_YUMMYANI_PERMISSION_CONFIRMED }}
   MAPPINGS_ENABLE_ANNICT: ${{ vars.MAPPINGS_ENABLE_ANNICT }}
   MAPPINGS_ANNICT_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANNICT_PERMISSION_CONFIRMED }}
-  MAPPINGS_ADKAMI_SNAPSHOT_URL: ${{ vars.MAPPINGS_ADKAMI_SNAPSHOT_URL }}
-  MAPPINGS_ANIYAN_SNAPSHOT_URL: ${{ vars.MAPPINGS_ANIYAN_SNAPSHOT_URL }}
-  MAPPINGS_ANIDREAM_SNAPSHOT_URL: ${{ vars.MAPPINGS_ANIDREAM_SNAPSHOT_URL }}
-  MAPPINGS_ANINEXUS_SNAPSHOT_URL: ${{ vars.MAPPINGS_ANINEXUS_SNAPSHOT_URL }}
 
 jobs:
   build-release:
@@ -61,14 +108,27 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e .
 
-      - name: Restore latest successful collection
+      - name: Download validated snapshot from the calling collection
+        if: inputs.from_collection && steps.existing_release.outputs.exists != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: mapping-source-snapshots
+          path: snapshots
+
+      - name: Restore the selected successful collection
         id: snapshots
         if: steps.existing_release.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          FROM_COLLECTION: ${{ inputs.from_collection }}
         shell: bash
         run: |
           set -euo pipefail
+          if [[ "$FROM_COLLECTION" == "true" ]]; then
+            test -s snapshots/manifest.json
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           run_id=""
           for candidate in $(gh run list --workflow collect-sources.yml --branch main --status success --limit 20 --json databaseId --jq '.[].databaseId'); do
             artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$candidate/artifacts" --jq '.artifacts[] | select(.name == "mapping-source-snapshots" and .expired == false) | .id')
@@ -152,7 +212,13 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
             tag="$GITHUB_REF_NAME"
           else
-            tag="v$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}"
+            # A reusable workflow uses the caller's run number; choose a
+            # collision-resistant tag for collection-triggered builds.
+            if [[ "${{ inputs.from_collection }}" == "true" ]]; then
+              tag="v$(date -u +%Y.%m.%d).collection-${GITHUB_RUN_ID}"
+            else
+              tag="v$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}"
+            fi
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
@@ -198,6 +264,19 @@ jobs:
         if: steps.preflight.outputs.build == 'true'
         run: cd release && sha256sum --check SHA256SUMS
 
+      - name: Preserve verified release files before publication
+        if: steps.preflight.outputs.build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-mapping-release
+          path: |
+            release/
+            release-notes.md
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+          overwrite: true
+
       - name: Publish GitHub Release
         if: steps.preflight.outputs.build == 'true'
         env:
@@ -208,7 +287,7 @@ jobs:
           mapfile -t assets < <(find release -maxdepth 1 -type f -print | sort)
           gh release create "$tag" "${assets[@]}" \
             --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
+            --target "$(git rev-parse HEAD)" \
             --title "$tag" \
             --notes-file release-notes.md
 

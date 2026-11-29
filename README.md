@@ -17,34 +17,34 @@ A reproducible, provenance-aware database of cross-service anime title identifie
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## Database at a glance
 
-This release contains **34,995 indexed AMDB identity groups**. This measures indexed identity groups, **not a verified count of distinct anime works**.
+This release contains **34,998 indexed AMDB identity groups**. This measures indexed identity groups, **not a verified count of distinct anime works**.
 
 | Metric | Value |
 | --- | ---: |
-| Indexed AMDB identity groups | **34,995** |
-| Provider ID namespaces | **63** |
-| Source datasets | **21** |
-| Accepted mapping edges | **1,256,760** |
-| Safe directed export routes | **2,445,289** |
+| Indexed AMDB identity groups | **34,998** |
+| Provider ID namespaces | **68** |
+| Source datasets | **28** |
+| Accepted mapping edges | **1,295,652** |
+| Safe directed export routes | **2,523,073** |
 | Directional conflicts | **22,886** |
-| Source records | **830,390** |
-| Evidence relationships | **2,379,965** |
-| Runtime SQLite size | **81.9 MiB** |
-| Compressed SQLite size | **17.1 MiB** |
+| Source records | **869,287** |
+| Evidence relationships | **2,418,862** |
+| Runtime SQLite size | **101.6 MiB** |
+| Compressed SQLite size | **20.0 MiB** |
 
 ### Local lookup performance
 
 | Metric | Value |
 | --- | ---: |
-| Median lookup | **0.240 ms** |
-| Mean lookup | **0.244 ms** |
-| p95 lookup | **0.281 ms** |
-| p99 lookup | **0.308 ms** |
-| Sequential queries per second | **4,082** |
+| Median lookup | **0.236 ms** |
+| Mean lookup | **0.239 ms** |
+| p95 lookup | **0.270 ms** |
+| p99 lookup | **0.295 ms** |
+| Sequential queries per second | **4,170** |
 
 Warm-cache, sequential, read-only MappingResolver calls against the released SQLite on Linux / Python 3.12. 300 IDs × 2 rounds. Not network/API latency.
 
-Release snapshot: **2026-11-28**, [v2026.11.28.56](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.28.56). [Current release manifest](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+Release snapshot: **2026-11-29**, [v2026.11.29.collection-46278899706](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.29.collection-46278899706). [Current release manifest](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
@@ -74,8 +74,23 @@ During rebuilds, existing anchors are retained for matching or enriched entities
 
 ## Data sources
 
-The builder combines 30 configured inputs, including direct mapping datasets and strictly validated supplemental catalogs. Supplemental records cannot establish new anime identities without independent anchor confirmation; exact inputs and their licensing are tracked in the release manifest.
+- [AnimeOn](https://api.animeon.cloud/api/anime) — native catalogue, scoped IDs, slugs and names.
+- [AllAnime](https://api.allanime.day/api) — GraphQL IDs and names; full live catalogue collection not yet verified.
+- [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — official ranking API, title/alternative_titles; provider-issued client ID.
+- [Shikimori](https://shikimori.io/api/graphql) — GraphQL ID and localized names, synonyms.
+- [Kitsu](https://kitsu.io/api/edge/anime) — JSON:API title fields, aliases and explicit mappings.
+- [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL title fields, aliases and MAL ID; mass collection prohibited without explicit permission.
+- [AniDB](https://anidb.net/api/anime-titles.xml.gz) — official multilingual title dump.
+- [AniSearch](https://api.anisearch.com) — targeted metadata projection for known IDs; incremental, not a discovered complete catalogue.
+- [IMDb](https://developer.imdb.com/non-commercial-datasets/) — official title.basics and title.akas dumps restricted to existing anime-associated IMDb IDs; title.ratings (used by the bot) contains no names.
 
+New direct title collectors are permission-gated: `MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1` only with actual authorization for collection and redistribution. MAL additionally needs `MAPPINGS_MAL_CLIENT_ID` as a secret. All are implemented, fixture-tested; full live verification is not claimed. Names remain source-attributed in `title_names`; `title_languages` and `title_source_languages` expose observed language coverage, and `title_catalogue_ids` retains IDs even when the graph cannot match them. `title_catalogue_references` preserves explicit provider references separately from equivalence. No dependency on anime-db. Only ID/name/alias fields are retained. Collection and release are manual.
+
+
+The builder combines 28 configured inputs, including direct mapping datasets and strictly validated supplemental catalogs. Supplemental records cannot establish new anime identities without independent anchor confirmation; exact inputs and their licensing are tracked in the release manifest.
+
+- [animap.id](https://animap.id/docs/map) — single-request mapping export, checked every 48 hours; missing catalogue IDs only, with two existing direct anchors.
+- [athanasso/anime-offline-database](https://github.com/athanasso/anime-offline-database) — weekly ODbL-1.0 export; derived mappings, no independent vote.
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)
 - [Kometa-Team/Anime-IDs](https://github.com/Kometa-Team/Anime-IDs)
 - [Anime-Lists/anime-lists](https://github.com/Anime-Lists/anime-lists)
@@ -98,17 +113,50 @@ The builder combines 30 configured inputs, including direct mapping datasets and
 - [notwindstone/MALToAnything](https://github.com/notwindstone/MALToAnything) — historical API-derived SovetRomantica IDs, attached via explicit Shikimori references.
 - [MALSync](https://github.com/MALSync/MALSync) — explicit MAL season overrides for Crunchyroll and Netflix; separate season namespaces, no episode offsets. The daily collector also audits all upstream anime adapters and saves `malsync-inventory` separately from release inputs; test expectations are never mapping evidence.
 - [Anime365](https://github.com/ragedrugg/anime365) — native numeric series IDs with explicit MAL references, discovered through the MALSync adapter.
-- [Docchi](https://docchi.pl/) / [AnimeLib](https://animelib.org/) / ADKami — Docchi and AnimeLib native catalogue IDs; optional ADKami authorized snapshot (disabled unless `MAPPINGS_ADKAMI_SNAPSHOT_URL` is provided).
+- [Docchi](https://docchi.pl/) / [AnimeLib](https://animelib.org/) — native catalogue IDs; ADKami remains under audit.
 - [YummyAnime / Yani](https://api.yani.tv/swagger) — optional metadata collector, configured by default, requires permission and token (`MAPPINGS_ENABLE_YUMMYANI=1`, `MAPPINGS_YUMMYANI_APPLICATION_TOKEN`). Scheduled collection and release are temporarily paused during the MALSync expansion; manual workflows remain available. Native paginated sources use minimum intervals of 48 hours (Anime365/AnimeLib) or 72 hours (YummyAnime); configure with `MAPPINGS_ANIME365_INTERVAL_HOURS`, `MAPPINGS_ANIMELIB_INTERVAL_HOURS`, `MAPPINGS_YUMMYANI_INTERVAL_HOURS`. Deferred sources retain their previous snapshots. Manual `force_all_sources` ignores intervals, not rate limits or authorization. `MAPPINGS_YUMMYANI_PERMISSION_CONFIRMED=1`.
 - [Annict](https://annict.com/en/terms/api) — Annict works API — explicit MAL cross-references, refresh every 168 hours. Configured by default; no network collection without the read-only `MAPPINGS_ANNICT_ACCESS_TOKEN` secret and provider permission (`MAPPINGS_ANNICT_PERMISSION_CONFIRMED=1`).
-- [animap.id](https://animap.id/docs/map) — single-request mapping export, checked every 48 hours; missing catalogue IDs only, with two existing direct anchors.
-- [athanasso/anime-offline-database](https://github.com/athanasso/anime-offline-database) — weekly ODbL-1.0 export; derived mappings, no independent vote.
-- Kodik — bounded authorized material-ID audit (separate from title identity mappings). Uses `MAPPINGS_KODIK_API_TOKEN` and `MAPPINGS_KODIK_PERMISSION_CONFIRMED=1`; without either the audit skips without network access.
+- Kodik — authorized paginated material catalogue and independent `/translations/v2` directory (separate from title identity mappings). Uses `MAPPINGS_KODIK_API_TOKEN` and `MAPPINGS_KODIK_PERMISSION_CONFIRMED=1`; without either the collectors skip without network access.
 
 Optional [media-index](https://github.com/anilifecommunity/media-index) enrichment is disabled by default pending upstream data-rights review. After confirming the applicable rights, use `MAPPINGS_ENABLE_MEDIA_INDEX=1` with a fresh, separate build directory. It imports only missing Bangumi, Kitsu and Simkl IDs, requires two conflict-free existing anchors, and rejects cross-record ambiguities; TVDB/TMDB series IDs are excluded.
 - [rensetsu/db.rensetsu.public-dump (SilverYasha)](https://github.com/rensetsu/db.rensetsu.public-dump)
 
 An `amdb:<anchor_id>` is a durable title identifier; provider IDs are aliases backed by evidence, while internal `entity_id` values are build-local. Conflicting source-to-target matches are not silently selected. [Identity contract](docs/IDENTITY.md).
+
+### Typed identifiers and references
+
+SQLite retains the legacy one-to-one identity graph. The additive
+`identifier_namespaces`, `identifier_aliases`, `identifier_labels`, and
+`source_references` tables preserve typed multi-valued IDs and their scope.
+AnimeOn current slugs and confirmed historical IDs have a distinct namespace;
+ambiguous reused aliases never resolve automatically. Kodik materials and
+translation IDs/names are collected only with a provider-issued token and
+confirmed permission, and remain scoped references, not anime equivalence.
+
+```python
+from pathlib import Path
+from anime_mapping_db import IdentifierResolver
+
+resolver = IdentifierResolver(Path("mappings.db"))
+print(resolver.canonical("animeon_slug", "magicheskaya-bitva-40748"))
+print(resolver.related("shikimori", "40748"))
+print(resolver.labels("kodik_translation", "10"))
+```
+
+### AnimeOn and AllAnime
+
+AnimeOn uses its native paginated catalogue (50 titles per page), plus up to 1,500 detail requests per collection, resuming from the previous successful snapshot. Title IDs and explicit Shikimori references are imported conservatively. Detail metadata preserves IMDb, Kinopoisk, Kodik material IDs, and other explicitly supplied supported ID fields in the indexed `source_references` table of both SQLite databases. These references are not equivalence edges: series-level IDs may repeat across seasons. Detail rows refresh after 30 days. AllAnime uses its native GraphQL metadata query with `_id`, `malId` and `aniListId`, collecting the advertised `sub` catalogue with adult and unknown entries excluded; the observed 5,000 limit is not proof of a complete global catalogue. Both collectors default to enabled, require no keys for the observed endpoints, and stop on schema drift, access denial or incomplete pagination. Public redistribution remains subject to upstream terms. No video or playback data is retained.
+
+```sql
+SELECT target_provider, target_id, relation_scope
+FROM source_references
+WHERE source_provider = 'animeon' AND source_id = ?;
+```
+
+### MALSync native catalogue collection
+
+Each source has a fixed collection method. Anime365, Docchi, AnimeLib and YummyAnime use their native APIs; Crunchyroll and Netflix retain explicit public MALSync season overrides. TioAnime uses its paginated directory. AnimeUnity uses its native paginated archive API and explicit title-page MAL references. Aniyan, AniDream, Aninexus, animepahe, AnimeOnsen, AnimeWho, HinataSoul, WitAnime and Miruro use direct title-page metadata discovered through public sitemaps, with per-source extractors based on upstream MALSync adapters. A live bounded GitHub Actions audit found access or index failures for these sources; none has completed a live full collection yet. TioAnime's directory was accessible. These web collectors are implemented but full live catalogue access is not yet verified. They stop on robots restrictions, inaccessible pages, missing catalogue indexes or unrecognized metadata. No playback or episode links are collected. ADKami, AnimeKO, Animeworld, FireAnime, Gojo, AniKoto and AnimeStream remain audit candidates until a valid accessible catalogue and safe identity scope are established. No custom API gateway or user-supplied export URLs. A collector is enabled by default; optional settings are `MAPPINGS_ENABLE_<PROVIDER>=0` and `MAPPINGS_<PROVIDER>_INTERVAL_HOURS`. Existing documented API credentials remain GitHub Secrets. Public redistribution must respect upstream terms.
+
 
 ## Input pipeline and provenance
 
@@ -155,7 +203,7 @@ python -m anime_mapping_db build --force
 python -m anime_mapping_db status
 ```
 
-The scheduled collector and release builder are independent: `collect-sources.yml` saves validated source snapshots at 00:17 UTC, and `release.yml` checks the latest successful collection at 04:17 UTC. Unchanged fingerprints skip the build and publication. For a local offline build:
+Collection and release are manual: `collect-sources.yml` saves validated source snapshots; with `publish_release` enabled it invokes the release workflow for the exact same snapshot. Unchanged fingerprints skip the build and publication. For a local offline build:
 
 ```bash
 python -m anime_mapping_db.snapshots collect --directory snapshots
@@ -280,7 +328,7 @@ Each published release includes runtime and evidence databases, zstd-compressed 
 
 The release manifest is authoritative for schema versions, generated size, dataset versions, hashes, counts and fingerprint. These values change with each build, so static totals in README should not be interpreted as live coverage. Validate checksums before loading remote assets.
 
-The release workflow supports repository changes, scheduled source checks, version tags and manual runs. Scheduled publishing can skip a release when input fingerprints are unchanged. GitHub already provides source-code archives, so the project does not ship redundant copies.
+The release workflow supports manual runs and explicit collection-triggered publication. Scheduled publishing can skip a release when input fingerprints are unchanged. GitHub already provides source-code archives, so the project does not ship redundant copies.
 
 | File | Purpose |
 | --- | --- |

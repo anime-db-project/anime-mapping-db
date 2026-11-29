@@ -11,6 +11,7 @@ from anime_mapping_db.catalogue_report import catalogue_stats, shrink_reason
 from anime_mapping_db.collection import assemble, collect_one, matrix, source_key
 from anime_mapping_db.config import SOURCE_SPECS, MappingSourceSpec
 from anime_mapping_db.database import MappingRecord
+from anime_mapping_db.malsync_web import WEB_SOURCES
 from anime_mapping_db.snapshots import _normalize_wikidata, load_snapshot
 
 
@@ -205,7 +206,20 @@ class CollectionTests(unittest.TestCase):
             {key for key, mode in modes.items() if mode == "paginated"},
             {"aniliberty", "anime365", "animelib"}
             | ({"yummyani"} if "yummyani" in modes else set())
-            | ({"annict_api"} if "annict_api" in modes else set()),
+            | ({"annict_api"} if "annict_api" in modes else set())
+            | ({"tioanime"} if modes.get("tioanime") == "paginated" else set())
+            | (set(WEB_SOURCES) & modes.keys())
+            | ({"animeon", "allanime", "kodik_materials"} & modes.keys())
+            | (
+                {
+                    "titles_mal",
+                    "titles_shikimori",
+                    "titles_anilist",
+                    "titles_kitsu",
+                    "titles_anisearch",
+                }
+                & modes.keys()
+            ),
         )
         entries = matrix(SOURCE_SPECS)["include"]
         self.assertEqual(

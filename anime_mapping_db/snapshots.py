@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 
 from anime_mapping_db.config import SOURCE_SPECS, MappingSourceSpec
+from anime_mapping_db.malsync_authorized import PROVIDERS, normalize_authorized
 from anime_mapping_db.release import source_fingerprint
 from anime_mapping_db.updater import _bootstrap_path, _download, _sha256_file, _utc_now
 
@@ -146,7 +147,12 @@ def _validate_payload(spec: MappingSourceSpec, path: Path) -> None:
                     json.loads(line)
 
 
-def collect(directory: Path, specs: tuple[MappingSourceSpec, ...]) -> dict:
+def collect(
+    directory: Path,
+    specs: tuple[MappingSourceSpec, ...],
+    *,
+    previous_directory: Path | None = None,
+) -> dict:
     directory.mkdir(parents=True, exist_ok=True)
     previous = {}
     manifest_path = directory / "manifest.json"
@@ -159,6 +165,18 @@ def collect(directory: Path, specs: tuple[MappingSourceSpec, ...]) -> dict:
             tuple(replace(spec, required=False) for spec in specs),
             allow_spec_changes=True,
         )
+    prior_details = {}
+    if (
+        previous_directory is not None
+        and (previous_directory / "manifest.json").is_file()
+    ):
+        from dataclasses import replace
+
+        prior_details = load_snapshot(
+            previous_directory,
+            tuple(replace(spec, required=False) for spec in specs),
+            allow_spec_changes=True,
+        )
     entries = []
     outcomes = []
     for spec in specs:
@@ -167,7 +185,14 @@ def collect(directory: Path, specs: tuple[MappingSourceSpec, ...]) -> dict:
         temp = directory / (filename + ".tmp")
         status = "unavailable"
         try:
-            _download(spec, temp)
+            if spec.importer in {"animeon", "titles_anisearch"}:
+                prior = prior_details.get(spec.name) or previous.get(spec.name)
+                base = previous_directory if spec.name in prior_details else directory
+                _download(
+                    spec, temp, previous_path=base / prior["file"] if prior else None
+                )
+            else:
+                _download(spec, temp)
             if spec.importer in {"animap_id", "athanasso"}:
                 from anime_mapping_db.importers.aggregate_urls import normalize_snapshot
 
@@ -180,6 +205,8 @@ def collect(directory: Path, specs: tuple[MappingSourceSpec, ...]) -> dict:
                 from anime_mapping_db.importers.sovetromantica import normalize_snapshot
 
                 normalize_snapshot(temp)
+            elif spec.importer in PROVIDERS:
+                normalize_authorized(temp, spec.importer)
             elif spec.importer == "adkami":
                 from anime_mapping_db.malsync_native import normalize_adkami
 

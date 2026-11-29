@@ -17,34 +17,34 @@
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## Статистика базы данных
 
-В этом релизе **34,995 проиндексированных AMDB-сущностей**. Это количество групп идентификаторов в базе, **а не подтверждённое число уникальных аниме**.
+В этом релизе **34,998 проиндексированных AMDB-сущностей**. Это количество групп идентификаторов в базе, **а не подтверждённое число уникальных аниме**.
 
 | Показатель | Значение |
 | --- | ---: |
-| Индексированные группы идентификаторов AMDB | **34,995** |
-| Пространства внешних ID | **63** |
-| Наборы источников | **21** |
-| Подтверждённые связи ID | **1,256,760** |
-| Безопасные направленные маршруты | **2,445,289** |
+| Индексированные группы идентификаторов AMDB | **34,998** |
+| Пространства внешних ID | **68** |
+| Наборы источников | **28** |
+| Подтверждённые связи ID | **1,295,652** |
+| Безопасные направленные маршруты | **2,523,073** |
 | Направленные конфликты | **22,886** |
-| Записи источников | **830,390** |
-| Evidence-связи | **2,379,965** |
-| Размер SQLite | **81.9 MiB** |
-| Размер сжатой SQLite | **17.1 MiB** |
+| Записи источников | **869,287** |
+| Evidence-связи | **2,418,862** |
+| Размер SQLite | **101.6 MiB** |
+| Размер сжатой SQLite | **20.0 MiB** |
 
 ### Скорость локальных запросов
 
 | Показатель | Значение |
 | --- | ---: |
-| Медианная задержка | **0.240 ms** |
-| Средняя задержка | **0.244 ms** |
-| Задержка p95 | **0.281 ms** |
-| Задержка p99 | **0.308 ms** |
-| Последовательные запросы/с | **4,082** |
+| Медианная задержка | **0.236 ms** |
+| Средняя задержка | **0.239 ms** |
+| Задержка p95 | **0.270 ms** |
+| Задержка p99 | **0.295 ms** |
+| Последовательные запросы/с | **4,170** |
 
 Последовательные запросы MappingResolver к релизной SQLite с прогретым кэшем, Linux / Python 3.12. 300 ID × 2 повторения. Это не задержка сетевых API.
 
-Снимок релиза: **2026-11-28**, [v2026.11.28.56](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.28.56). [Актуальный манифест](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+Снимок релиза: **2026-11-29**, [v2026.11.29.collection-46278899706](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.29.collection-46278899706). [Актуальный манифест](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
@@ -74,8 +74,26 @@ Anime Mapping DB выдаёт собственный стабильный ID т�
 
 ## Источники данных
 
-Сборщик объединяет 30 входных наборов: прямые базы сопоставлений и проверяемые дополнительные каталоги. Дополнительные записи не создают идентичность без независимого подтверждения; точные входные данные и лицензии указаны в манифесте релиза.
+### Названия и алиасы: независимый сбор
 
+- [AnimeOn](https://api.animeon.cloud/api/anime) — нативный API; ID, названия и алиасы.
+- [AllAnime](https://api.allanime.day/api) — GraphQL, нативный API; ID, названия и алиасы.
+- [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, нативный API; ID, названия и алиасы.
+- [Shikimori](https://shikimori.io/api/graphql) — GraphQL, нативный API; ID, названия и алиасы.
+- [Kitsu](https://kitsu.io/api/edge/anime) — JSON:API, нативный API; ID, названия и алиасы.
+- [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, нативный API; ID, названия и алиасы.
+- [AniDB](https://anidb.net/api/anime-titles.xml.gz) — официальный дамп названий.
+- [AniSearch](https://api.anisearch.com) — только известные ID, поэтапный обход.
+- [IMDb](https://developer.imdb.com/non-commercial-datasets/) — `title.basics.tsv.gz`, `title.akas.tsv.gz`: официальные дампы названий и алиасов только по известным IMDb ID аниме.
+- [Kodik](https://kodik-api.com/list) — `/list`, `/translations/v2` (material ID, translation ID, title, type).
+
+Для массового сбора и публикации требуется соответствующее разрешение: `MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1`. Для MAL нужен Secret `MAPPINGS_MAL_CLIENT_ID`. AniList запрещает массовый сбор без разрешения. Новые адаптеры проверены модульными тестами; полный живой сбор ещё не проверен. `title_names`, `title_catalogue_ids`, `title_catalogue_references`, `title_languages` и `title_source_languages` содержат названия, ID, алиасы и языковое покрытие, независимо от anime-db. Сбор и релизы запускаются вручную.
+
+
+Сборщик объединяет 28 входных наборов: прямые базы сопоставлений и проверяемые дополнительные каталоги. Дополнительные записи не создают идентичность без независимого подтверждения; точные входные данные и лицензии указаны в манифесте релиза.
+
+- [animap.id](https://animap.id/docs/map) — выгрузка сопоставлений одним запросом каждые 48 часов; только недостающие ID при двух подтверждённых якорях.
+- [athanasso/anime-offline-database](https://github.com/athanasso/anime-offline-database) — еженедельный дамп ODbL-1.0; производные сопоставления, не независимое подтверждение.
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)
 - [Kometa-Team/Anime-IDs](https://github.com/Kometa-Team/Anime-IDs)
 - [Anime-Lists/anime-lists](https://github.com/Anime-Lists/anime-lists)
@@ -100,9 +118,7 @@ Anime Mapping DB выдаёт собственный стабильный ID т�
 - [Docchi](https://docchi.pl/) / [AnimeLib](https://animelib.org/) / ADKami — ID каталогов Docchi и AnimeLib; ADKami — опциональный разрешённый снимок (`MAPPINGS_ADKAMI_SNAPSHOT_URL`).
 - [YummyAnime / Yani](https://api.yani.tv/swagger) — опциональный краулер метаданных, включён по умолчанию, требует разрешения и токена приложения (`MAPPINGS_ENABLE_YUMMYANI=1`, `MAPPINGS_YUMMYANI_APPLICATION_TOKEN`). Автоматические запуски сбора и релизов временно приостановлены на период расширения MALSync; ручные запуски доступны. Постраничные источники обновляются не чаще чем каждые 48 часов (Anime365/AnimeLib) или 72 часа (YummyAnime); интервалы задаются через `MAPPINGS_ANIME365_INTERVAL_HOURS`, `MAPPINGS_ANIMELIB_INTERVAL_HOURS`, `MAPPINGS_YUMMYANI_INTERVAL_HOURS`. При пропуске сохраняется прежний снимок. Ручной `force_all_sources` игнорирует интервалы, но не лимиты и авторизацию. `MAPPINGS_YUMMYANI_PERMISSION_CONFIRMED=1`.
 - [Annict](https://annict.com/en/terms/api) — API каталога Annict — явные ссылки на MAL, интервал 168 часов. Включён в конфигурацию по умолчанию; сетевой сбор только при наличии read-only секрета `MAPPINGS_ANNICT_ACCESS_TOKEN` и разрешения (`MAPPINGS_ANNICT_PERMISSION_CONFIRMED=1`).
-- [animap.id](https://animap.id/docs/map) — выгрузка сопоставлений одним запросом каждые 48 часов; только недостающие ID при двух подтверждённых якорях.
-- [athanasso/anime-offline-database](https://github.com/athanasso/anime-offline-database) — еженедельный дамп ODbL-1.0; производные сопоставления, не независимое подтверждение.
-- Kodik — ограниченный аудит ID материалов (отдельно от ID тайтлов). Использует `MAPPINGS_KODIK_API_TOKEN` и `MAPPINGS_KODIK_PERMISSION_CONFIRMED=1`; без них сетевых запросов нет.
+- Kodik — авторизованный каталог материалов и справочник переводов (отдельно от ID тайтлов). Использует `MAPPINGS_KODIK_API_TOKEN` и `MAPPINGS_KODIK_PERMISSION_CONFIRMED=1`; без них сетевых запросов нет.
 
 Дополнительный источник [media-index](https://github.com/anilifecommunity/media-index) по умолчанию отключён до проверки прав на данные. После подтверждения прав можно использовать `MAPPINGS_ENABLE_MEDIA_INDEX=1` с отдельной новой директорией сборки. Импортируются только отсутствующие Bangumi, Kitsu и Simkl ID при двух подтверждённых якорях и отсутствии конфликтов между записями; TVDB/TMDB исключены.
 - [rensetsu/db.rensetsu.public-dump (SilverYasha)](https://github.com/rensetsu/db.rensetsu.public-dump)

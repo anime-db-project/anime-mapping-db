@@ -1,5 +1,13 @@
 from __future__ import annotations
 
+from functools import partial
+
+from anime_mapping_db.title_catalogues import import_catalogue
+from anime_mapping_db.title_catalogue_specs import CATALOGUES
+from anime_mapping_db.allanime import import_allanime
+from anime_mapping_db.kodik_materials import import_kodik
+from anime_mapping_db.kodik_dictionary import import_dictionary
+from anime_mapping_db.animeon import import_animeon
 from anime_mapping_db.aniliberty import import_aniliberty_enrichment
 from anime_mapping_db.anime365 import import_anime365_enrichment
 from anime_mapping_db.annict_api import import_annict_api
@@ -33,6 +41,7 @@ from anime_mapping_db.importers.malsync import (
     import_malsync_netflix,
 )
 from anime_mapping_db.importers.media_index import import_media_index_enrichment
+from anime_mapping_db.malsync_authorized import AUTHORIZED_IMPORTERS
 from anime_mapping_db.malsync_native import (
     import_adkami,
     import_anidream,
@@ -67,6 +76,12 @@ IMPORTERS = {
 }
 
 SUPPLEMENTAL_IMPORTERS = {
+    **{key: partial(import_catalogue, key) for key in CATALOGUES},
+    **AUTHORIZED_IMPORTERS,
+    "animeon": import_animeon,
+    "kodik_materials": import_kodik,
+    "kodik_translations": import_dictionary,
+    "allanime": import_allanime,
     "animeapi": import_animeapi_enrichment,
     "animethemes": import_animethemes_enrichment,
     "animeaggregations": import_animeaggregations_enrichment,

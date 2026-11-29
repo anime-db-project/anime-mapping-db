@@ -36,7 +36,11 @@ def _previous_outcomes(directory: Path | None) -> dict:
 
 
 def _due(spec: MappingSourceSpec, old: dict, now: datetime) -> bool:
-    if old.get("status") in {"missing_api_key", "permission_not_confirmed"}:
+    if old.get("status") in {
+        "missing_api_key",
+        "permission_not_confirmed",
+        "missing_source_url",
+    }:
         return True
     if not old or not spec.collection_interval_hours:
         return True
@@ -66,6 +70,7 @@ def matrix(
         "include": [
             {
                 "name": spec.name,
+                "importer": spec.importer,
                 "key": source_key(spec),
                 "mode": spec.collection_mode,
                 "due": force or _due(spec, old.get(spec.name, {}), now),
@@ -77,7 +82,11 @@ def matrix(
 
 
 def collect_one(
-    directory: Path, spec: MappingSourceSpec, *, deferred: bool = False
+    directory: Path,
+    spec: MappingSourceSpec,
+    *,
+    deferred: bool = False,
+    previous_directory: Path | None = None,
 ) -> dict:
     reason = source_preflight(spec) or ("deferred" if deferred else None)
     if reason:
@@ -101,7 +110,11 @@ def collect_one(
         return manifest
     # A network failure is an outcome, not a failed matrix job. The assembler
     # enforces required sources after it has access to the previous snapshot.
-    return collect(directory, (replace(spec, required=False),))
+    return collect(
+        directory,
+        (replace(spec, required=False),),
+        previous_directory=previous_directory,
+    )
 
 
 def assemble(
@@ -141,6 +154,7 @@ def assemble(
             "deferred",
             "missing_api_key",
             "permission_not_confirmed",
+            "missing_source_url",
         }:
             raise ValueError(f"Invalid collection status for {spec.name}")
         fresh = load_snapshot(part, (replace(spec, required=False),)).get(spec.name)
@@ -151,6 +165,7 @@ def assemble(
                 "deferred",
                 "missing_api_key",
                 "permission_not_confirmed",
+                "missing_source_url",
             }
         ):
             raise ValueError(f"Collection report disagrees with data: {spec.name}")
@@ -163,7 +178,11 @@ def assemble(
         )
         warning = shrink_reason(old_metrics, fresh_metrics)
         reason = None
-        if status in {"missing_api_key", "permission_not_confirmed"}:
+        if status in {
+            "missing_api_key",
+            "permission_not_confirmed",
+            "missing_source_url",
+        }:
             selected = old
             reason = status
         elif status == "deferred":
@@ -205,7 +224,12 @@ def assemble(
                 "last_attempted_at": (
                     previous_outcomes.get(spec.name, {}).get("last_attempted_at")
                     if status
-                    in {"deferred", "missing_api_key", "permission_not_confirmed"}
+                    in {
+                        "deferred",
+                        "missing_api_key",
+                        "permission_not_confirmed",
+                        "missing_source_url",
+                    }
                     else report["checked_at"]
                 ),
                 "catalogue": metrics,
@@ -286,7 +310,9 @@ def main() -> None:
         )
         if spec is None or args.directory is None:
             parser.error("collect requires a known --source and --directory")
-        collect_one(args.directory, spec, deferred=args.defer)
+        collect_one(
+            args.directory, spec, deferred=args.defer, previous_directory=args.previous
+        )
     else:
         if args.directory is None or args.parts is None:
             parser.error("assemble requires --parts and --directory")
