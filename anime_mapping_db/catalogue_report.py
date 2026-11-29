@@ -21,6 +21,8 @@ _NATIVE = {
     "aninexus",
     "yummyani",
     "annict_api",
+    "animeon",
+    "allanime",
 }
 
 
@@ -41,7 +43,19 @@ def catalogue_stats(importer: str, path: Path | None) -> dict | None:
             provider for provider in anchor_providers if positive_id(row.get(provider))
         )
     with_id = sum(bool(values) for values in anchors.values())
+    extra = {}
+    if importer == "animeon":
+        from anime_mapping_db.animeon import REFERENCE_SCOPES
+
+        extra = {
+            "details_collected": sum(row.get("detail_status") == "ok" for row in rows),
+            "reference_counts": {
+                provider: sum(bool(row.get(provider)) for row in rows)
+                for provider in REFERENCE_SCOPES
+            },
+        }
     return {
+        **extra,
         "rows": len(rows),
         "native_ids": len(anchors),
         "with_external_id": with_id,

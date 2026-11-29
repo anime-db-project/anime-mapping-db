@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from anime_mapping_db.allanime import import_allanime
+from anime_mapping_db.animeon import import_animeon
 from anime_mapping_db.aniliberty import import_aniliberty_enrichment
 from anime_mapping_db.anime365 import import_anime365_enrichment
 from anime_mapping_db.annict_api import import_annict_api
@@ -65,6 +67,8 @@ IMPORTERS = {
 
 SUPPLEMENTAL_IMPORTERS = {
     **AUTHORIZED_IMPORTERS,
+    "animeon": import_animeon,
+    "allanime": import_allanime,
     "animeapi": import_animeapi_enrichment,
     "animethemes": import_animethemes_enrichment,
     "animeaggregations": import_animeaggregations_enrichment,

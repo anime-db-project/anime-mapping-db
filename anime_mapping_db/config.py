@@ -402,6 +402,30 @@ if not os.environ.get("MAPPINGS_ENABLE_ANNICT", "").strip() or _env_bool(
     )
 
 
+# Native catalogue APIs; no credentials required for the observed metadata methods.
+for _provider, _display, _url, _interval in (
+    ("animeon", "AnimeOn", "https://api.animeon.cloud/api/anime", 24.0),
+    ("allanime", "AllAnime", "https://api.allanime.day/api", 168.0),
+):
+    _switch = f"MAPPINGS_ENABLE_{_provider.upper()}"
+    if os.environ.get(_switch, "").strip() and not _env_bool(_switch, True):
+        continue
+    SOURCE_SPECS += (
+        MappingSourceSpec(
+            name=f"{_display} native metadata catalogue",
+            url=_url,
+            importer=_provider,
+            required=False,
+            license_note="ID metadata only; upstream access and redistribution terms apply.",
+            collection_mode="paginated",
+            collection_interval_hours=_env_float(
+                f"MAPPINGS_{_provider.upper()}_INTERVAL_HOURS", _interval, 24.0
+            ),
+            supplemental=True,
+        ),
+    )
+
+
 # Direct public metadata collectors. A source chooses its own transport;
 # operators never supply an invented export API or toggle API authentication.
 for _provider, _display, _url in (
