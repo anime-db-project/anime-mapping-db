@@ -22,6 +22,7 @@ _NATIVE = {
     "yummyani",
     "annict_api",
     "animeon",
+    "kodik_materials",
     "allanime",
 }
 

@@ -108,6 +108,26 @@ Optional [media-index](https://github.com/anilifecommunity/media-index) enrichme
 
 An `amdb:<anchor_id>` is a durable title identifier; provider IDs are aliases backed by evidence, while internal `entity_id` values are build-local. Conflicting source-to-target matches are not silently selected. [Identity contract](docs/IDENTITY.md).
 
+### Typed identifiers and references
+
+SQLite retains the legacy one-to-one identity graph. The additive
+`identifier_namespaces`, `identifier_aliases`, `identifier_labels`, and
+`source_references` tables preserve typed multi-valued IDs and their scope.
+AnimeOn current slugs and confirmed historical IDs have a distinct namespace;
+ambiguous reused aliases never resolve automatically. Kodik materials and
+translation IDs/names are collected only with a provider-issued token and
+confirmed permission, and remain scoped references, not anime equivalence.
+
+```python
+from pathlib import Path
+from anime_mapping_db import IdentifierResolver
+
+resolver = IdentifierResolver(Path("mappings.db"))
+print(resolver.canonical("animeon_slug", "magicheskaya-bitva-40748"))
+print(resolver.related("shikimori", "40748"))
+print(resolver.labels("kodik_translation", "10"))
+```
+
 ### AnimeOn and AllAnime
 
 AnimeOn uses its native paginated catalogue (50 titles per page), plus up to 1,500 detail requests per collection, resuming from the previous successful snapshot. Title IDs and explicit Shikimori references are imported conservatively. Detail metadata preserves IMDb, Kinopoisk, Kodik material IDs, and other explicitly supplied supported ID fields in the indexed `source_references` table of both SQLite databases. These references are not equivalence edges: series-level IDs may repeat across seasons. Detail rows refresh after 30 days. AllAnime uses its native GraphQL metadata query with `_id`, `malId` and `aniListId`, collecting the advertised `sub` catalogue with adult and unknown entries excluded; the observed 5,000 limit is not proof of a complete global catalogue. Both collectors default to enabled, require no keys for the observed endpoints, and stop on schema drift, access denial or incomplete pagination. Public redistribution remains subject to upstream terms. No video or playback data is retained.

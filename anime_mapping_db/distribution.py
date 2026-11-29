@@ -5,6 +5,8 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from anime_mapping_db.identifier_types import TABLES, create_identifier_tables
+
 STORAGE_PROFILE = "compact-v1"
 
 
@@ -166,6 +168,15 @@ def compact_evidence_database(source: Path, destination: Path) -> None:
                 SELECT record_id, b_node FROM source_db.edge_evidence
                 """
             )
+            create_identifier_tables(conn)
+            for table in TABLES:
+                if conn.execute(
+                    "SELECT 1 FROM source_db.sqlite_master WHERE type='table' AND name=?",
+                    (table,),
+                ).fetchone():
+                    conn.execute(
+                        f"INSERT OR REPLACE INTO {table} SELECT * FROM source_db.{table}"
+                    )
             source_records = int(
                 conn.execute("SELECT COUNT(*) FROM source_db.records").fetchone()[0]
             )

@@ -24,6 +24,7 @@ class MappingSourceSpec:
     collection_interval_hours: float = 0.0
     credential_env: str | None = None
     permission_env: str | None = None
+    reference_only: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -398,6 +399,27 @@ if not os.environ.get("MAPPINGS_ENABLE_ANNICT", "").strip() or _env_bool(
             license_note="Annict API Terms, Article 6: individual permission required for public dataset redistribution.",
             collection_mode="paginated",
             supplemental=True,
+        ),
+    )
+
+
+# Authorized Kodik materials are many-to-one references, not title edges.
+if not os.environ.get("MAPPINGS_ENABLE_KODIK", "").strip() or _env_bool(
+    "MAPPINGS_ENABLE_KODIK", True
+):
+    SOURCE_SPECS += (
+        MappingSourceSpec(
+            name="Kodik authorized material catalogue",
+            url="https://kodik-api.com/list",
+            importer="kodik_materials",
+            required=False,
+            license_note="Provider-issued token and explicit redistribution permission required.",
+            collection_mode="paginated",
+            collection_interval_hours=168.0,
+            credential_env="MAPPINGS_KODIK_API_TOKEN",
+            permission_env="MAPPINGS_KODIK_PERMISSION_CONFIRMED",
+            supplemental=True,
+            reference_only=True,
         ),
     )
 

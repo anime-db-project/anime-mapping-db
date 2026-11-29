@@ -209,7 +209,7 @@ class CollectionTests(unittest.TestCase):
             | ({"annict_api"} if "annict_api" in modes else set())
             | ({"tioanime"} if modes.get("tioanime") == "paginated" else set())
             | (set(WEB_SOURCES) & modes.keys())
-            | ({"animeon", "allanime"} & modes.keys()),
+            | ({"animeon", "allanime", "kodik_materials"} & modes.keys()),
         )
         entries = matrix(SOURCE_SPECS)["include"]
         self.assertEqual(
