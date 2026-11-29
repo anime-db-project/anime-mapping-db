@@ -109,7 +109,9 @@ def fetch_docchi(client: httpx.Client, url: str) -> list[dict]:
     return rows
 
 
-def fetch_animelib(client: httpx.Client, url: str) -> list[dict]:
+def fetch_animelib(
+    client: httpx.Client, url: str, *, max_pages: int | None = None
+) -> list[dict]:
     paced = PacedClient(client, load_policy("animelib"))
     rows = []
     seen = set()
@@ -179,7 +181,7 @@ def fetch_animelib(client: httpx.Client, url: str) -> list[dict]:
             if names:
                 row["title_names"] = names
             rows.append(row)
-        if not links["next"]:
+        if not links["next"] or (max_pages is not None and page >= max_pages):
             break
         page += 1
     logging.info("AnimeLib catalogue: %d records in %d pages", len(rows), page)

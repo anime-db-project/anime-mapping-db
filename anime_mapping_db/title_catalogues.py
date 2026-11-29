@@ -225,7 +225,9 @@ def _add(rows: dict, row: dict) -> None:
     rows[row["id"]] = row
 
 
-def fetch_api(client: httpx.Client, importer: str) -> list[dict]:
+def fetch_api(
+    client: httpx.Client, importer: str, *, max_pages: int | None = None
+) -> list[dict]:
     provider, url, _mode = CATALOGUES[importer]
     paced = PacedClient(client, load_policy(importer))
     rows = {}
@@ -289,7 +291,7 @@ def fetch_api(client: httpx.Client, importer: str) -> list[dict]:
             raise ValueError("Not a paginated catalogue API")
         for row in batch:
             _add(rows, row)
-        if not more:
+        if not more or (max_pages is not None and page >= max_pages):
             break
         if not batch:
             raise ValueError("Empty page with continuation")

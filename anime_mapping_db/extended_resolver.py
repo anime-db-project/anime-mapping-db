@@ -32,9 +32,7 @@ class ExtendedResolver:
             sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
         ) as conn:
             conn.row_factory = sqlite3.Row
-            tables = {
-                row[0] for row in conn.execute("SELECT name FROM sqlite_master")
-            }
+            tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master")}
 
             def read(table, sql, params):
                 if table not in tables:
@@ -78,7 +76,9 @@ class ExtendedResolver:
                         seeds.update(
                             (ns, val) for ns, ids in members.items() for val in ids
                         )
-                result["direct_mappings"] = MappingResolver(self.path).resolve({p: i})
+                result["direct_mappings"] = MappingResolver(self.path).resolve(
+                    {p: i}
+                )
 
             def details(p, i):
                 key = (p, i)
@@ -170,9 +170,7 @@ class ExtendedResolver:
             for p, i in sorted(seeds):
                 obj = details(p, i)
                 obj["references"] = references(p, i)
-                obj["identity_member"] = p in result["anchor_members"] and (
-                    i in result["anchor_members"][p]
-                )
+                obj["identity_member"] = i in result["anchor_members"].get(p, ())
                 objects[p, i] = obj
             related = {
                 (ref["provider"], ref["id"])

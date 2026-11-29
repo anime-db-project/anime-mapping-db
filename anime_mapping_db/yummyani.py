@@ -30,11 +30,14 @@ def _external_id(value: object) -> str | None:
     return result
 
 
-def fetch_catalog(client: httpx.Client, url: str) -> list[dict]:
+def fetch_catalog(
+    client: httpx.Client, url: str, *, max_pages: int | None = None
+) -> list[dict]:
     paced = PacedClient(client, load_policy("yummyani"))
     rows = []
     last_id = 0
     slugs = set()
+    pages = 0
     while True:
         payload = paced.get(
             url,
@@ -85,6 +88,9 @@ def fetch_catalog(client: httpx.Client, url: str) -> list[dict]:
             rows.append(row)
             last_id = int(native)
             slugs.add(slug)
+        pages += 1
+        if max_pages is not None and pages >= max_pages:
+            break
     if not rows or not any(row["mal"] or row["shikimori"] for row in rows):
         raise ValueError("YummyAnime returned no usable external IDs")
     logging.info(
