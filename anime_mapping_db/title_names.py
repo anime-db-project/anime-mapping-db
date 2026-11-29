@@ -127,6 +127,7 @@ def write_title_names(
                     ),
                 )
         return
+
     def rows():
         for provider, external, names in _claims(importer, path):
             if not isinstance(names, list):
@@ -157,6 +158,7 @@ def write_title_names(
                     dataset,
                     field,
                 )
+
     conn.executemany(
         "INSERT OR IGNORE INTO title_names VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rows()
     )

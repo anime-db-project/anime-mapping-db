@@ -12,7 +12,10 @@ class AnnictTests(unittest.TestCase):
     def test_id_projection_and_pagination(self) -> None:
         def respond(request):
             page = int(request.url.params["page"])
-            self.assertEqual(request.url.params["fields"], "id,mal_anime_id,title,title_kana,title_en")
+            self.assertEqual(
+                request.url.params["fields"],
+                "id,mal_anime_id,title,title_kana,title_en",
+            )
             self.assertEqual(request.url.params["per_page"], "50")
             return httpx.Response(
                 200,
