@@ -59,3 +59,36 @@ class YummyAnimeTests(unittest.TestCase):
                     timeout=5,
                 )
             client.assert_not_called()
+
+    def test_detail_projection_and_checkpoint(self) -> None:
+        from anime_mapping_db.crawler_policy import PacedClient, load_policy
+        from anime_mapping_db.yummyani import enrich_titles
+
+        requests = []
+
+        def respond(request):
+            requests.append(request)
+            return httpx.Response(
+                200,
+                json={
+                    "response": {
+                        "anime_id": 1,
+                        "anime_url": "test",
+                        "original": "Original",
+                        "other_titles": ["Alias"],
+                        "description": "discard",
+                    }
+                },
+            )
+
+        with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+            paced = PacedClient(client, load_policy("yummyani"))
+            rows = [{"id": "1", "slug": "test"}]
+            enrich_titles(paced, "https://example.invalid/anime", rows, [], 1)
+            self.assertEqual(
+                {n["name"] for n in rows[0]["title_names"]}, {"Original", "Alias"}
+            )
+            fresh = [{"id": "1", "slug": "test"}]
+            enrich_titles(paced, "https://example.invalid/anime", fresh, rows, 1)
+            self.assertEqual(fresh, rows)
+            self.assertEqual(len(requests), 1)

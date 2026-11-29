@@ -68,7 +68,7 @@ def run() -> dict:
                 elif key == "animelib":
                     rows = fetch_animelib(client, spec.url, max_pages=1)
                 elif key == "yummyani":
-                    rows = fetch_catalog(client, spec.url, max_pages=1)
+                    rows = fetch_catalog(client, spec.url, max_pages=1, detail_limit=1)
                 elif key == "titles_wikidata":
                     paced = PacedClient(client, load_policy(key))
                     entities = wikidata_entities(paced, ["Q101244908"])

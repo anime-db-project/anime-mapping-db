@@ -7,6 +7,7 @@ import logging
 import os
 import sqlite3
 from collections.abc import Iterator
+from datetime import date, timedelta, timezone, datetime
 from pathlib import Path
 
 import httpx
@@ -31,7 +32,12 @@ def _external_id(value: object) -> str | None:
 
 
 def fetch_catalog(
-    client: httpx.Client, url: str, *, max_pages: int | None = None
+    client: httpx.Client,
+    url: str,
+    *,
+    max_pages: int | None = None,
+    previous: list[dict] | None = None,
+    detail_limit: int = 0,
 ) -> list[dict]:
     paced = PacedClient(client, load_policy("yummyani"))
     rows = []
@@ -80,7 +86,8 @@ def fetch_catalog(
                 item,
                 (
                     ("title", "und", "primary"),
-                    ("more_titles", "und", "alias"),
+                    ("original", "und", "original"),
+                    ("other_titles", "und", "alias"),
                 ),
             )
             if names:
@@ -93,13 +100,74 @@ def fetch_catalog(
             break
     if not rows or not any(row["mal"] or row["shikimori"] for row in rows):
         raise ValueError("YummyAnime returned no usable external IDs")
+    if detail_limit:
+        enrich_titles(paced, url, rows, previous or [], detail_limit)
     logging.info(
         "YummyAnime catalogue: %d titles, %d requests", len(rows), paced.requests
     )
     return rows
 
 
-def download_yummyani(url: str, target: Path, *, timeout: float) -> None:
+def enrich_titles(
+    paced: PacedClient, url: str, rows: list[dict], previous: list[dict], limit: int
+) -> None:
+    today = datetime.now(timezone.utc).date()
+    cutoff = (today - timedelta(days=30)).isoformat()
+    old = {(row["id"], row["slug"]): row for row in previous}
+    for row in rows:
+        prior = old.get((row["id"], row["slug"]), {})
+        checked = prior.get("details_checked")
+        if not isinstance(checked, str):
+            continue
+        try:
+            date.fromisoformat(checked)
+        except ValueError:
+            continue
+        row["details_checked"] = checked
+        row.setdefault("title_names", []).extend(
+            name
+            for name in prior.get("title_names", [])
+            if name.get("field") in ("detail.original", "detail.other_titles")
+        )
+    pending = sorted(
+        (row for row in rows if row.get("details_checked", "") < cutoff),
+        key=lambda row: (row.get("details_checked", ""), int(row["id"])),
+    )
+    budget = min(max(0, limit), max(0, paced.policy.max_requests - paced.requests - 1))
+    for row in pending[:budget]:
+        payload = paced.get(url.rstrip("/") + "/" + row["id"]).json()
+        item = payload.get("response")
+        if (
+            not isinstance(item, dict)
+            or positive_id(item.get("anime_id")) != row["id"]
+            or slug_id(item.get("anime_url")) != row["slug"]
+        ):
+            raise ValueError("YummyAnime detail identity mismatch")
+        if "original" not in item and "other_titles" not in item:
+            raise ValueError("YummyAnime detail name projection missing")
+        names = project_names(
+            item,
+            (("original", "und", "original"), ("other_titles", "und", "alias")),
+        )
+        row["title_names"] = [
+            name
+            for name in row.get("title_names", [])
+            if not name["field"].startswith("detail.")
+        ]
+        for name in names:
+            name["field"] = "detail." + name["field"]
+            row["title_names"].append(name)
+        row["details_checked"] = today.isoformat()
+    logging.info(
+        "YummyAnime details checked: %d/%d",
+        sum("details_checked" in row for row in rows),
+        len(rows),
+    )
+
+
+def download_yummyani(
+    url: str, target: Path, *, timeout: float, previous_path: Path | None = None
+) -> None:
     token = os.environ.get("MAPPINGS_YUMMYANI_APPLICATION_TOKEN", "").strip()
     if not token:
         raise ValueError("YummyAnime requires an authorized application token")
@@ -114,7 +182,13 @@ def download_yummyani(url: str, target: Path, *, timeout: float) -> None:
             "X-Application": token,
         },
     ) as client:
-        rows = fetch_catalog(client, url)
+        previous = (
+            json.loads(previous_path.read_text(encoding="utf-8"))
+            if previous_path is not None
+            else []
+        )
+        limit = int(os.environ.get("MAPPINGS_YUMMYANI_DETAIL_LIMIT") or "100")
+        rows = fetch_catalog(client, url, previous=previous, detail_limit=limit)
     target.write_text(json.dumps(rows, separators=(",", ":")), encoding="utf-8")
 
 

@@ -382,3 +382,5 @@ python -m ruff check .
 ## License and attribution
 
 Code: Apache-2.0. Compiled databases contain third-party data with separate terms, including ODbL/DbCL and attribution obligations. Consult both license documents before redistribution. [Apache-2.0](LICENSE) · [DATA_LICENSE.md](DATA_LICENSE.md) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+YummyAnime catalogue titles are supplemented by up to 100 detail lookups per collection (`MAPPINGS_YUMMYANI_DETAIL_LIMIT`), within the existing request budget. Only original and alternate names are retained; checkpoints preserve successful names for unchanged IDs/slugs and refresh after 30 days.
