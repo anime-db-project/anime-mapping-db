@@ -56,6 +56,7 @@ def run() -> dict:
             with httpx.Client(
                 timeout=25, follow_redirects=False, headers=headers
             ) as client:
+                catalogue_probe = None
                 if key in ("titles_anidb", "titles_imdb"):
                     response = client.head(spec.url)
                     report[key] = {
@@ -66,7 +67,7 @@ def run() -> dict:
                 if key == "docchi":
                     rows = fetch_docchi(client, spec.url)
                 elif key == "animelib":
-                    rows = fetch_animelib(client, spec.url, max_pages=1)
+                    rows = fetch_animelib(client, spec.url, max_pages=1, detail_limit=1)
                 elif key == "yummyani":
                     rows = fetch_catalog(client, spec.url, max_pages=1, detail_limit=1)
                 elif key == "titles_wikidata":
@@ -75,7 +76,8 @@ def run() -> dict:
                     rows = [project_wikidata(entities["Q101244908"])]
                 elif key == "titles_anisearch":
                     # Known Cowboy Bebop ID, not an arbitrary range probe.
-                    response = client.get(spec.url + "/1572/full")
+                    paced = PacedClient(client, load_policy(key))
+                    response = paced.get(spec.url + "/1572/full")
                     response.raise_for_status()
                     rows = [
                         project_anisearch(item)
@@ -84,6 +86,12 @@ def run() -> dict:
                     ]
                     if not rows:
                         raise ValueError("AniSearch sample identity mismatch")
+                    try:
+                        catalogue_probe = {"http": paced.get(spec.url).status_code}
+                    except httpx.HTTPStatusError as exc:
+                        catalogue_probe = {"http": exc.response.status_code}
+                    except httpx.HTTPError:
+                        catalogue_probe = {"status": "network_error"}
                 else:
                     rows = fetch_api(client, key, max_pages=1)
                 names = [name for row in rows for name in row.get("title_names", [])]
@@ -94,6 +102,12 @@ def run() -> dict:
                     "fields": sorted({name["field"] for name in names}),
                     "languages": sorted({name["language"] for name in names}),
                 }
+                if catalogue_probe is not None:
+                    report[key]["catalogue_probe"] = catalogue_probe
+                if key in ("animelib", "yummyani"):
+                    report[key]["details_checked"] = sum(
+                        bool(row.get("details_checked")) for row in rows
+                    )
         except httpx.HTTPStatusError as exc:
             report[key] = {"status": "http_error", "http": exc.response.status_code}
         except RuntimeError as exc:
