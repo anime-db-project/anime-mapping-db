@@ -81,7 +81,11 @@ def fetch_catalogue(client: httpx.Client) -> list[dict]:
             or not isinstance(items, list)
             or len(items) != min(PAGE_SIZE, count - (page - 1) * PAGE_SIZE)
         ):
-            raise ValueError("Incomplete or changed AllAnime pagination")
+            size = len(items) if isinstance(items, list) else "invalid"
+            raise ValueError(
+                f"Incomplete or changed AllAnime pagination: page={page}, "
+                f"previous_total={total}, advertised_total={count}, rows={size}"
+            )
         total = count
         for item in items:
             native = native_id(item["_id"])

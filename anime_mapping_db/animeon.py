@@ -95,7 +95,15 @@ def _project(item: object) -> dict:
     row = {"id": native, "slug": _slug(item.get("anime_url"))}
     for provider, field in _FIELD_NAMES.items():
         if field in item:
-            row[provider] = _reference(provider, item[field])
+            try:
+                row[provider] = _reference(provider, item[field])
+            except ValueError:
+                logging.warning(
+                    "AnimeOn ignored invalid %s reference for native ID %s",
+                    provider,
+                    native,
+                )
+                row[provider] = None
     franchise = item.get("franchise")
     if isinstance(franchise, dict) and "id" in franchise:
         row["animeon_franchise"] = _reference("animeon_franchise", franchise["id"])
@@ -243,10 +251,15 @@ def fetch_catalogue(
             row["detail_checked"] = today.isoformat()
             row["detail_status"] = "unavailable"
             continue
-        if any(detail[key] != row[key] for key in ("id", "slug", "shikimori")):
+        if any(detail[key] != row[key] for key in ("id", "slug")) or (
+            detail.get("shikimori") is not None
+            and detail["shikimori"] != row["shikimori"]
+        ):
             raise ValueError("AnimeOn detail identity disagrees with catalogue")
         for provider in REFERENCE_SCOPES:
-            if provider in detail:
+            if provider in detail and (
+                provider != "shikimori" or detail[provider] is not None
+            ):
                 row[provider] = detail[provider]
         row["detail_checked"] = today.isoformat()
         row["detail_status"] = "ok"

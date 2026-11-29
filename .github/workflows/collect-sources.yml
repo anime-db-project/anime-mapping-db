@@ -8,6 +8,11 @@ on:
         required: false
         type: boolean
         default: false
+      publish_release:
+        description: "Build and publish a release after successful collection"
+        required: false
+        type: boolean
+        default: false
       allow_catalogue_shrink:
         description: "Comma-separated importer keys to accept an audited catalogue reduction"
         required: false
@@ -217,3 +222,15 @@ jobs:
           overwrite: true
           retention-days: 14
           compression-level: 6
+
+  publish:
+    name: Build and publish validated release
+    needs: assemble
+    if: inputs.publish_release == true
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/release.yml
+    with:
+      from_collection: true
+      force_release: true

@@ -125,3 +125,16 @@ class NativeCatalogueTests(unittest.TestCase):
             duplicate = True
             with self.assertRaises(ValueError):
                 allanime.fetch_catalogue(client)
+
+    def test_invalid_animeon_external_id_does_not_discard_native_title(self) -> None:
+        item = {
+            "id": "a" * 24,
+            "anime_url": "valid-slug",
+            "shikimori_id": "unknown",
+            "imdb_id": "tt1234567",
+            "kinopoisk_id": "-1",
+        }
+        row = animeon._project(item)
+        self.assertIsNone(row["shikimori"])
+        self.assertIsNone(row["kinopoisk"])
+        self.assertEqual(row["imdb"], "tt1234567")
