@@ -10,13 +10,19 @@ import os
 import re
 import sqlite3
 import tempfile
+import time
 from contextlib import closing
 from pathlib import Path
 from xml.etree.ElementTree import iterparse
 
 import httpx
 
-from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
+from anime_mapping_db.crawler_policy import (
+    PacedClient,
+    load_policy,
+    retry_after,
+    user_agent,
+)
 from anime_mapping_db.native_ids import positive_id, enrich_native_ids
 from anime_mapping_db.title_names import (
     LANGUAGE_TAG,
@@ -346,6 +352,34 @@ def project_wikidata(item: dict) -> dict:
     return _row("wikidata", item.get("id"), names)
 
 
+def wikidata_entities(paced: PacedClient, ids: list[str]) -> dict:
+    if not 1 <= len(ids) <= 50:
+        raise ValueError("Wikidata batch must contain 1-50 IDs")
+    params = {
+        "action": "wbgetentities",
+        "format": "json",
+        "ids": "|".join(ids),
+        "props": "info|labels|aliases",
+        "maxlag": 5,
+    }
+    for attempt in range(2):
+        response = paced.get(CATALOGUES["titles_wikidata"][1], params=params)
+        payload = response.json()
+        error = payload.get("error")
+        if not error:
+            entities = payload.get("entities")
+            if not isinstance(entities, dict) or set(entities) != set(ids):
+                raise ValueError("Incomplete Wikidata entity response")
+            return entities
+        if error.get("code") != "maxlag":
+            raise ValueError("Wikidata API returned an error")
+        delay = max(5.0, retry_after(response, 5.0))
+        if attempt or delay > 60:
+            raise RuntimeError("Wikidata maxlag: defer source until next collection")
+        time.sleep(delay)
+    raise AssertionError("Unreachable")
+
+
 def fetch_wikidata(client: httpx.Client) -> list[dict]:
     """Refresh names for previously verified QIDs, not arbitrary Wikidata items."""
     paced = PacedClient(client, load_policy("titles_wikidata"))
@@ -353,21 +387,7 @@ def fetch_wikidata(client: httpx.Client) -> list[dict]:
     rows = {}
     for offset in range(0, len(ids), 50):
         batch = ids[offset : offset + 50]
-        payload = paced.get(
-            CATALOGUES["titles_wikidata"][1],
-            params={
-                "action": "wbgetentities",
-                "format": "json",
-                "ids": "|".join(batch),
-                "props": "info|labels|aliases",
-                "maxlag": 5,
-            },
-        ).json()
-        if payload.get("error"):
-            raise ValueError("Wikidata API returned an error")
-        entities = payload.get("entities")
-        if not isinstance(entities, dict) or set(entities) != set(batch):
-            raise ValueError("Incomplete Wikidata entity response")
+        entities = wikidata_entities(paced, batch)
         for qid in batch:
             item = entities[qid]
             if item.get("id") != qid or "missing" in item:

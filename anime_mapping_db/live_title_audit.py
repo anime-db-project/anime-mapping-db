@@ -9,12 +9,13 @@ from pathlib import Path
 import httpx
 
 from anime_mapping_db.config import SOURCE_SPECS, source_preflight
-from anime_mapping_db.crawler_policy import user_agent
+from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
 from anime_mapping_db.malsync_native import fetch_animelib, fetch_docchi
 from anime_mapping_db.title_catalogues import (
     fetch_api,
     project_anisearch,
     project_wikidata,
+    wikidata_entities,
 )
 from anime_mapping_db.yummyani import fetch_catalog
 
@@ -69,25 +70,9 @@ def run() -> dict:
                 elif key == "yummyani":
                     rows = fetch_catalog(client, spec.url, max_pages=1)
                 elif key == "titles_wikidata":
-                    response = client.get(
-                        spec.url,
-                        params={
-                            "action": "wbgetentities",
-                            "format": "json",
-                            "ids": "Q101244908",
-                            "props": "info|labels|aliases",
-                            "maxlag": 5,
-                        },
-                    )
-                    response.raise_for_status()
-                    payload = response.json()
-                    if "error" in payload:
-                        report[key] = {
-                            "status": "api_error",
-                            "code": str(payload["error"].get("code", "unknown"))[:80],
-                        }
-                        continue
-                    rows = [project_wikidata(payload["entities"]["Q101244908"])]
+                    paced = PacedClient(client, load_policy(key))
+                    entities = wikidata_entities(paced, ["Q101244908"])
+                    rows = [project_wikidata(entities["Q101244908"])]
                 elif key == "titles_anisearch":
                     # Known Cowboy Bebop ID, not an arbitrary range probe.
                     response = client.get(spec.url + "/1572/full")
@@ -111,6 +96,8 @@ def run() -> dict:
                 }
         except httpx.HTTPStatusError as exc:
             report[key] = {"status": "http_error", "http": exc.response.status_code}
+        except RuntimeError as exc:
+            report[key] = {"status": "deferred", "error_type": type(exc).__name__}
         except Exception as exc:
             report[key] = {"status": "failed", "error_type": type(exc).__name__}
     return report

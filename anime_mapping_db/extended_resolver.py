@@ -24,6 +24,7 @@ class ExtendedResolver:
             "anchor_members": {},
             "direct_mappings": {},
             "alias_candidates": [],
+            "alias_status": "none",
             "objects": [],
         }
         if not provider or not external_id or not self.path.is_file():
@@ -53,7 +54,9 @@ class ExtendedResolver:
                     members = anchors.ids_for(anchor)
                     if members:
                         result["anchor"] = f"amdb:{anchor}"
-                        result["anchor_members"] = members
+                        result["anchor_members"] = {
+                            p: list(ids) for p, ids in members.items()
+                        }
                         seeds.update((p, i) for p, ids in members.items() for i in ids)
             else:
                 result["alias_candidates"] = read(
@@ -65,14 +68,19 @@ class ExtendedResolver:
                 )
                 canonical = canonical_alias(conn, provider, external_id)
                 if canonical:
+                    result["alias_status"] = "resolved"
                     seeds.add(canonical)
+                elif result["alias_candidates"]:
+                    result["alias_status"] = "ambiguous_or_shadowed"
                 p, i = canonical or (provider, external_id)
                 if {"entities", "entity_nodes", "nodes"} <= tables:
                     identity = anchors.anchor_for({p: i})
                     if identity:
                         result["anchor"] = f"amdb:{identity.anchor_id}"
                         members = anchors.ids_for(identity.anchor_id)
-                        result["anchor_members"] = members
+                        result["anchor_members"] = {
+                            ns: list(ids) for ns, ids in members.items()
+                        }
                         seeds.update(
                             (ns, val) for ns, ids in members.items() for val in ids
                         )
@@ -170,6 +178,8 @@ class ExtendedResolver:
             for p, i in sorted(seeds):
                 obj = details(p, i)
                 obj["references"] = references(p, i)
+                if p == "kodik_translation" and provider != p:
+                    obj["references"] = []
                 obj["identity_member"] = i in result["anchor_members"].get(p, ())
                 objects[p, i] = obj
             related = {
