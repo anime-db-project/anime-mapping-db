@@ -338,7 +338,7 @@ DOCCHI_SOURCE = MappingSourceSpec(
     url="https://api.docchi.pl/v1/series/list",
     importer="docchi",
     required=False,
-    license_note="Public catalogue API; explicit slug and MAL ID only; upstream data terms apply.",
+    license_note="Public catalogue API; slug, MAL ID and supplied title; upstream data terms apply.",
     supplemental=True,
 )
 ANIMELIB_SOURCE = MappingSourceSpec(
@@ -350,7 +350,7 @@ ANIMELIB_SOURCE = MappingSourceSpec(
     ),
     collection_mode="paginated",
     required=False,
-    license_note="Public LibSocial catalogue; explicit AnimeLib, AniList and Shikimori IDs only; upstream data terms apply.",
+    license_note="Public LibSocial catalogue; explicit IDs and supplied names; upstream data terms apply.",
     supplemental=True,
 )
 if _env_bool("MAPPINGS_ENABLE_DOCCHI", True):
