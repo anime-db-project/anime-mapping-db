@@ -109,12 +109,15 @@ def canonical_alias(
     provider, native = rows[0]
     # An alias must not shadow a current canonical identity.
     if namespace == provider and external_id != native:
-        if conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='nodes'"
-        ).fetchone() and conn.execute(
-            "SELECT 1 FROM nodes WHERE provider=? AND external_id=?",
-            (namespace, external_id),
-        ).fetchone():
+        if (
+            conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='nodes'"
+            ).fetchone()
+            and conn.execute(
+                "SELECT 1 FROM nodes WHERE provider=? AND external_id=?",
+                (namespace, external_id),
+            ).fetchone()
+        ):
             return None
     if namespace == provider and external_id != native:
         if conn.execute(
