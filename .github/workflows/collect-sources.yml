@@ -174,7 +174,7 @@ jobs:
           cache: pip
       - run: python -m pip install -e .
       - name: Restore AnimeOn detail checkpoint
-        if: (matrix.importer == 'animeon' || matrix.importer == 'titles_anisearch' || matrix.importer == 'yummyani') && matrix.due && needs.plan.outputs.previous_run != ''
+        if: (matrix.importer == 'animeon' || matrix.importer == 'titles_anisearch' || matrix.importer == 'yummyani' || matrix.importer == 'animelib') && matrix.due && needs.plan.outputs.previous_run != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS_RUN: ${{ needs.plan.outputs.previous_run }}

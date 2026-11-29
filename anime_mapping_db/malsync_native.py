@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import sqlite3
 from collections.abc import Callable, Iterator
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import httpx
 
@@ -110,7 +112,12 @@ def fetch_docchi(client: httpx.Client, url: str) -> list[dict]:
 
 
 def fetch_animelib(
-    client: httpx.Client, url: str, *, max_pages: int | None = None
+    client: httpx.Client,
+    url: str,
+    *,
+    max_pages: int | None = None,
+    previous: list[dict] | None = None,
+    detail_limit: int = 0,
 ) -> list[dict]:
     paced = PacedClient(client, load_policy("animelib"))
     rows = []
@@ -167,6 +174,8 @@ def fetch_animelib(
                 r"/animes/[az]?([1-9]\d*)(?:-[^/]*)?/?",
             )
             row = {"id": native, "anilist": ani or ani_url, "shikimori": shiki}
+            if detail_limit and (slug := slug_id(item.get("slug_url"))):
+                row["detail_slug"] = slug
             names = project_names(
                 item,
                 (
@@ -183,8 +192,80 @@ def fetch_animelib(
         if not links["next"] or (max_pages is not None and page >= max_pages):
             break
         page += 1
+    if detail_limit:
+        enrich_animelib_titles(paced, url, rows, previous or [], detail_limit)
     logging.info("AnimeLib catalogue: %d records in %d pages", len(rows), page)
     return rows
+
+
+def enrich_animelib_titles(
+    paced: PacedClient, url: str, rows: list[dict], previous: list[dict], limit: int
+) -> None:
+    today = datetime.now(timezone.utc).date()
+    cutoff = (today - timedelta(days=30)).isoformat()
+    old = {(row["id"], row.get("detail_slug")): row for row in previous}
+    fields = (
+        ("name", "und", "primary"),
+        ("rus_name", "ru", "primary"),
+        ("eng_name", "en", "primary"),
+        ("otherNames", "und", "alias"),
+        ("other_names", "und", "alias"),
+    )
+    for row in rows:
+        prior = old.get((row["id"], row.get("detail_slug")), {})
+        checked = prior.get("details_checked")
+        if not isinstance(checked, str):
+            continue
+        try:
+            date.fromisoformat(checked)
+        except ValueError:
+            continue
+        row["details_checked"] = checked
+        row.setdefault("title_names", []).extend(
+            name
+            for name in prior.get("title_names", [])
+            if name.get("field") in {"detail." + field[0] for field in fields}
+        )
+    pending = sorted(
+        (
+            row
+            for row in rows
+            if row.get("detail_slug") and row.get("details_checked", "") < cutoff
+        ),
+        key=lambda row: (row.get("details_checked", ""), int(row["id"])),
+    )
+    budget = min(max(0, limit), max(0, paced.policy.max_requests - paced.requests - 1))
+    for row in pending[:budget]:
+        try:
+            item = paced.get(
+                url.rstrip("/") + "/" + quote(row["detail_slug"], safe=""),
+                params={"fields[]": ["eng_name", "otherNames"]},
+            ).json()["data"]
+            if positive_id(item.get("id")) != row["id"]:
+                raise ValueError("AnimeLib detail identity mismatch")
+            names = project_names(item, fields)
+            if not names:
+                raise ValueError("AnimeLib detail name projection missing")
+        except (
+            httpx.HTTPError,
+            ValueError,
+            KeyError,
+            AttributeError,
+            TypeError,
+        ) as exc:
+            logging.warning(
+                "AnimeLib detail enrichment stopped: %s", type(exc).__name__
+            )
+            break
+        row["title_names"] = [
+            name
+            for name in row.get("title_names", [])
+            if not name["field"].startswith("detail.")
+        ]
+        for name in names:
+            name["field"] = "detail." + name["field"]
+            row["title_names"].append(name)
+        row["details_checked"] = today.isoformat()
 
 
 def _download(
@@ -211,12 +292,22 @@ def download_docchi(url: str, target: Path, *, timeout: float) -> None:
     _download(url, target, timeout, fetch_docchi)
 
 
-def download_animelib(url: str, target: Path, *, timeout: float) -> None:
+def download_animelib(
+    url: str, target: Path, *, timeout: float, previous_path: Path | None = None
+) -> None:
+    previous = (
+        json.loads(previous_path.read_text(encoding="utf-8"))
+        if previous_path is not None
+        else []
+    )
+    limit = int(os.environ.get("MAPPINGS_ANIMELIB_DETAIL_LIMIT") or "100")
     _download(
         url,
         target,
         timeout,
-        fetch_animelib,
+        lambda client, endpoint: fetch_animelib(
+            client, endpoint, previous=previous, detail_limit=limit
+        ),
         {"Site-Id": "5", "Referer": "https://v5.animelib.org/"},
     )
 
