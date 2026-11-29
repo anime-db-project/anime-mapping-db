@@ -108,6 +108,16 @@ Optional [media-index](https://github.com/anilifecommunity/media-index) enrichme
 
 An `amdb:<anchor_id>` is a durable title identifier; provider IDs are aliases backed by evidence, while internal `entity_id` values are build-local. Conflicting source-to-target matches are not silently selected. [Identity contract](docs/IDENTITY.md).
 
+### AnimeOn and AllAnime
+
+AnimeOn uses its native paginated catalogue (50 titles per page), plus up to 1,500 detail requests per collection, resuming from the previous successful snapshot. Title IDs and explicit Shikimori references are imported conservatively. Detail metadata preserves IMDb, Kinopoisk, Kodik material IDs, and other explicitly supplied supported ID fields in the indexed `source_references` table of both SQLite databases. These references are not equivalence edges: series-level IDs may repeat across seasons. Detail rows refresh after 30 days. AllAnime uses its native GraphQL metadata query with `_id`, `malId` and `aniListId`, collecting the advertised `sub` catalogue with adult and unknown entries excluded; the observed 5,000 limit is not proof of a complete global catalogue. Both collectors default to enabled, require no keys for the observed endpoints, and stop on schema drift, access denial or incomplete pagination. Public redistribution remains subject to upstream terms. No video or playback data is retained.
+
+```sql
+SELECT target_provider, target_id, relation_scope
+FROM source_references
+WHERE source_provider = 'animeon' AND source_id = ?;
+```
+
 ### MALSync native catalogue collection
 
 Each source has a fixed collection method. Anime365, Docchi, AnimeLib and YummyAnime use their native APIs; Crunchyroll and Netflix retain explicit public MALSync season overrides. TioAnime uses its paginated directory. AnimeUnity uses its native paginated archive API and explicit title-page MAL references. Aniyan, AniDream, Aninexus, animepahe, AnimeOnsen, AnimeWho, HinataSoul, WitAnime and Miruro use direct title-page metadata discovered through public sitemaps, with per-source extractors based on upstream MALSync adapters. A live bounded GitHub Actions audit found access or index failures for these sources; none has completed a live full collection yet. TioAnime's directory was accessible. These web collectors are implemented but full live catalogue access is not yet verified. They stop on robots restrictions, inaccessible pages, missing catalogue indexes or unrecognized metadata. No playback or episode links are collected. ADKami, AnimeKO, Animeworld, FireAnime, Gojo, AniKoto and AnimeStream remain audit candidates until a valid accessible catalogue and safe identity scope are established. No custom API gateway or user-supplied export URLs. A collector is enabled by default; optional settings are `MAPPINGS_ENABLE_<PROVIDER>=0` and `MAPPINGS_<PROVIDER>_INTERVAL_HOURS`. Existing documented API credentials remain GitHub Secrets. Public redistribution must respect upstream terms.

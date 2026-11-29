@@ -23,6 +23,10 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  MAPPINGS_ENABLE_ANIMEON: ${{ vars.MAPPINGS_ENABLE_ANIMEON }}
+  MAPPINGS_ANIMEON_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIMEON_INTERVAL_HOURS }}
+  MAPPINGS_ENABLE_ALLANIME: ${{ vars.MAPPINGS_ENABLE_ALLANIME }}
+  MAPPINGS_ALLANIME_INTERVAL_HOURS: ${{ vars.MAPPINGS_ALLANIME_INTERVAL_HOURS }}
   MAPPINGS_ENABLE_ANIYAN: ${{ vars.MAPPINGS_ENABLE_ANIYAN }}
   MAPPINGS_ANIYAN_INTERVAL_HOURS: ${{ vars.MAPPINGS_ANIYAN_INTERVAL_HOURS }}
   MAPPINGS_ENABLE_ANIDREAM: ${{ vars.MAPPINGS_ENABLE_ANIDREAM }}
@@ -191,6 +195,12 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: python -m pip install -e .
+      - name: Restore AnimeOn detail checkpoint
+        if: matrix.importer == 'animeon' && matrix.due && needs.plan.outputs.previous_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_RUN: ${{ needs.plan.outputs.previous_run }}
+        run: gh run download "$PREVIOUS_RUN" --name mapping-source-snapshots --dir prior
       - name: Collect and validate source
         env:
           SOURCE_KEY: ${{ matrix.key }}
@@ -200,7 +210,7 @@ jobs:
           MAPPINGS_ANNICT_ACCESS_TOKEN: ${{ secrets.MAPPINGS_ANNICT_ACCESS_TOKEN }}
         shell: bash
         run: |
-          args=()
+          args=(--previous prior)
           if [[ "$SOURCE_DUE" == "false" ]]; then args+=(--defer); fi
           python -m anime_mapping_db.collection collect --source "$SOURCE_KEY" --directory part "${args[@]}"
       - uses: actions/upload-artifact@v4

@@ -14,6 +14,9 @@ from contextlib import closing
 import httpx
 
 from anime_mapping_db.anchors import materialize_anchor_index
+from anime_mapping_db.allanime import download_allanime
+from anime_mapping_db.animeon import download_animeon
+from anime_mapping_db.source_references import write_animeon_references
 from anime_mapping_db.aniliberty import download_aniliberty
 from anime_mapping_db.annict_api import download_annict
 from anime_mapping_db.anime365 import download_anime365
@@ -67,6 +70,8 @@ def _bootstrap_path(spec: MappingSourceSpec) -> Path | None:
 
 _NATIVE_DOWNLOADERS = {
     "docchi": ("single", download_docchi),
+    "allanime": ("paginated", download_allanime),
+    "animeon": ("paginated", download_animeon),
     "animelib": ("paginated", download_animelib),
     "yummyani": ("paginated", download_yummyani),
     "annict_api": ("paginated", download_annict),
@@ -75,7 +80,9 @@ _NATIVE_DOWNLOADERS = {
 }
 
 
-def _download(spec: MappingSourceSpec, target: Path) -> str:
+def _download(
+    spec: MappingSourceSpec, target: Path, *, previous_path: Path | None = None
+) -> str:
     reason = source_preflight(spec)
     if reason:
         raise ValueError(f"Source preflight: {reason}")
@@ -92,7 +99,13 @@ def _download(spec: MappingSourceSpec, target: Path) -> str:
         mode, downloader = registration
         if spec.collection_mode != mode:
             raise ValueError(f"Incorrect collection mode for {spec.name}: {mode}")
-        downloader(spec.url, target, timeout=mappings_request_timeout_seconds())
+        if spec.importer == "animeon":
+            download_animeon(
+                spec.url, target, timeout=mappings_request_timeout_seconds(),
+                previous_path=previous_path,
+            )
+        else:
+            downloader(spec.url, target, timeout=mappings_request_timeout_seconds())
         return _sha256_file(target)
     if spec.collection_mode != "single":
         raise ValueError(f"No paginated collector for {spec.name}")
@@ -564,6 +577,8 @@ def update_mapping_database(
                         "aninexus",
                         "yummyani",
                         "annict_api",
+                        "animeon",
+                        "allanime",
                     }:
                         builder.finalize(built_at=checked_at)
                     supplemental_importer = SUPPLEMENTAL_IMPORTERS.get(spec.importer)
@@ -609,6 +624,8 @@ def update_mapping_database(
                         "aninexus",
                         "yummyani",
                         "annict_api",
+                        "animeon",
+                        "allanime",
                     }
                 ):
                     # Safe only when the base graph is unchanged. If it changed and the
@@ -633,6 +650,19 @@ def update_mapping_database(
 
             # Re-materialize with supplemental evidence included.
             stats = builder.finalize(built_at=checked_at)
+            animeon_spec = next(
+                (spec for spec in SOURCE_SPECS if spec.importer == "animeon"), None
+            )
+            if animeon_spec is not None:
+                item = staged.get(animeon_spec.name)
+                for conn, prior in (
+                    (builder.conn, db_path),
+                    (builder.evidence_conn, evidence_path),
+                ):
+                    write_animeon_references(
+                        conn, item[0] if item else None,
+                        prior if snapshot_dir is None else None,
+                    )
             for conn in (builder.conn, builder.evidence_conn):
                 conn.execute(
                     "INSERT OR REPLACE INTO metadata(key, value) VALUES('optional_failures', ?)",

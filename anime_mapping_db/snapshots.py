@@ -147,7 +147,10 @@ def _validate_payload(spec: MappingSourceSpec, path: Path) -> None:
                     json.loads(line)
 
 
-def collect(directory: Path, specs: tuple[MappingSourceSpec, ...]) -> dict:
+def collect(
+    directory: Path, specs: tuple[MappingSourceSpec, ...], *,
+    previous_directory: Path | None = None,
+) -> dict:
     directory.mkdir(parents=True, exist_ok=True)
     previous = {}
     manifest_path = directory / "manifest.json"
@@ -160,6 +163,15 @@ def collect(directory: Path, specs: tuple[MappingSourceSpec, ...]) -> dict:
             tuple(replace(spec, required=False) for spec in specs),
             allow_spec_changes=True,
         )
+    prior_details = {}
+    if previous_directory is not None and (previous_directory / "manifest.json").is_file():
+        from dataclasses import replace
+
+        prior_details = load_snapshot(
+            previous_directory,
+            tuple(replace(spec, required=False) for spec in specs),
+            allow_spec_changes=True,
+        )
     entries = []
     outcomes = []
     for spec in specs:
@@ -168,7 +180,12 @@ def collect(directory: Path, specs: tuple[MappingSourceSpec, ...]) -> dict:
         temp = directory / (filename + ".tmp")
         status = "unavailable"
         try:
-            _download(spec, temp)
+            if spec.importer == "animeon":
+                prior = prior_details.get(spec.name) or previous.get(spec.name)
+                base = previous_directory if spec.name in prior_details else directory
+                _download(spec, temp, previous_path=base / prior["file"] if prior else None)
+            else:
+                _download(spec, temp)
             if spec.importer == "media_index":
                 _normalize_media_index(temp)
             elif spec.importer.startswith("wikidata_"):
