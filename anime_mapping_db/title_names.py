@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import csv
 import json
+import ijson
+from xml.etree.ElementTree import iterparse
 import re
 import sqlite3
 import unicodedata
@@ -13,7 +16,7 @@ from pathlib import Path
 
 # A title in Latin script alone cannot establish English versus Japanese romaji.
 # Explicit language annotations can be added independently of the table schema.
-LANGUAGE_TAG = re.compile(r"[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2})?")
+LANGUAGE_TAG = re.compile(r"[a-z]{2,8}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?(?:-[a-z0-9]{4,8})*(?:-[a-z0-9](?:-[a-z0-9]{2,8})+)*")
 
 # AOD already includes names in its existing downloadable JSONL snapshot.
 # Native API collectors project only name fields alongside their IDs.
@@ -28,6 +31,7 @@ NATIVE_SOURCES = {
     "docchi": "docchi",
     "animelib": "animelib",
     "yummyani": "yummyani_id",
+    **{key: key for key in ("aniyan", "anidream", "aninexus", "animepahe", "animeunity", "animeonsen", "animewho", "hinatasoul", "witanime", "miruro", "tioanime")},
 }
 
 
@@ -77,7 +81,59 @@ def create_title_names(conn: sqlite3.Connection) -> None:
     """)
 
 
+DUMP_NAME_SOURCES = {
+    "athanasso", "animap_id", "animeapi", "anitrakt_tv", "anitrakt_movie",
+    "anime_and_manga_lists", "anime_lists",
+}
+
+
+def _dump_claims(importer: str, path: Path):
+    if importer in {"athanasso", "animap_id"}:
+        with path.open("rb") as handle:
+            for row in ijson.items(handle, "data.item"):
+                for provider in ("mal", "anilist", "anidb", "kitsu"):
+                    ids = row.get(provider, [])
+                    if len(ids) == 1:
+                        yield provider, ids[0], row.get("title_names", [])
+                        break
+    elif importer == "animeapi":
+        with path.open(encoding="utf-8", newline="") as handle:
+            for row in csv.DictReader(handle, delimiter="\t"):
+                for field, provider in (("myanimelist", "mal"), ("anilist", "anilist"), ("anidb", "anidb")):
+                    value = str(row.get(field) or "").strip()
+                    if value.isascii() and value.isdecimal() and not value.startswith("0"):
+                        yield provider, value, project_names(row, (("title","und","primary"),))
+                        break
+    elif importer == "anime_lists":
+        for _, item in iterparse(path, events=("end",)):
+            if item.tag.rsplit("}",1)[-1] == "anime":
+                value = item.get("anidbid", "")
+                if value.isdecimal():
+                    yield "anidb", value, project_names(
+                        {"name": item.findtext("name")}, (("name","und","primary"),)
+                    )
+                item.clear()
+    else:
+        with path.open("rb") as handle:
+            for row in ijson.items(handle, "item"):
+                if importer == "anime_and_manga_lists":
+                    value = row.get("idAL")
+                    if value:
+                        names = project_names(row.get("titles") or {}, (
+                            ("romaji","und","primary"),("english","en","primary"),("native","und","original")
+                        ))
+                        yield "anilist", str(value), names
+                else:
+                    for key, provider in (("myanimelist","mal"),("trakt","trakt")):
+                        value = row.get(key) or {}
+                        if value.get("id"):
+                            yield provider, str(value["id"]), project_names(value, (("title","und","primary"),))
+
+
 def _claims(importer: str, path: Path):
+    if importer in DUMP_NAME_SOURCES:
+        yield from _dump_claims(importer, path)
+        return
     if importer == "manami":
         from anime_mapping_db.importers.direct import _ids_from_source_urls
 
@@ -116,7 +172,7 @@ def write_title_names(
     path: Path | None,
     previous_db: Path | None = None,
 ) -> None:
-    if importer not in NATIVE_SOURCES and importer != "manami":
+    if importer not in NATIVE_SOURCES and importer != "manami" and importer not in DUMP_NAME_SOURCES:
         return
     if path is None:
         if previous_db is None or not previous_db.is_file():

@@ -32,6 +32,8 @@ NAMESPACE_TYPES = {
     "tvdb": ("tvdb", "series_or_title", "many"),
     "tmdb": ("tmdb", "unverified_title_scope", "many"),
     "worldart": ("worldart", "unverified_title_scope", "many"),
+    "anidub": ("anidub", "title", "one"),
+    "tvdb_season": ("tvdb", "season", "many"),
     "alloha": ("alloha", "unverified_title_scope", "many"),
 }
 

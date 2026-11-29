@@ -17,6 +17,7 @@ from anime_mapping_db.anchors import materialize_anchor_index
 from anime_mapping_db.allanime import download_allanime
 from anime_mapping_db.animeon import download_animeon
 from anime_mapping_db.title_names import create_title_names, write_title_names
+from anime_mapping_db.registry import finalize_registry, retain_evidence_ids
 from anime_mapping_db.identifier_types import create_identifier_tables
 from anime_mapping_db.title_catalogues import (
     create_catalogue_tables,
@@ -770,6 +771,8 @@ def update_mapping_database(
                         item[0] if item else None,
                         prior if snapshot_dir is None else None,
                     )
+                retain_evidence_ids(conn, builder.evidence_conn)
+                finalize_registry(conn, runtime=conn is builder.conn)
                 conn.execute(
                     "INSERT OR REPLACE INTO metadata(key, value) VALUES('optional_failures', ?)",
                     (json.dumps(failed_optional, ensure_ascii=False, sort_keys=True),),

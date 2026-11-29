@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 import ijson
 
 from anime_mapping_db.anchors import _union_find_components
+from anime_mapping_db.title_names import project_names
 from anime_mapping_db.database import MappingRecord
 from anime_mapping_db.importers.enrichment import (
     _anchor_enrichment_records,
@@ -86,10 +87,12 @@ def _rows(path: Path) -> Iterator[dict[str, tuple[str, ...]]]:
                         ids[pair[0]].add(pair[1])
                 yield {p: tuple(sorted(values)) for p, values in ids.items()}
             else:
-                if not item or any(p not in _PROVIDERS for p in item):
+                if not item or any(p not in _PROVIDERS and p != "title_names" for p in item):
                     raise ValueError("Invalid normalized aggregate row")
                 normalized = {}
                 for p, values in item.items():
+                    if p == "title_names":
+                        continue
                     pattern = (
                         r"[a-z0-9][a-z0-9_-]*" if p == "animeplanet" else r"[1-9][0-9]*"
                     )
@@ -107,12 +110,29 @@ def _rows(path: Path) -> Iterator[dict[str, tuple[str, ...]]]:
 
 
 def normalize_snapshot(path: Path) -> None:
-    rows = {tuple(sorted(row.items())) for row in _rows(path) if row}
+    rows = {}
+    with path.open("rb") as handle:
+        for item in ijson.items(handle, "data.item"):
+            if "sources" in item:
+                ids = defaultdict(set)
+                for url in item["sources"]:
+                    if pair := parse_id(url):
+                        ids[pair[0]].add(pair[1])
+                key = tuple(sorted((p,tuple(sorted(v))) for p,v in ids.items()))
+                if not key:
+                    continue
+                names = project_names(item, (("title","und","primary"),("synonyms","und","alias")))
+                entry = rows.setdefault(key, {**dict(key), "title_names": []})
+                entry["title_names"].extend(name for name in names if name not in entry["title_names"])
+            else:
+                key = tuple(sorted((p,tuple(v)) for p,v in item.items() if p!="title_names"))
+                if key:
+                    rows[key] = item
     if not rows or not any(len(row) >= 2 for row in rows):
         raise ValueError("Aggregate export has no usable ID rows")
     path.write_text(
         json.dumps(
-            {"data": [dict(row) for row in sorted(rows)]},
+            {"data": [rows[row] for row in sorted(rows)]},
             sort_keys=True,
             separators=(",", ":"),
         ),

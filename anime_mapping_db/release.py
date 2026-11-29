@@ -338,6 +338,43 @@ def _write_text_exports(
     return route_count
 
 
+def _write_registry_exports(runtime: Path, output: Path) -> dict:
+    tables = (
+        ("title-names", "title_names"),
+        ("catalogue-ids", "title_catalogue_ids"),
+        ("identifier-status", "identifier_status"),
+        ("identifier-aliases", "identifier_aliases"),
+        ("identifier-labels", "identifier_labels"),
+        ("source-references", "source_references"),
+        ("catalogue-references", "title_catalogue_references"),
+    )
+    assets = {}
+    with closing(sqlite3.connect(runtime)) as conn:
+        for stem, table in tables:
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
+                continue
+            columns = [row[1] for row in conn.execute(f"PRAGMA table_info({table})")]
+            for fmt in ("tsv", "jsonl"):
+                path = output / f"{stem}.{fmt}.zst"
+                with _zstd_text_writer(path) as handle:
+                    writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
+                    if fmt == "tsv":
+                        writer.writerow(columns)
+                    count = 0
+                    for row in conn.execute(f"SELECT * FROM {table} ORDER BY " + ",".join(columns)):
+                        if fmt == "tsv":
+                            writer.writerow(row)
+                        else:
+                            handle.write(json.dumps(dict(zip(columns,row,strict=True)),ensure_ascii=False)+"\n")
+                        count += 1
+                assets[f"{stem}_{fmt}"] = {
+                    "name": path.name, "size": path.stat().st_size,
+                    "sha256": sha256_file(path), "rows": count,
+                    "format": fmt, "compression": "zstd", "fields": columns,
+                }
+    return assets
+
+
 def package_release(
     runtime_path: Path,
     evidence_path: Path,
@@ -423,6 +460,8 @@ def package_release(
             "rows": text_route_count,
         },
     }
+    extra_assets = _write_registry_exports(runtime_asset, output_dir)
+    assets.update(extra_assets)
     counts = {
         key: int(runtime_meta.get(key, 0))
         for key in (
@@ -471,6 +510,7 @@ def package_release(
         tsv_zst,
         jsonl_zst,
         manifest_path,
+        *(output_dir / item["name"] for item in extra_assets.values()),
     ]
     checksums = "".join(
         f"{sha256_file(path)}  {path.name}\n" for path in checksum_paths

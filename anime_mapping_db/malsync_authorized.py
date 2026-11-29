@@ -67,6 +67,8 @@ def _rows(path: Path, provider: str) -> list[dict]:
         if native is None:
             raise ValueError("Invalid native title ID")
         row = {"id": native, "scope": scope}
+        if isinstance(item.get("title_names"), list):
+            row["title_names"] = item["title_names"]
         if provider in INDEPENDENT_ID_REQUIRED:
             row["native_id_verified"] = True
         for anchor, aliases in (

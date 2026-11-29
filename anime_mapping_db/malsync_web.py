@@ -67,6 +67,9 @@ def _external_link(value: str) -> tuple[str, str] | None:
     return None
 
 
+from anime_mapping_db.title_names import project_names
+
+
 class _Metadata(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -77,11 +80,15 @@ class _Metadata(HTMLParser):
         self._capture: str | None = None
         self._parts: list[str] = []
         self.h1 = False
+        self._in_h1 = False
+        self.headings: list[str] = []
 
     def handle_starttag(self, tag, attrs) -> None:
         a = {key: value or "" for key, value in attrs}
         if tag == "h1":
             self.h1 = True
+            self._in_h1 = True
+            self.headings.append("")
         if tag == "meta" and a.get("name") and a.get("content"):
             self.meta[a["name"]].add(a["content"])
         if tag == "a" and a.get("href"):
@@ -95,10 +102,14 @@ class _Metadata(HTMLParser):
             self._parts = []
 
     def handle_data(self, data: str) -> None:
+        if self._in_h1:
+            self.headings[-1] += data
         if self._capture is not None:
             self._parts.append(data)
 
     def handle_endtag(self, tag: str) -> None:
+        if tag == "h1":
+            self._in_h1 = False
         if tag == self._capture:
             self.sync.append("".join(self._parts))
             self._capture = None
@@ -127,6 +138,7 @@ def extract_title(provider: str, url: str, html: str) -> dict:
     native = match[1]
     page = _Metadata()
     page.feed(html)
+    names = project_names({"h1": [" ".join(v.split()) for v in page.headings]}, (("h1", "und", "primary"),))
     if provider in _SYNC:
         if len(page.sync) != 1:
             raise ValueError("Expected a single native syncData block")
@@ -144,8 +156,11 @@ def extract_title(provider: str, url: str, html: str) -> dict:
             "id": data.get("anime_id"),
             "mal": data.get("mal_id", data.get("myanimelist_id")),
             "anilist": data.get("anilist_id"),
+            **({"title_names": names} if names else {}),
         }
     row = {"id": native, "scope": "title"}
+    if names:
+        row["title_names"] = names
     if provider == "animepahe":
         native = positive_id(_one(page.meta["id"]))
         if native is None:
