@@ -76,9 +76,9 @@ class ExtendedResolver:
                         seeds.update(
                             (ns, val) for ns, ids in members.items() for val in ids
                         )
-                result["direct_mappings"] = MappingResolver(self.path).resolve(
-                    {p: i}
-                )
+                if "nodes" in tables:
+                    resolver = MappingResolver(self.path)
+                    result["direct_mappings"] = resolver.resolve({p: i})
 
             def details(p, i):
                 key = (p, i)

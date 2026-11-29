@@ -249,10 +249,12 @@ def fetch_api(
             batch = [project_mal(item["node"]) for item in items]
             more = bool(payload.get("paging", {}).get("next"))
         elif importer == "titles_shikimori":
-            query = "query($page:Int!){animes(page:$page,limit:50,order:id){id malId name russian english japanese licenseNameRu synonyms}}"
-            payload = paced.post(
-                url, json={"query": query, "variables": {"page": page}}
-            ).json()
+            query = (
+                "query{animes(page:"
+                + str(page)
+                + ",limit:50,order:id){id malId name russian english japanese licenseNameRu synonyms}}"
+            )
+            payload = paced.post(url, json={"query": query}).json()
             if payload.get("errors"):
                 raise ValueError("Shikimori GraphQL catalogue error")
             items = payload["data"]["animes"]
@@ -357,10 +359,12 @@ def fetch_wikidata(client: httpx.Client) -> list[dict]:
                 "action": "wbgetentities",
                 "format": "json",
                 "ids": "|".join(batch),
-                "props": "labels|aliases",
+                "props": "info|labels|aliases",
                 "maxlag": 5,
             },
         ).json()
+        if payload.get("error"):
+            raise ValueError("Wikidata API returned an error")
         entities = payload.get("entities")
         if not isinstance(entities, dict) or set(entities) != set(batch):
             raise ValueError("Incomplete Wikidata entity response")
@@ -485,13 +489,10 @@ def download_catalogue(
     previous_path: Path | None = None,
 ) -> None:
     provider, expected, _mode = CATALOGUES[importer]
-    if (
-        url != expected
-        or (
-            provider != "wikidata"
-            and os.environ.get(f"MAPPINGS_{provider.upper()}_TITLES_PERMISSION_CONFIRMED")
-            != "1"
-        )
+    if url != expected or (
+        provider != "wikidata"
+        and os.environ.get(f"MAPPINGS_{provider.upper()}_TITLES_PERMISSION_CONFIRMED")
+        != "1"
     ):
         raise ValueError(
             "Direct title catalogue requires confirmed collection and distribution permission"

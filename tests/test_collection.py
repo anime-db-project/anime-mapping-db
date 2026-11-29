@@ -217,6 +217,7 @@ class CollectionTests(unittest.TestCase):
                     "titles_anilist",
                     "titles_kitsu",
                     "titles_anisearch",
+                    "titles_wikidata",
                 }
                 & modes.keys()
             ),

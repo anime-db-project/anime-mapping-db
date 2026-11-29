@@ -46,13 +46,11 @@ def run() -> dict:
         if key == "titles_mal":
             headers["X-MAL-CLIENT-ID"] = os.environ["MAPPINGS_MAL_CLIENT_ID"]
         if key == "yummyani":
-            headers["X-Application"] = os.environ[
-                "MAPPINGS_YUMMYANI_APPLICATION_TOKEN"
-            ]
+            headers["X-Application"] = os.environ["MAPPINGS_YUMMYANI_APPLICATION_TOKEN"]
         if key == "titles_kitsu":
             headers["Accept"] = "application/vnd.api+json"
         if key == "animelib":
-            headers.update({"Site-Id": "5", "Referer": "https://animelib.org/"})
+            headers.update({"Site-Id": "5", "Referer": "https://v5.animelib.org/"})
         try:
             with httpx.Client(
                 timeout=25, follow_redirects=False, headers=headers
@@ -77,14 +75,19 @@ def run() -> dict:
                             "action": "wbgetentities",
                             "format": "json",
                             "ids": "Q101244908",
-                            "props": "labels|aliases",
+                            "props": "info|labels|aliases",
                             "maxlag": 5,
                         },
                     )
                     response.raise_for_status()
-                    rows = [
-                        project_wikidata(response.json()["entities"]["Q101244908"])
-                    ]
+                    payload = response.json()
+                    if "error" in payload:
+                        report[key] = {
+                            "status": "api_error",
+                            "code": str(payload["error"].get("code", "unknown"))[:80],
+                        }
+                        continue
+                    rows = [project_wikidata(payload["entities"]["Q101244908"])]
                 elif key == "titles_anisearch":
                     # Known Cowboy Bebop ID, not an arbitrary range probe.
                     response = client.get(spec.url + "/1572/full")

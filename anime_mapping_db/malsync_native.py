@@ -125,7 +125,6 @@ def fetch_animelib(
                 "site_id[]": 5,
                 "sort_by": "name",
                 "sort_type": "asc",
-                "fields[]": ["eng_name", "otherNames"],
             },
         ).json()
         items = payload["data"]
