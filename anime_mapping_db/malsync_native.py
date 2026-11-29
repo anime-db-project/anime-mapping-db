@@ -246,8 +246,16 @@ def enrich_animelib_titles(
             names = project_names(item, fields)
             if not names:
                 raise ValueError("AnimeLib detail name projection missing")
-        except (httpx.HTTPError, ValueError, KeyError, AttributeError, TypeError) as exc:
-            logging.warning("AnimeLib detail enrichment stopped: %s", type(exc).__name__)
+        except (
+            httpx.HTTPError,
+            ValueError,
+            KeyError,
+            AttributeError,
+            TypeError,
+        ) as exc:
+            logging.warning(
+                "AnimeLib detail enrichment stopped: %s", type(exc).__name__
+            )
             break
         row["title_names"] = [
             name
