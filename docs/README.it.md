@@ -74,9 +74,20 @@ Le ricompilazioni mantengono gli anchor delle entità riconosciute. Le fusioni v
 
 ## Fonti dei dati
 
-Nuovi raccoglitori indipendenti di ID, titoli e alias (senza dipendenze da anime-db): [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2), [Shikimori](https://shikimori.io), [Kitsu](https://kitsu.io), [AniList](https://anilist.co), [AniDB](https://anidb.net/api/anime-titles.xml.gz), [AniSearch](https://api.anisearch.com), [IMDb](https://developer.imdb.com/non-commercial-datasets/), [AnimeOn](https://api.animeon.cloud/api/anime), [AllAnime](https://api.allanime.day/api).
+### Raccolta indipendente di titoli e alias
 
-La raccolta massiva e la ridistribuzione richiedono autorizzazione. AniSearch e IMDb sono limitati agli ID anime noti; la raccolta completa non è ancora verificata.
+- [AnimeOn](https://api.animeon.cloud/api/anime) — API nativa; ID, titoli e alias.
+- [AllAnime](https://api.allanime.day/api) — GraphQL, API nativa; ID, titoli e alias.
+- [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, API nativa; ID, titoli e alias.
+- [Shikimori](https://shikimori.io/api/graphql) — GraphQL, API nativa; ID, titoli e alias.
+- [Kitsu](https://kitsu.io/api/edge/anime) — JSON:API, API nativa; ID, titoli e alias.
+- [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, API nativa; ID, titoli e alias.
+- [AniDB](https://anidb.net/api/anime-titles.xml.gz) — dump ufficiale dei titoli.
+- [AniSearch](https://api.anisearch.com) — solo ID noti, in modo incrementale.
+- [IMDb](https://developer.imdb.com/non-commercial-datasets/) — `title.basics.tsv.gz`, `title.akas.tsv.gz`: dump ufficiali dei titoli limitati agli ID IMDb di anime noti.
+- [Kodik](https://kodik-api.com/list) — `/list`, `/translations/v2` (material ID, translation ID, title, type).
+
+La raccolta di massa e la pubblicazione richiedono autorizzazione (`MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1`). MAL richiede il secret `MAPPINGS_MAL_CLIENT_ID`. AniList vieta la raccolta di massa senza autorizzazione. I nuovi adattatori hanno superato i test unitari; la raccolta completa dal vivo non è ancora verificata. `title_names`, `title_catalogue_ids`, `title_catalogue_references`, `title_languages` e `title_source_languages` conservano titoli, ID, alias e copertura linguistica senza dipendere da anime-db. Raccolta e release sono avviate manualmente.
 
 
 Il builder combina 28 input fra dataset di mapping diretti e cataloghi supplementari verificati. Gli input aggiuntivi non possono creare nuove identità senza conferme indipendenti. Fonti e licenze sono riportate nel manifest.

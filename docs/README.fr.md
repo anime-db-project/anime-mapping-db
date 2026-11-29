@@ -74,9 +74,20 @@ Une reconstruction préserve les anchors des œuvres conservées ou enrichies. L
 
 ## Sources de données
 
-Nouveaux collecteurs indépendants d'identifiants, titres et alias (sans dépendance à anime-db) : [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2), [Shikimori](https://shikimori.io), [Kitsu](https://kitsu.io), [AniList](https://anilist.co), [AniDB](https://anidb.net/api/anime-titles.xml.gz), [AniSearch](https://api.anisearch.com), [IMDb](https://developer.imdb.com/non-commercial-datasets/), [AnimeOn](https://api.animeon.cloud/api/anime), [AllAnime](https://api.allanime.day/api).
+### Collecte indépendante des titres et alias
 
-La collecte massive et la redistribution nécessitent une autorisation. AniSearch et IMDb sont limités aux ID d'anime connus ; la collecte réelle complète n'est pas encore vérifiée.
+- [AnimeOn](https://api.animeon.cloud/api/anime) — API native ; identifiants, titres et alias.
+- [AllAnime](https://api.allanime.day/api) — GraphQL, API native ; identifiants, titres et alias.
+- [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, API native ; identifiants, titres et alias.
+- [Shikimori](https://shikimori.io/api/graphql) — GraphQL, API native ; identifiants, titres et alias.
+- [Kitsu](https://kitsu.io/api/edge/anime) — JSON:API, API native ; identifiants, titres et alias.
+- [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, API native ; identifiants, titres et alias.
+- [AniDB](https://anidb.net/api/anime-titles.xml.gz) — export officiel des titres.
+- [AniSearch](https://api.anisearch.com) — identifiants connus uniquement, par étapes.
+- [IMDb](https://developer.imdb.com/non-commercial-datasets/) — `title.basics.tsv.gz`, `title.akas.tsv.gz`: exports officiels des titres limités aux identifiants IMDb d’animes connus.
+- [Kodik](https://kodik-api.com/list) — `/list`, `/translations/v2` (material ID, translation ID, title, type).
+
+La collecte massive et la publication nécessitent une autorisation (`MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1`). MAL nécessite le secret `MAPPINGS_MAL_CLIENT_ID`. AniList interdit la collecte massive sans permission. Les nouveaux adaptateurs sont testés unitairement ; aucune collecte complète en direct n’a encore été validée. `title_names`, `title_catalogue_ids`, `title_catalogue_references`, `title_languages` et `title_source_languages` conservent les titres, identifiants, alias et la couverture linguistique indépendamment de anime-db. La collecte et les publications sont lancées manuellement.
 
 
 Le constructeur regroupe 28 entrées, entre jeux de données directs et catalogues complémentaires vérifiés. Ces compléments ne peuvent pas créer une identité sans confirmation indépendante. Entrées et licences figurent dans le manifeste.
