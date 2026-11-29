@@ -363,7 +363,9 @@ def parse_imdb(basics: Path, akas: Path, ids: set[str]) -> list[dict]:
     rows = {}
     with gzip.open(basics, "rt", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle, delimiter="\t", quoting=csv.QUOTE_NONE)
-        if not {"tconst", "primaryTitle", "originalTitle"}.issubset(reader.fieldnames or []):
+        if not {"tconst", "primaryTitle", "originalTitle"}.issubset(
+            reader.fieldnames or []
+        ):
             raise ValueError("IMDb title.basics schema mismatch")
         for item in reader:
             if item.get("tconst") not in ids:
@@ -378,7 +380,9 @@ def parse_imdb(basics: Path, akas: Path, ids: set[str]) -> list[dict]:
             _add(rows, _row("imdb", item["tconst"], names))
     with gzip.open(akas, "rt", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle, delimiter="\t", quoting=csv.QUOTE_NONE)
-        if not {"titleId", "title", "language", "isOriginalTitle"}.issubset(reader.fieldnames or []):
+        if not {"titleId", "title", "language", "isOriginalTitle"}.issubset(
+            reader.fieldnames or []
+        ):
             raise ValueError("IMDb title.akas schema mismatch")
         for item in reader:
             if item.get("titleId") not in rows:

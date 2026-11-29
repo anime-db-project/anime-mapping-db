@@ -188,7 +188,9 @@ def write_kodik_dictionary(
     create_kodik_tables(conn)
     if snapshot is None:
         if previous_db is not None and previous_db.is_file():
-            with closing(sqlite3.connect(previous_db.resolve().as_uri() + "?mode=ro", uri=True)) as prior:
+            with closing(
+                sqlite3.connect(previous_db.resolve().as_uri() + "?mode=ro", uri=True)
+            ) as prior:
                 if prior.execute(
                     "SELECT 1 FROM sqlite_master WHERE name='identifier_labels' AND type='table'"
                 ).fetchone():

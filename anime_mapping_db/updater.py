@@ -740,12 +740,14 @@ def update_mapping_database(
                     item = staged.get(spec.name)
                     if spec.importer == "kodik_translations":
                         write_kodik_dictionary(
-                            conn, item[0] if item else None,
+                            conn,
+                            item[0] if item else None,
                             prior if snapshot_dir is None else None,
                         )
                     if spec.importer == "aniliberty":
                         write_aniliberty_aliases(
-                            conn, item[0] if item else None,
+                            conn,
+                            item[0] if item else None,
                             prior if snapshot_dir is None else None,
                         )
                 for spec in SOURCE_SPECS:

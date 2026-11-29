@@ -37,7 +37,7 @@ class TitleDistributionTests(unittest.TestCase):
                     '<title type="main" xml:lang="x-jat">Example</title>'
                     '<title type="official" xml:lang="ja">例</title>'
                     '<title type="syn" xml:lang="ru">Пример</title>'
-                    '</anime></animetitles>'
+                    "</anime></animetitles>"
                 )
             rows = parse_anidb(dump)
             self.assertEqual(
@@ -77,16 +77,16 @@ class TitleDistributionTests(unittest.TestCase):
                         write_title_names(conn, importer, importer, path)
                     conn.commit()
             compact_runtime_database(root / "build.db", root / "runtime.db")
-            compact_evidence_database(
-                root / "build-evidence.db", root / "evidence.db"
-            )
+            compact_evidence_database(root / "build-evidence.db", root / "evidence.db")
             for db in (root / "runtime.db", root / "evidence.db"):
                 lookup = TitleNameResolver(db)
                 self.assertEqual(len(lookup.names("anidb", "100")), 3)
                 self.assertEqual(lookup.search("Beispiel")[0]["external_id"], "tt12345")
                 with closing(sqlite3.connect(db)) as conn:
                     self.assertEqual(
-                        conn.execute("SELECT COUNT(*) FROM title_catalogue_ids").fetchone()[0],
+                        conn.execute(
+                            "SELECT COUNT(*) FROM title_catalogue_ids"
+                        ).fetchone()[0],
                         2,
                     )
                     self.assertEqual(
