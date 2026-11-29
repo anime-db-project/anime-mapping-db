@@ -269,7 +269,7 @@ MEDIA_INDEX_SOURCE = MappingSourceSpec(
     license_note="MIT-0 code only; aggregated identifiers retain upstream data terms; redistribution rights not independently confirmed.",
     supplemental=True,
 )
-if _env_bool("MAPPINGS_ENABLE_MEDIA_INDEX", True):
+if _env_bool("MAPPINGS_ENABLE_MEDIA_INDEX", False):
     SOURCE_SPECS += (MEDIA_INDEX_SOURCE,)
 
 ANILIBERTY_SOURCE = MappingSourceSpec(
