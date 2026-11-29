@@ -126,8 +126,8 @@ def _download(
         mode, downloader = registration
         if spec.collection_mode != mode:
             raise ValueError(f"Incorrect collection mode for {spec.name}: {mode}")
-        if spec.importer == "animeon":
-            download_animeon(
+        if spec.importer in {"animeon", "yummyani"}:
+            downloader(
                 spec.url,
                 target,
                 timeout=mappings_request_timeout_seconds(),
@@ -370,7 +370,7 @@ def update_mapping_database(
     snapshot_dates: dict[str, str] = {}
 
     def download_for_update(spec: MappingSourceSpec, target: Path) -> str:
-        if spec.importer not in {"animeon", "titles_anisearch"}:
+        if spec.importer not in {"animeon", "titles_anisearch", "yummyani"}:
             return _download(spec, target)
         # A local online update has no Actions artifact; keep its ID-only
         # checkpoint separately from disposable downloads.

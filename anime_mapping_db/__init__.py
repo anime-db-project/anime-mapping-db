@@ -17,6 +17,7 @@ from anime_mapping_db.database import (
     MappingRecord,
 )
 from anime_mapping_db.identifier_types import IdentifierResolver, TypedReference
+from anime_mapping_db.extended_resolver import ExtendedResolver
 from anime_mapping_db.resolver import MappingResolver
 from anime_mapping_db.title_names import TitleNameResolver
 
@@ -31,6 +32,7 @@ __all__ = [
     "MappingDatabaseBuilder",
     "MappingRecord",
     "MappingResolver",
+    "ExtendedResolver",
     "IdentifierResolver",
     "TypedReference",
     "TitleNameResolver",

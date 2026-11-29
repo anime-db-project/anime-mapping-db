@@ -91,7 +91,17 @@ def fetch_docchi(client: httpx.Client, url: str) -> list[dict]:
         if native is None:
             raise ValueError("Invalid Docchi slug")
         row = {"id": native, "mal": _external(item["mal_id"])}
-        names = project_names(item, (("title", "und", "primary"),))
+        names = project_names(
+            item,
+            (
+                ("title", "und", "primary"),
+                ("title_en", "en", "primary"),
+                ("title_pl", "pl", "primary"),
+                ("title_ja", "ja", "original"),
+                ("alternative_titles", "und", "alias"),
+                ("synonyms", "und", "alias"),
+            ),
+        )
         if names:
             row["title_names"] = names
         rows.append(row)
@@ -99,7 +109,9 @@ def fetch_docchi(client: httpx.Client, url: str) -> list[dict]:
     return rows
 
 
-def fetch_animelib(client: httpx.Client, url: str) -> list[dict]:
+def fetch_animelib(
+    client: httpx.Client, url: str, *, max_pages: int | None = None
+) -> list[dict]:
     paced = PacedClient(client, load_policy("animelib"))
     rows = []
     seen = set()
@@ -162,12 +174,13 @@ def fetch_animelib(client: httpx.Client, url: str) -> list[dict]:
                     ("rus_name", "ru", "primary"),
                     ("eng_name", "en", "primary"),
                     ("other_names", "und", "alias"),
+                    ("otherNames", "und", "alias"),
                 ),
             )
             if names:
                 row["title_names"] = names
             rows.append(row)
-        if not links["next"]:
+        if not links["next"] or (max_pages is not None and page >= max_pages):
             break
         page += 1
     logging.info("AnimeLib catalogue: %d records in %d pages", len(rows), page)

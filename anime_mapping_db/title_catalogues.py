@@ -10,13 +10,19 @@ import os
 import re
 import sqlite3
 import tempfile
+import time
 from contextlib import closing
 from pathlib import Path
 from xml.etree.ElementTree import iterparse
 
 import httpx
 
-from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
+from anime_mapping_db.crawler_policy import (
+    PacedClient,
+    load_policy,
+    retry_after,
+    user_agent,
+)
 from anime_mapping_db.native_ids import positive_id, enrich_native_ids
 from anime_mapping_db.title_names import (
     LANGUAGE_TAG,
@@ -67,6 +73,12 @@ def language_tag(value: object) -> str:
 
 
 def _id(provider: str, value: object) -> str | None:
+    if provider == "wikidata":
+        return (
+            value
+            if isinstance(value, str) and re.fullmatch(r"Q[1-9][0-9]*", value)
+            else None
+        )
     if provider == "imdb":
         return (
             value
@@ -219,7 +231,9 @@ def _add(rows: dict, row: dict) -> None:
     rows[row["id"]] = row
 
 
-def fetch_api(client: httpx.Client, importer: str) -> list[dict]:
+def fetch_api(
+    client: httpx.Client, importer: str, *, max_pages: int | None = None
+) -> list[dict]:
     provider, url, _mode = CATALOGUES[importer]
     paced = PacedClient(client, load_policy(importer))
     rows = {}
@@ -241,10 +255,12 @@ def fetch_api(client: httpx.Client, importer: str) -> list[dict]:
             batch = [project_mal(item["node"]) for item in items]
             more = bool(payload.get("paging", {}).get("next"))
         elif importer == "titles_shikimori":
-            query = "query($page:Int!){animes(page:$page,limit:50,order:id){id malId name russian english japanese licenseNameRu synonyms}}"
-            payload = paced.post(
-                url, json={"query": query, "variables": {"page": page}}
-            ).json()
+            query = (
+                "query{animes(page:"
+                + str(page)
+                + ",limit:50,order:id){id malId name russian english japanese licenseNameRu synonyms}}"
+            )
+            payload = paced.post(url, json={"query": query}).json()
             if payload.get("errors"):
                 raise ValueError("Shikimori GraphQL catalogue error")
             items = payload["data"]["animes"]
@@ -283,7 +299,7 @@ def fetch_api(client: httpx.Client, importer: str) -> list[dict]:
             raise ValueError("Not a paginated catalogue API")
         for row in batch:
             _add(rows, row)
-        if not more:
+        if not more or (max_pages is not None and page >= max_pages):
             break
         if not batch:
             raise ValueError("Empty page with continuation")
@@ -309,6 +325,75 @@ def known_ids(provider: str) -> set[str]:
             )
             if _id(provider, value)
         }
+
+
+def project_wikidata(item: dict) -> dict:
+    names = []
+    for field, kind in (("labels", "primary"), ("aliases", "alias")):
+        values = item.get(field, {})
+        if not isinstance(values, dict):
+            raise ValueError("Invalid Wikidata name fields")
+        for language, entries in values.items():
+            if not isinstance(entries, list):
+                entries = [entries]
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    raise ValueError("Invalid Wikidata name entry")
+                name = clean_name(entry.get("value"))
+                if name:
+                    names.append(
+                        {
+                            "name": name,
+                            "language": language_tag(entry.get("language", language)),
+                            "kind": kind,
+                            "field": field,
+                        }
+                    )
+    return _row("wikidata", item.get("id"), names)
+
+
+def wikidata_entities(paced: PacedClient, ids: list[str]) -> dict:
+    if not 1 <= len(ids) <= 50:
+        raise ValueError("Wikidata batch must contain 1-50 IDs")
+    params = {
+        "action": "wbgetentities",
+        "format": "json",
+        "ids": "|".join(ids),
+        "props": "info|labels|aliases",
+        "maxlag": 5,
+    }
+    for attempt in range(2):
+        response = paced.get(CATALOGUES["titles_wikidata"][1], params=params)
+        payload = response.json()
+        error = payload.get("error")
+        if not error:
+            entities = payload.get("entities")
+            if not isinstance(entities, dict) or set(entities) != set(ids):
+                raise ValueError("Incomplete Wikidata entity response")
+            return entities
+        if error.get("code") != "maxlag":
+            raise ValueError("Wikidata API returned an error")
+        delay = max(5.0, retry_after(response, 5.0))
+        if attempt or delay > 60:
+            raise RuntimeError("Wikidata maxlag: defer source until next collection")
+        time.sleep(delay)
+    raise AssertionError("Unreachable")
+
+
+def fetch_wikidata(client: httpx.Client) -> list[dict]:
+    """Refresh names for previously verified QIDs, not arbitrary Wikidata items."""
+    paced = PacedClient(client, load_policy("titles_wikidata"))
+    ids = sorted(known_ids("wikidata"), key=lambda value: int(value[1:]))
+    rows = {}
+    for offset in range(0, len(ids), 50):
+        batch = ids[offset : offset + 50]
+        entities = wikidata_entities(paced, batch)
+        for qid in batch:
+            item = entities[qid]
+            if item.get("id") != qid or "missing" in item:
+                raise ValueError("Wikidata identity changed; refresh mappings first")
+            _add(rows, project_wikidata(item))
+    return validate_catalogue(list(rows.values()))
 
 
 def fetch_anisearch(
@@ -424,9 +509,9 @@ def download_catalogue(
     previous_path: Path | None = None,
 ) -> None:
     provider, expected, _mode = CATALOGUES[importer]
-    if (
-        url != expected
-        or os.environ.get(f"MAPPINGS_{provider.upper()}_TITLES_PERMISSION_CONFIRMED")
+    if url != expected or (
+        provider != "wikidata"
+        and os.environ.get(f"MAPPINGS_{provider.upper()}_TITLES_PERMISSION_CONFIRMED")
         != "1"
     ):
         raise ValueError(
@@ -456,6 +541,8 @@ def download_catalogue(
                     second = Path(tmp) / "akas.gz"
                     _download_dump(client, _AKAS, second)
                     rows = parse_imdb(first, second, ids)
+        elif provider == "wikidata":
+            rows = fetch_wikidata(client)
         elif provider == "anisearch":
             previous = (
                 validate_catalogue(json.loads(previous_path.read_text("utf-8")))

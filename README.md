@@ -56,6 +56,12 @@ Release snapshot: **2026-11-29**, [v2026.11.29.collection-46278899706](https://g
 - Separate compact runtime database and detailed evidence database.
 - Versioned GitHub Releases with compressed databases, text exports, manifests, and checksums.
 
+## Extended JSON lookup
+
+`python -m anime_mapping_db resolve-json mal 1 --db mappings.db`
+
+Returns stable AMDB membership separately from direct mappings, source-attributed names, typed aliases, labels, scoped references and related Kodik materials/translations. It does not turn related objects into equivalent anime IDs. Wikidata labels and aliases (CC0) refresh for existing QIDs, using the public entity API without a token. AniDB title XML is downloaded without an API client; source-specific redistribution conditions still apply.
+
 ## Identity and matching rules
 
 Anime Mapping DB provides `amdb:<anchor_id>` as a project-owned, stable title identity, independent of MAL, AniList or any other external catalog. A consumer may store this ID across rebuilds. By contrast, the SQLite `entity_id` is a dense internal key scoped to one database build and must never be persisted as a public identity.
@@ -376,3 +382,5 @@ python -m ruff check .
 ## License and attribution
 
 Code: Apache-2.0. Compiled databases contain third-party data with separate terms, including ODbL/DbCL and attribution obligations. Consult both license documents before redistribution. [Apache-2.0](LICENSE) · [DATA_LICENSE.md](DATA_LICENSE.md) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+YummyAnime catalogue titles are supplemented by up to 100 detail lookups per collection (`MAPPINGS_YUMMYANI_DETAIL_LIMIT`), within the existing request budget. Only original and alternate names are retained; checkpoints preserve successful names for unchanged IDs/slugs and refresh after 30 days.

@@ -1,6 +1,11 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
+
+import httpx
+
+from anime_mapping_db.crawler_policy import PacedClient, load_policy
 
 from anime_mapping_db.title_catalogues import (
     language_tag,
@@ -8,6 +13,7 @@ from anime_mapping_db.title_catalogues import (
     project_kitsu,
     project_mal,
     project_shikimori,
+    wikidata_entities,
 )
 
 
@@ -58,3 +64,26 @@ class TitleCatalogueTests(unittest.TestCase):
             },
         }
         self.assertEqual(project_kitsu(item, data)["mal"], "42")
+
+    def test_wikidata_maxlag_retry(self):
+        requests = []
+
+        def respond(request):
+            requests.append(request)
+            self.assertEqual(request.url.params["maxlag"], "5")
+            if len(requests) == 1:
+                return httpx.Response(
+                    200,
+                    headers={"Retry-After": "5"},
+                    json={"error": {"code": "maxlag"}},
+                )
+            return httpx.Response(200, json={"entities": {"Q1": {"id": "Q1"}}})
+
+        with (
+            httpx.Client(transport=httpx.MockTransport(respond)) as client,
+            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.title_catalogues.time.sleep"),
+        ):
+            paced = PacedClient(client, load_policy("titles_wikidata"))
+            self.assertEqual(wikidata_entities(paced, ["Q1"])["Q1"]["id"], "Q1")
+        self.assertEqual(len(requests), 2)
