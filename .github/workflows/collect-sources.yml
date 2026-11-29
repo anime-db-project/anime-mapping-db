@@ -1,6 +1,10 @@
 name: Collect mapping sources
 
 on:
+  # Explicitly authorized single retry. Other pushes never collect sources.
+  push:
+    branches: [main]
+    paths: [".github/workflows/collect-sources.yml"]
   workflow_dispatch:
     inputs:
       force_all_sources:
@@ -67,6 +71,7 @@ env:
 
 jobs:
   malsync-inventory:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'amdb-one-time-20261129-32'
     name: Audit MALSync adapter inventory
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -99,6 +104,7 @@ jobs:
           overwrite: true
 
   plan:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'amdb-one-time-20261129-32'
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
@@ -132,7 +138,7 @@ jobs:
       - name: Generate matrix from configured sources
         id: matrix
         env:
-          FORCE_ALL: ${{ inputs.force_all_sources }}
+          FORCE_ALL: ${{ github.event_name == 'push' || inputs.force_all_sources }}
         shell: bash
         run: |
           args=(--previous snapshots)
@@ -226,7 +232,7 @@ jobs:
   publish:
     name: Build and publish validated release
     needs: assemble
-    if: inputs.publish_release == true
+    if: github.event.head_commit.message == 'amdb-one-time-20261129-32' || inputs.publish_release == true
     permissions:
       contents: write
       actions: read
