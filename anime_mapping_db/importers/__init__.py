@@ -11,6 +11,10 @@ from anime_mapping_db.animeon import import_animeon
 from anime_mapping_db.aniliberty import import_aniliberty_enrichment
 from anime_mapping_db.anime365 import import_anime365_enrichment
 from anime_mapping_db.annict_api import import_annict_api
+from anime_mapping_db.importers.aggregate_urls import (
+    import_animap_id,
+    import_athanasso,
+)
 from anime_mapping_db.importers.direct import (
     import_anibridge,
     import_anime_and_manga_lists,
@@ -93,6 +97,8 @@ SUPPLEMENTAL_IMPORTERS = {
     "aninexus": import_aninexus,
     "yummyani": import_yummyani,
     "annict_api": import_annict_api,
+    "animap_id": import_animap_id,
+    "athanasso": import_athanasso,
     "sovetromantica": import_sovetromantica_enrichment,
     "malsync_crunchyroll": import_malsync_crunchyroll,
     "malsync_netflix": import_malsync_netflix,
@@ -110,6 +116,8 @@ __all__ = [
     "import_aninexus",
     "import_yummyani",
     "import_annict_api",
+    "import_animap_id",
+    "import_athanasso",
     "import_animelib",
     "import_docchi",
     "import_anime_and_manga_lists",

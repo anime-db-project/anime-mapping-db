@@ -625,6 +625,8 @@ def update_mapping_database(
                         "aninexus",
                         "yummyani",
                         "annict_api",
+                        "animap_id",
+                        "athanasso",
                         "animeon",
                         "allanime",
                         *CATALOGUES,
@@ -673,6 +675,8 @@ def update_mapping_database(
                         "aninexus",
                         "yummyani",
                         "annict_api",
+                        "animap_id",
+                        "athanasso",
                         "animeon",
                         "allanime",
                     }

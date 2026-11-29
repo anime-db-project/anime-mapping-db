@@ -89,6 +89,8 @@ New direct title collectors are permission-gated: `MAPPINGS_<PROVIDER>_TITLES_PE
 
 The builder combines 28 configured inputs, including direct mapping datasets and strictly validated supplemental catalogs. Supplemental records cannot establish new anime identities without independent anchor confirmation; exact inputs and their licensing are tracked in the release manifest.
 
+- [animap.id](https://animap.id/docs/map) — single-request mapping export, checked every 48 hours; missing catalogue IDs only, with two existing direct anchors.
+- [athanasso/anime-offline-database](https://github.com/athanasso/anime-offline-database) — weekly ODbL-1.0 export; derived mappings, no independent vote.
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)
 - [Kometa-Team/Anime-IDs](https://github.com/Kometa-Team/Anime-IDs)
 - [Anime-Lists/anime-lists](https://github.com/Anime-Lists/anime-lists)
