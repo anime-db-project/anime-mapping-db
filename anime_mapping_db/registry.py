@@ -1,4 +1,5 @@
 """Complete identity inventory, with graph membership distinct from scoped claims."""
+
 from __future__ import annotations
 
 import sqlite3
