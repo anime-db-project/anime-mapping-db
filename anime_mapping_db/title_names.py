@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import unicodedata
 from contextlib import closing
@@ -10,7 +11,7 @@ from pathlib import Path
 
 # A title in Latin script alone cannot establish English versus Japanese romaji.
 # Explicit language annotations can be added independently of the table schema.
-LANGUAGES = {"und", "ru", "en", "ja", "ja-Jpan", "ja-Latn", "ja-Kana"}
+LANGUAGE_TAG = re.compile(r"[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2})?")
 
 # AOD already includes names in its existing downloadable JSONL snapshot.
 # Native API collectors project only name fields alongside their IDs.
@@ -18,6 +19,8 @@ NATIVE_SOURCES = {
     "animeon": "animeon",
     "allanime": "allanime",
     "kodik_materials": "kodik",
+    "annict_api": "annict",
+    "anime365": "anime365",
 }
 
 
@@ -76,7 +79,9 @@ def _claims(importer: str, path: Path):
                 if not line.strip():
                     continue
                 item = json.loads(line)
-                if not isinstance(item, dict) or not isinstance(item.get("sources"), list):
+                if not isinstance(item, dict) or not isinstance(
+                    item.get("sources"), list
+                ):
                     continue
                 ids = _ids_from_source_urls(item["sources"])
                 # Attach to a single explicitly supplied title anchor, not a
@@ -85,7 +90,8 @@ def _claims(importer: str, path: Path):
                     values = ids.get(provider, ())
                     if len(values) == 1:
                         names = project_names(
-                            item, (("title", "und", "primary"), ("synonyms", "und", "alias"))
+                            item,
+                            (("title", "und", "primary"), ("synonyms", "und", "alias")),
                         )
                         yield provider, values[0], names
                         break
@@ -108,13 +114,17 @@ def write_title_names(
     if path is None:
         if previous_db is None or not previous_db.is_file():
             return
-        with closing(sqlite3.connect(previous_db.resolve().as_uri() + "?mode=ro", uri=True)) as prior:
+        with closing(
+            sqlite3.connect(previous_db.resolve().as_uri() + "?mode=ro", uri=True)
+        ) as prior:
             if prior.execute(
                 "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type='table'"
             ).fetchone():
                 conn.executemany(
                     "INSERT OR IGNORE INTO title_names VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    prior.execute("SELECT * FROM title_names WHERE dataset=?", (dataset,)),
+                    prior.execute(
+                        "SELECT * FROM title_names WHERE dataset=?", (dataset,)
+                    ),
                 )
         return
     def rows():
@@ -131,13 +141,22 @@ def write_title_names(
                 if (
                     name is None
                     or not isinstance(language, str)
-                    or language not in LANGUAGES
+                    or not LANGUAGE_TAG.fullmatch(language)
                     or kind not in ("primary", "original", "alias")
                     or not isinstance(field, str)
                     or not 1 <= len(field) <= 100
                 ):
                     continue
-                yield provider, str(external), language, kind, name, name_key(name), dataset, field
+                yield (
+                    provider,
+                    str(external),
+                    language,
+                    kind,
+                    name,
+                    name_key(name),
+                    dataset,
+                    field,
+                )
     conn.executemany(
         "INSERT OR IGNORE INTO title_names VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rows()
     )
@@ -150,7 +169,9 @@ class TitleNameResolver:
         self.path = Path(path)
 
     def names(self, provider: str, external_id: str) -> list[dict]:
-        with closing(sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+        with closing(
+            sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
+        ) as conn:
             if not conn.execute(
                 "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type='table'"
             ).fetchone():
@@ -165,10 +186,14 @@ class TitleNameResolver:
                 )
             ]
 
-    def search(self, name: str, *, language: str | None = None, limit: int = 50) -> list[dict]:
+    def search(
+        self, name: str, *, language: str | None = None, limit: int = 50
+    ) -> list[dict]:
         if not 1 <= limit <= 1000:
             raise ValueError("Invalid title search limit")
-        with closing(sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+        with closing(
+            sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
+        ) as conn:
             if not conn.execute(
                 "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type='table'"
             ).fetchone():

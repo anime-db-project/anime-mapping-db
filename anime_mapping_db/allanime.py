@@ -98,7 +98,15 @@ def fetch_catalogue(client: httpx.Client) -> list[dict]:
                     "id": native,
                     "mal": _anchor(item["malId"]),
                     "anilist": _anchor(item["aniListId"]),
-                    **({"title_names": project_names(item, (("name", "und", "primary"),))} if item.get("name") else {}),
+                    **(
+                        {
+                            "title_names": project_names(
+                                item, (("name", "und", "primary"),)
+                            )
+                        }
+                        if item.get("name")
+                        else {}
+                    ),
                 }
             )
         if len(rows) == total:

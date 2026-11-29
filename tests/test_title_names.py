@@ -22,9 +22,16 @@ class TitleNameTests(unittest.TestCase):
             db = root / "names.db"
             snapshot = root / "names.json"
             names = project_names(
-                {"title": "呪術廻戦", "romaji": "Jujutsu Kaisen", "aliases": ["JJK", "JJK"]},
-                (("title", "ja-Jpan", "original"), ("romaji", "ja-Latn", "primary"),
-                 ("aliases", "und", "alias")),
+                {
+                    "title": "呪術廻戦",
+                    "romaji": "Jujutsu Kaisen",
+                    "aliases": ["JJK", "JJK"],
+                },
+                (
+                    ("title", "ja-Jpan", "original"),
+                    ("romaji", "ja-Latn", "primary"),
+                    ("aliases", "und", "alias"),
+                ),
             )
             snapshot.write_text(
                 json.dumps([{"id": "native_1", "title_names": names}]), encoding="utf-8"
@@ -35,7 +42,9 @@ class TitleNameTests(unittest.TestCase):
                 conn.commit()
             resolver = TitleNameResolver(db)
             self.assertEqual(len(resolver.names("allanime", "native_1")), 3)
-            self.assertEqual(len(resolver.search("JUJUTSU KAISEN", language="ja-Latn")), 1)
+            self.assertEqual(
+                len(resolver.search("JUJUTSU KAISEN", language="ja-Latn")), 1
+            )
             self.assertEqual(resolver.search("Jujutsu Kaisen", language="en"), [])
 
     def test_aod_aliases_use_explicit_anchor(self) -> None:
@@ -44,8 +53,14 @@ class TitleNameTests(unittest.TestCase):
             db = root / "names.db"
             snapshot = root / "names.jsonl"
             snapshot.write_text(
-                json.dumps({"title": "Jujutsu Kaisen", "synonyms": ["JJK"],
-                            "sources": ["https://myanimelist.net/anime/40748"]}) + "\n",
+                json.dumps(
+                    {
+                        "title": "Jujutsu Kaisen",
+                        "synonyms": ["JJK"],
+                        "sources": ["https://myanimelist.net/anime/40748"],
+                    }
+                )
+                + "\n",
                 encoding="utf-8",
             )
             with closing(sqlite3.connect(db)) as conn:

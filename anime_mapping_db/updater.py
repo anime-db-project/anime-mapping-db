@@ -714,7 +714,9 @@ def update_mapping_database(
                 for spec in SOURCE_SPECS:
                     item = staged.get(spec.name)
                     write_title_names(
-                        conn, spec.importer, spec.name,
+                        conn,
+                        spec.importer,
+                        spec.name,
                         item[0] if item else None,
                         prior if snapshot_dir is None else None,
                     )

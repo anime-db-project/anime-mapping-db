@@ -89,8 +89,11 @@ def fetch_catalogue(client: httpx.Client, token: str) -> list[dict]:
                     "kodik_translation": translation,
                     "title_names": project_names(
                         item,
-                        (("title", "und", "primary"), ("title_orig", "und", "original"),
-                         ("other_title", "und", "alias")),
+                        (
+                            ("title", "und", "primary"),
+                            ("title_orig", "und", "original"),
+                            ("other_title", "und", "alias"),
+                        ),
                     ),
                     "translation_name": title.strip()
                     if isinstance(title, str) and title.strip()
