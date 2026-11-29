@@ -16,6 +16,7 @@ import httpx
 from anime_mapping_db.anchors import materialize_anchor_index
 from anime_mapping_db.allanime import download_allanime
 from anime_mapping_db.animeon import download_animeon
+from anime_mapping_db.title_names import create_title_names, write_title_names
 from anime_mapping_db.source_references import (
     write_animeon_references,
     write_kodik_references,
@@ -705,7 +706,18 @@ def update_mapping_database(
                         item[0] if item else None,
                         prior if snapshot_dir is None else None,
                     )
-            for conn in (builder.conn, builder.evidence_conn):
+            for conn, prior in (
+                (builder.conn, db_path),
+                (builder.evidence_conn, evidence_path),
+            ):
+                create_title_names(conn)
+                for spec in SOURCE_SPECS:
+                    item = staged.get(spec.name)
+                    write_title_names(
+                        conn, spec.importer, spec.name,
+                        item[0] if item else None,
+                        prior if snapshot_dir is None else None,
+                    )
                 conn.execute(
                     "INSERT OR REPLACE INTO metadata(key, value) VALUES('optional_failures', ?)",
                     (json.dumps(failed_optional, ensure_ascii=False, sort_keys=True),),

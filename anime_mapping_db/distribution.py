@@ -6,6 +6,7 @@ from contextlib import closing
 from pathlib import Path
 
 from anime_mapping_db.identifier_types import TABLES, create_identifier_tables
+from anime_mapping_db.title_names import create_title_names
 
 STORAGE_PROFILE = "compact-v1"
 
@@ -169,7 +170,8 @@ def compact_evidence_database(source: Path, destination: Path) -> None:
                 """
             )
             create_identifier_tables(conn)
-            for table in TABLES:
+            create_title_names(conn)
+            for table in (*TABLES, "title_names"):
                 if conn.execute(
                     "SELECT 1 FROM source_db.sqlite_master WHERE type='table' AND name=?",
                     (table,),

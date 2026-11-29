@@ -13,6 +13,7 @@ import httpx
 from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
 from anime_mapping_db.kodik_audit import next_cursor, project
 from anime_mapping_db.native_ids import positive_id
+from anime_mapping_db.title_names import project_names
 
 URL = "https://kodik-api.com/list"
 PAGE_SIZE = 100
@@ -86,6 +87,11 @@ def fetch_catalogue(client: httpx.Client, token: str) -> list[dict]:
                     "kinopoisk": kp,
                     "imdb": imdb,
                     "kodik_translation": translation,
+                    "title_names": project_names(
+                        item,
+                        (("title", "und", "primary"), ("title_orig", "und", "original"),
+                         ("other_title", "und", "alias")),
+                    ),
                     "translation_name": title.strip()
                     if isinstance(title, str) and title.strip()
                     else None,
