@@ -67,7 +67,7 @@ env:
 
 jobs:
   malsync-inventory:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'chore: authorized single collection and release 2026-11-29 amdb-31'
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'amdb-one-time-20261129-31'
     name: Audit MALSync adapter inventory
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -100,7 +100,7 @@ jobs:
           overwrite: true
 
   plan:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'chore: authorized single collection and release 2026-11-29 amdb-31'
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'amdb-one-time-20261129-31'
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
