@@ -79,7 +79,8 @@ class AggregateUrlTests(unittest.TestCase):
             )
             normalize_snapshot(path)
             data = path.read_bytes()
-            self.assertNotIn(b"discard", data)
+            self.assertIn(b"discard", data)
+            self.assertIn(b"title_names", data)
             normalize_snapshot(path)
             self.assertEqual(data, path.read_bytes())
             spec = MappingSourceSpec(

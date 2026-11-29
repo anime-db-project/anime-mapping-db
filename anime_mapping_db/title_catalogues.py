@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+from datetime import date
 import gzip
 import json
 import logging
@@ -32,6 +33,7 @@ from anime_mapping_db.title_names import (
 
 # Importer, public identity namespace, verified API family or official dump.
 from anime_mapping_db.title_catalogue_specs import CATALOGUES
+from anime_mapping_db.title_names import NATIVE_SOURCES
 
 CROSSREFS = {
     "mal": "title_reference",
@@ -42,6 +44,18 @@ CROSSREFS = {
     "imdb": "series_or_title",
     "tvdb": "series_or_title",
     "kinopoisk": "series_or_title",
+    "worldart": "unverified_title_scope",
+    "tmdb": "unverified_title_scope",
+    "alloha": "unverified_title_scope",
+    "sovetromantica": "title_reference",
+    "anidub": "title_reference",
+    "aniliberty_slug": "slug_reference",
+    "tvdb_season": "season_reference",
+    "tmdb_movie": "movie_reference",
+    "tmdb_tv": "series_reference",
+    "crunchyroll_series": "series_reference",
+    "crunchyroll_season": "season_reference",
+    "kodik_translation": "translation",
 }
 
 _KITSU_SITES = {
@@ -77,6 +91,17 @@ def _id(provider: str, value: object) -> str | None:
         return (
             value
             if isinstance(value, str) and re.fullmatch(r"Q[1-9][0-9]*", value)
+            else None
+        )
+    if provider in {
+        "aniliberty_slug",
+        "crunchyroll_series",
+        "crunchyroll_season",
+        "tvdb_season",
+    }:
+        return (
+            value
+            if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_:-]{1,256}", value)
             else None
         )
     if provider == "imdb":
@@ -404,7 +429,11 @@ def fetch_anisearch(
     paced = PacedClient(client, load_policy(importer))
     ids = known_ids("anisearch")
     rows = {row["id"]: row for row in (previous or []) if row["id"] in ids}
-    pending = sorted(ids - rows.keys(), key=int)
+    today = date.today().isoformat()
+    pending = sorted(
+        ids,
+        key=lambda native: (rows.get(native, {}).get("checked_at", ""), int(native)),
+    )
     # Fixed request budget; later runs resume the previous successful snapshot.
     for native in pending[:1000]:
         payload = paced.get(CATALOGUES[importer][1] + "/" + native + "/full").json()
@@ -414,7 +443,7 @@ def fetch_anisearch(
         matches = [item for item in items if str(item.get("id")) == native]
         if len(matches) != 1:
             raise ValueError("AniSearch identity mismatch")
-        rows[native] = project_anisearch(matches[0])
+        rows[native] = {**project_anisearch(matches[0]), "checked_at": today}
     logging.info("AniSearch known ID coverage: %d/%d", len(rows), len(ids))
     return validate_catalogue(list(rows.values()))
 
@@ -607,7 +636,7 @@ def write_catalogue(
     path: Path | None,
     previous_db: Path | None = None,
 ) -> None:
-    if importer not in CATALOGUES:
+    if importer not in NATIVE_SOURCES:
         return
     if path is None:
         if previous_db is not None and previous_db.is_file():
@@ -627,11 +656,15 @@ def write_catalogue(
                             ),
                         )
         return
-    provider = CATALOGUES[importer][0]
-    rows = validate_catalogue(json.loads(path.read_text("utf-8")))
+    provider = NATIVE_SOURCES[importer]
+    rows = json.loads(path.read_text("utf-8"))
+    if importer in CATALOGUES:
+        rows = validate_catalogue(rows)
+    if not isinstance(rows, list):
+        raise ValueError("Invalid native catalogue")
     conn.executemany(
         "INSERT OR IGNORE INTO title_catalogue_ids VALUES (?, ?, ?)",
-        ((provider, row["id"], dataset) for row in rows),
+        ((provider, str(row["id"]), dataset) for row in rows),
     )
 
     def references():
@@ -645,7 +678,7 @@ def write_catalogue(
                     values = [*values, row[key]]
                 for raw in values:
                     if value := _id(key, raw):
-                        yield provider, row["id"], key, value, scope, dataset
+                        yield provider, str(row["id"]), key, value, scope, dataset
 
     conn.executemany(
         "INSERT OR IGNORE INTO title_catalogue_references VALUES (?, ?, ?, ?, ?, ?)",

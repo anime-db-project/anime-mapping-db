@@ -93,6 +93,11 @@ class ExtendedResolver:
                 return {
                     "provider": p,
                     "id": i,
+                    "registry_status": read(
+                        "identifier_status",
+                        "SELECT anchor_id,status,has_names FROM identifier_status WHERE provider=? AND external_id=?",
+                        key,
+                    ),
                     "namespace": read(
                         "identifier_namespaces",
                         "SELECT source, identifier_type, cardinality "

@@ -64,6 +64,31 @@ def build_report(
                     "SELECT language, COUNT(*) FROM title_names GROUP BY language"
                 )
             )
+        if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='identifier_status'"
+        ).fetchone():
+            typed["registry_coverage"] = [
+                {"provider": p, "status": status, "ids": count, "named_ids": named}
+                for p, status, count, named in conn.execute(
+                    "SELECT provider,status,COUNT(*),SUM(has_names) "
+                    "FROM identifier_status GROUP BY provider,status ORDER BY provider,status"
+                )
+            ]
+            typed["source_name_coverage"] = [
+                {
+                    "dataset": d,
+                    "provider": p,
+                    "language": lang,
+                    "kind": kind,
+                    "claims": count,
+                    "named_ids": named,
+                }
+                for d, p, lang, kind, count, named in conn.execute(
+                    "SELECT dataset,provider,language,kind,COUNT(*),COUNT(DISTINCT external_id) "
+                    "FROM title_names GROUP BY dataset,provider,language,kind "
+                    "ORDER BY dataset,provider,language,kind"
+                )
+            ]
     with closing(_connect(evidence)) as conn:
         # Count each provider ID only once per dataset. Staging DB uses edge_evidence.
         by_source: dict[str, dict[str, int]] = {}

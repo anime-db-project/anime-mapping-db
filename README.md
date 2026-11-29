@@ -384,3 +384,7 @@ python -m ruff check .
 Code: Apache-2.0. Compiled databases contain third-party data with separate terms, including ODbL/DbCL and attribution obligations. Consult both license documents before redistribution. [Apache-2.0](LICENSE) · [DATA_LICENSE.md](DATA_LICENSE.md) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 YummyAnime catalogue titles are supplemented by up to 100 detail lookups per collection (`MAPPINGS_YUMMYANI_DETAIL_LIMIT`), within the existing request budget. Only original and alternate names are retained; checkpoints preserve successful names for unchanged IDs/slugs and refresh after 30 days.
+
+### Complete identifier inventory
+
+The runtime database exposes `identifier_registry` and `identifier_status` (mapped, conflicting, ambiguous alias, scoped reference, or unmatched). `title_catalogue_ids` records source membership even for unlinked native IDs. Kinopoisk, World Art, Kodik and other scoped identifiers are independently searchable without treating a shared series or translation as title equivalence. Names, catalogue IDs, statuses, aliases, labels and references are stored in SQLite; no separate export files are produced. Ten previously unavailable web sources are disabled by default; enable only after verifying permitted access. No playback data is collected.

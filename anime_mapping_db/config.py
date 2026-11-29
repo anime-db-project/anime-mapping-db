@@ -219,7 +219,7 @@ SOURCE_SPECS: tuple[MappingSourceSpec, ...] = (
     ),
     MappingSourceSpec(
         name="anime-and-manga/lists",
-        url="https://raw.githubusercontent.com/anime-and-manga/lists/main/anime.json",
+        url="https://raw.githubusercontent.com/anime-and-manga/lists/main/anime-full.json",
         importer="anime_and_manga_lists",
         required=False,
         license_note="Public GitHub mapping dump; repository has no explicit dataset license.",
@@ -477,7 +477,23 @@ for _provider, _display, _url in (
     ("tioanime", "TioAnime", "https://tioanime.com/directorio"),
 ):
     _switch = f"MAPPINGS_ENABLE_{_provider.upper()}"
-    if os.environ.get(_switch, "").strip() and not _env_bool(_switch, True):
+    _default = _provider not in {
+        "aniyan",
+        "anidream",
+        "aninexus",
+        "animepahe",
+        "animeunity",
+        "animeonsen",
+        "animewho",
+        "hinatasoul",
+        "witanime",
+        "miruro",
+    }
+    if (
+        not _env_bool(_switch, _default)
+        if os.environ.get(_switch, "").strip()
+        else not _default
+    ):
         continue
     SOURCE_SPECS += (
         MappingSourceSpec(

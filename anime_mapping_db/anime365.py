@@ -63,7 +63,16 @@ def fetch_catalog(client: httpx.Client, url: str) -> list[dict]:
             row = {"id": native, "mal": mal}
             titles = item.get("titles")
             if isinstance(titles, dict):
-                names = project_names(titles, (("ru", "ru", "primary"),))
+                from anime_mapping_db.title_catalogues import language_tag
+
+                names = project_names(
+                    titles,
+                    tuple(
+                        (key, language_tag(key), "primary")
+                        for key in titles
+                        if isinstance(key, str)
+                    ),
+                )
                 for name in names:
                     name["field"] = "titles." + name["field"]
                 if names:

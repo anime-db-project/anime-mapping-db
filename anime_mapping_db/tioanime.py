@@ -97,12 +97,22 @@ def fetch_tioanime(client: httpx.Client, url: str) -> list[dict]:
         if not re.search(r"<h1(?:\s|>)", html, re.I):
             raise ValueError("Invalid TioAnime metadata page")
         ids = set(_JIKAN.findall(html))
+        from anime_mapping_db.malsync_web import _Metadata
+        from anime_mapping_db.title_names import project_names
+
+        metadata = _Metadata()
+        metadata.feed(html)
+        names = project_names(
+            {"h1": [" ".join(v.split()) for v in metadata.headings]},
+            (("h1", "und", "primary"),),
+        )
         # Multiple explicit references are ambiguous and never guessed.
         rows.append(
             {
                 "id": slug,
                 "scope": "title",
                 "mal": next(iter(ids)) if len(ids) == 1 else None,
+                **({"title_names": names} if names else {}),
             }
         )
     return rows
