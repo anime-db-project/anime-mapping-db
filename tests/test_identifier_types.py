@@ -5,6 +5,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from contextlib import closing
 from unittest.mock import patch
 
 import httpx
@@ -37,16 +38,21 @@ class TypedIdentifierTests(unittest.TestCase):
             path = root / "rows.json"
             db = root / "runtime.db"
             path.write_text(json.dumps(rows), encoding="utf-8")
-            with sqlite3.connect(db) as conn:
+            with closing(sqlite3.connect(db)) as conn:
                 write_animeon_references(conn, path)
-                self.assertEqual(canonical_alias(conn, "animeon_slug", "old"), ("animeon", old["id"]))
+                self.assertEqual(
+                    canonical_alias(conn, "animeon_slug", "old"), ("animeon", old["id"])
+                )
                 conn.execute(
                     "INSERT INTO identifier_aliases VALUES (?, ?, ?, ?, ?, ?)",
                     ("animeon_slug", "old", "animeon", "b" * 24, "current", "animeon"),
                 )
                 self.assertIsNone(canonical_alias(conn, "animeon_slug", "old"))
+                conn.commit()
             lookup = IdentifierResolver(db)
-            self.assertEqual(lookup.canonical("animeon_slug", "new"), ("animeon", old["id"]))
+            self.assertEqual(
+                lookup.canonical("animeon_slug", "new"), ("animeon", old["id"])
+            )
             self.assertEqual(len(lookup.aliases("animeon", old["id"])), 2)
 
     def test_kodik_materials_are_multi_valued_and_labeled(self) -> None:
@@ -74,14 +80,53 @@ class TypedIdentifierTests(unittest.TestCase):
             path = root / "rows.json"
             db = root / "runtime.db"
             path.write_text(json.dumps(rows), encoding="utf-8")
-            with sqlite3.connect(db) as conn:
+            with closing(sqlite3.connect(db)) as conn:
                 write_kodik_references(conn, path)
-                self.assertFalse(conn.execute(
-                    "SELECT 1 FROM sqlite_master WHERE name='edges'"
-                ).fetchone())
+                self.assertFalse(
+                    conn.execute(
+                        "SELECT 1 FROM sqlite_master WHERE name='edges'"
+                    ).fetchone()
+                )
             lookup = IdentifierResolver(db)
             self.assertEqual(
                 {x.external_id for x in lookup.related("shikimori", "101")},
                 {"serial-1", "serial-2"},
             )
             self.assertEqual(lookup.labels("kodik_translation", "1"), ["Studio 1"])
+
+    def test_compaction_preserves_scoped_tables(self) -> None:
+        from anime_mapping_db.database import MappingDatabaseBuilder
+        from anime_mapping_db.distribution import (
+            compact_evidence_database,
+            compact_runtime_database,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db = root / "build.db"
+            evidence = root / "build-evidence.db"
+            row = {
+                "id": "a" * 24,
+                "slug": "new",
+                "slug_aliases": ["old"],
+                "shikimori": "101",
+                "kodik": "serial-12",
+            }
+            snapshot = root / "animeon.json"
+            snapshot.write_text(json.dumps([row]), encoding="utf-8")
+            with MappingDatabaseBuilder(db, evidence_path=evidence) as builder:
+                for conn in (builder.conn, builder.evidence_conn):
+                    write_animeon_references(conn, snapshot)
+            packed_runtime = root / "runtime.db"
+            packed_evidence = root / "evidence.db"
+            compact_runtime_database(db, packed_runtime)
+            compact_evidence_database(evidence, packed_evidence)
+            for packed in (packed_runtime, packed_evidence):
+                lookup = IdentifierResolver(packed)
+                self.assertEqual(
+                    lookup.canonical("animeon_slug", "old"), ("animeon", row["id"])
+                )
+                self.assertEqual(
+                    {ref.external_id for ref in lookup.related("animeon", row["id"])},
+                    {"101", "serial-12"},
+                )

@@ -691,7 +691,8 @@ def update_mapping_database(
                         prior if snapshot_dir is None else None,
                     )
             kodik_spec = next(
-                (spec for spec in SOURCE_SPECS if spec.importer == "kodik_materials"), None
+                (spec for spec in SOURCE_SPECS if spec.importer == "kodik_materials"),
+                None,
             )
             if kodik_spec is not None:
                 item = staged.get(kodik_spec.name)

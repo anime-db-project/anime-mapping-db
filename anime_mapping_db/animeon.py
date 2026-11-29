@@ -213,7 +213,11 @@ def fetch_catalogue(
             ):
                 old = candidate
                 replaced = True
-        if old is None or not row.get("shikimori") or old["shikimori"] != row["shikimori"]:
+        if (
+            old is None
+            or not row.get("shikimori")
+            or old["shikimori"] != row["shikimori"]
+        ):
             continue
         old_slugs = {*old.get("slug_aliases", []), old["slug"]} - {row["slug"]}
         old_ids = set(old.get("id_aliases", []))

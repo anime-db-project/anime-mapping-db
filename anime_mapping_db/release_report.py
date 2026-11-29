@@ -39,16 +39,20 @@ def build_report(
             typed["scoped_references"] = conn.execute(
                 "SELECT COUNT(*) FROM source_references"
             ).fetchone()[0]
-            typed["reference_counts"] = dict(conn.execute(
-                "SELECT target_provider, COUNT(DISTINCT target_id) FROM source_references "
-                "GROUP BY target_provider"
-            ))
+            typed["reference_counts"] = dict(
+                conn.execute(
+                    "SELECT target_provider, COUNT(DISTINCT target_id) FROM source_references "
+                    "GROUP BY target_provider"
+                )
+            )
         if conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='identifier_aliases' AND type='table'"
         ).fetchone():
-            typed["aliases"] = dict(conn.execute(
-                "SELECT status, COUNT(*) FROM identifier_aliases GROUP BY status"
-            ))
+            typed["aliases"] = dict(
+                conn.execute(
+                    "SELECT status, COUNT(*) FROM identifier_aliases GROUP BY status"
+                )
+            )
     with closing(_connect(evidence)) as conn:
         # Count each provider ID only once per dataset. Staging DB uses edge_evidence.
         by_source: dict[str, dict[str, int]] = {}

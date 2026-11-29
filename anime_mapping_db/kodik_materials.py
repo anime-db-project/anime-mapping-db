@@ -24,7 +24,9 @@ def validate_rows(rows: object) -> list[dict]:
     seen = set()
     for row in rows:
         native = row["id"]
-        if not isinstance(native, str) or not re.fullmatch(r"(?:movie|serial)-[1-9][0-9]*", native):
+        if not isinstance(native, str) or not re.fullmatch(
+            r"(?:movie|serial)-[1-9][0-9]*", native
+        ):
             raise ValueError("Invalid Kodik material ID")
         if native in seen:
             raise ValueError("Duplicate Kodik material")
@@ -35,7 +37,9 @@ def validate_rows(rows: object) -> list[dict]:
         if row.get("imdb") is not None and not re.fullmatch(r"tt[0-9]+", row["imdb"]):
             raise ValueError("Invalid Kodik IMDb reference")
         name = row.get("translation_name")
-        if name is not None and (not isinstance(name, str) or not 1 <= len(name) <= 300):
+        if name is not None and (
+            not isinstance(name, str) or not 1 <= len(name) <= 300
+        ):
             raise ValueError("Invalid Kodik translation name")
     return rows
 
@@ -82,7 +86,9 @@ def fetch_catalogue(client: httpx.Client, token: str) -> list[dict]:
                     "kinopoisk": kp,
                     "imdb": imdb,
                     "kodik_translation": translation,
-                    "translation_name": title.strip() if isinstance(title, str) and title.strip() else None,
+                    "translation_name": title.strip()
+                    if isinstance(title, str) and title.strip()
+                    else None,
                 }
             )
         cursor = next_cursor(payload["next_page"])

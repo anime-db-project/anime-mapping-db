@@ -174,7 +174,9 @@ def compact_evidence_database(source: Path, destination: Path) -> None:
                     "SELECT 1 FROM source_db.sqlite_master WHERE type='table' AND name=?",
                     (table,),
                 ).fetchone():
-                    conn.execute(f"INSERT OR REPLACE INTO {table} SELECT * FROM source_db.{table}")
+                    conn.execute(
+                        f"INSERT OR REPLACE INTO {table} SELECT * FROM source_db.{table}"
+                    )
             source_records = int(
                 conn.execute("SELECT COUNT(*) FROM source_db.records").fetchone()[0]
             )

@@ -65,9 +65,18 @@ def write_animeon_references(
             for value in row.get(field, []):
                 if value != (row["slug"] if field == "slug_aliases" else row["id"]):
                     aliases.append(
-                        (namespace, value, "animeon", row["id"], "historical", "animeon")
+                        (
+                            namespace,
+                            value,
+                            "animeon",
+                            row["id"],
+                            "historical",
+                            "animeon",
+                        )
                     )
-    conn.executemany("INSERT OR IGNORE INTO identifier_aliases VALUES (?, ?, ?, ?, ?, ?)", aliases)
+    conn.executemany(
+        "INSERT OR IGNORE INTO identifier_aliases VALUES (?, ?, ?, ?, ?, ?)", aliases
+    )
     conn.commit()
 
 
@@ -100,7 +109,12 @@ def write_kodik_references(
     conn.executemany(
         "INSERT OR IGNORE INTO identifier_labels VALUES (?, ?, ?, ?)",
         (
-            ("kodik_translation", row["kodik_translation"], row["translation_name"], "kodik")
+            (
+                "kodik_translation",
+                row["kodik_translation"],
+                row["translation_name"],
+                "kodik",
+            )
             for row in rows
             if row.get("kodik_translation") and row.get("translation_name")
         ),
