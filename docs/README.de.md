@@ -74,6 +74,11 @@ Bei Neubauten bleiben Anker für unveränderte oder erweiterte Einheiten erhalte
 
 ## Datenquellen
 
+Neue unabhängige Sammler für IDs, Titel und Alternativtitel (ohne Abhängigkeit von anime-db): [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2), [Shikimori](https://shikimori.io), [Kitsu](https://kitsu.io), [AniList](https://anilist.co), [AniDB](https://anidb.net/api/anime-titles.xml.gz), [AniSearch](https://api.anisearch.com), [IMDb](https://developer.imdb.com/non-commercial-datasets/), [AnimeOn](https://api.animeon.cloud/api/anime), [AllAnime](https://api.allanime.day/api).
+
+Massenerfassung und Weiterverbreitung erfordern die Zustimmung des Anbieters. AniSearch und IMDb sind auf bekannte Anime-IDs beschränkt; der vollständige Live-Abruf ist noch nicht verifiziert.
+
+
 Der Builder kombiniert 28 Eingaben aus direkten Mapping-Datensätzen und streng geprüften ergänzenden Katalogen. Ergänzungen dürfen ohne unabhängige Bestätigung keine neue Titelidentität begründen. Quellen und Lizenzen stehen im Release-Manifest.
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)

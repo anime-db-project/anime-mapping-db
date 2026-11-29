@@ -74,6 +74,11 @@ Anime Mapping DB выдаёт собственный стабильный ID т�
 
 ## Источники данных
 
+Новые независимые сборщики ID, названий и алиасов (не зависят от anime-db): [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2), [Shikimori](https://shikimori.io), [Kitsu](https://kitsu.io), [AniList](https://anilist.co), [AniDB](https://anidb.net/api/anime-titles.xml.gz), [AniSearch](https://api.anisearch.com), [IMDb](https://developer.imdb.com/non-commercial-datasets/), [AnimeOn](https://api.animeon.cloud/api/anime), [AllAnime](https://api.allanime.day/api).
+
+Массовый сбор и публичное распространение требуют разрешения поставщика. AniSearch и IMDb ограничены известными ID аниме; полный живой сбор новых адаптеров пока не проверен.
+
+
 Сборщик объединяет 28 входных наборов: прямые базы сопоставлений и проверяемые дополнительные каталоги. Дополнительные записи не создают идентичность без независимого подтверждения; точные входные данные и лицензии указаны в манифесте релиза.
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)

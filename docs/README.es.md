@@ -74,6 +74,11 @@ Las recompilaciones conservan anchors existentes cuando identifican las mismas e
 
 ## Fuentes de datos
 
+Nuevos recolectores independientes de identificadores, títulos y alias (sin dependencia de anime-db): [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2), [Shikimori](https://shikimori.io), [Kitsu](https://kitsu.io), [AniList](https://anilist.co), [AniDB](https://anidb.net/api/anime-titles.xml.gz), [AniSearch](https://api.anisearch.com), [IMDb](https://developer.imdb.com/non-commercial-datasets/), [AnimeOn](https://api.animeon.cloud/api/anime), [AllAnime](https://api.allanime.day/api).
+
+La recopilación masiva y redistribución requieren autorización. AniSearch e IMDb se limitan a IDs de anime conocidos; aún no se ha verificado una recopilación completa en vivo.
+
+
 El generador combina 28 entradas entre datasets directos y catálogos complementarios validados. Los datos complementarios no establecen identidades nuevas sin confirmación independiente. Las fuentes y licencias se documentan en el manifiesto.
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)

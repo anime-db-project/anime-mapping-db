@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 from anime_mapping_db.animeon import REFERENCE_SCOPES, read_rows
@@ -186,6 +187,17 @@ def write_kodik_dictionary(
     create_identifier_tables(conn)
     create_kodik_tables(conn)
     if snapshot is None:
+        if previous_db is not None and previous_db.is_file():
+            with closing(sqlite3.connect(previous_db.resolve().as_uri() + "?mode=ro", uri=True)) as prior:
+                if prior.execute(
+                    "SELECT 1 FROM sqlite_master WHERE name='identifier_labels' AND type='table'"
+                ).fetchone():
+                    conn.executemany(
+                        "INSERT OR IGNORE INTO identifier_labels VALUES (?, ?, ?, ?)",
+                        prior.execute(
+                            "SELECT * FROM identifier_labels WHERE dataset='kodik_translations'"
+                        ),
+                    )
         return
     from anime_mapping_db.kodik_dictionary import validate_dictionary
 

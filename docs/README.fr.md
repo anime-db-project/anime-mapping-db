@@ -74,6 +74,11 @@ Une reconstruction préserve les anchors des œuvres conservées ou enrichies. L
 
 ## Sources de données
 
+Nouveaux collecteurs indépendants d'identifiants, titres et alias (sans dépendance à anime-db) : [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2), [Shikimori](https://shikimori.io), [Kitsu](https://kitsu.io), [AniList](https://anilist.co), [AniDB](https://anidb.net/api/anime-titles.xml.gz), [AniSearch](https://api.anisearch.com), [IMDb](https://developer.imdb.com/non-commercial-datasets/), [AnimeOn](https://api.animeon.cloud/api/anime), [AllAnime](https://api.allanime.day/api).
+
+La collecte massive et la redistribution nécessitent une autorisation. AniSearch et IMDb sont limités aux ID d'anime connus ; la collecte réelle complète n'est pas encore vérifiée.
+
+
 Le constructeur regroupe 28 entrées, entre jeux de données directs et catalogues complémentaires vérifiés. Ces compléments ne peuvent pas créer une identité sans confirmation indépendante. Entrées et licences figurent dans le manifeste.
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)

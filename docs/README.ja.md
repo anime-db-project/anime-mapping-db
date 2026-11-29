@@ -74,6 +74,11 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
 
 ## データソース
 
+anime-db に依存しない ID・タイトル・別名の新しい収集元： [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2), [Shikimori](https://shikimori.io), [Kitsu](https://kitsu.io), [AniList](https://anilist.co), [AniDB](https://anidb.net/api/anime-titles.xml.gz), [AniSearch](https://api.anisearch.com), [IMDb](https://developer.imdb.com/non-commercial-datasets/), [AnimeOn](https://api.animeon.cloud/api/anime), [AllAnime](https://api.allanime.day/api).
+
+一括収集と再配布には提供元の許可が必要です。AniSearch と IMDb は既知のアニメ ID に限定されます。全件の実環境収集は未検証です。
+
+
 ビルダーは直接対応表と検証済み補助カタログを含む 28 種類の入力を統合します。補助データだけで新しい作品同一性を作ることはありません。入力と利用条件はリリースのマニフェストに記録されます。
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)

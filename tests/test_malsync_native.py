@@ -58,12 +58,28 @@ class NativeCatalogueTests(unittest.TestCase):
         def respond(request):
             requests.append(request)
             return httpx.Response(
-                200, json=[{"slug": "title-1", "mal_id": 101, "title": "discard"}]
+                200, json=[{"slug": "title-1", "mal_id": 101, "title": "Example"}]
             )
 
         with httpx.Client(transport=httpx.MockTransport(respond)) as client:
             rows = fetch_docchi(client, "https://example.invalid/catalogue")
-        self.assertEqual(rows, [{"id": "title-1", "mal": "101"}])
+        self.assertEqual(
+            rows,
+            [
+                {
+                    "id": "title-1",
+                    "mal": "101",
+                    "title_names": [
+                        {
+                            "name": "Example",
+                            "language": "und",
+                            "kind": "primary",
+                            "field": "title",
+                        }
+                    ],
+                }
+            ],
+        )
         self.assertEqual(len(requests), 1)
 
     def test_animelib_pages_and_duplicate_rejection(self) -> None:

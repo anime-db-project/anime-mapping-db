@@ -25,6 +25,9 @@ NATIVE_SOURCES = {
     "annict_api": "annict",
     "anime365": "anime365",
     "aniliberty": "aniliberty",
+    "docchi": "docchi",
+    "animelib": "animelib",
+    "yummyani": "yummyani_id",
 }
 
 
@@ -175,6 +178,8 @@ class TitleNameResolver:
         self.path = Path(path)
 
     def names(self, provider: str, external_id: str) -> list[dict]:
+        if not self.path.is_file():
+            return []
         with closing(
             sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
         ) as conn:
@@ -197,12 +202,30 @@ class TitleNameResolver:
         from anime_mapping_db.anchors import AnchorResolver
 
         members = AnchorResolver(self.path).ids_for(anchor)
-        return [
-            {"provider": provider, "external_id": external, **row}
-            for provider, values in members.items()
-            for external in values
-            for row in self.names(provider, external)
-        ]
+        if not members:
+            return []
+        with closing(
+            sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
+        ) as conn:
+            if not conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type='table'"
+            ).fetchone():
+                return []
+            conn.row_factory = sqlite3.Row
+            result = []
+            for provider, values in sorted(members.items()):
+                for external in values:
+                    result.extend(
+                        dict(row)
+                        for row in conn.execute(
+                            "SELECT provider, external_id, language, kind, name, "
+                            "dataset, source_field FROM title_names "
+                            "WHERE provider=? AND external_id=? "
+                            "ORDER BY language, kind, name, dataset, source_field",
+                            (provider, external),
+                        )
+                    )
+            return result
 
     def search(
         self, name: str, *, language: str | None = None, limit: int = 50

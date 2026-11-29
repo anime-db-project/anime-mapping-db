@@ -74,6 +74,11 @@ Le ricompilazioni mantengono gli anchor delle entità riconosciute. Le fusioni v
 
 ## Fonti dei dati
 
+Nuovi raccoglitori indipendenti di ID, titoli e alias (senza dipendenze da anime-db): [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2), [Shikimori](https://shikimori.io), [Kitsu](https://kitsu.io), [AniList](https://anilist.co), [AniDB](https://anidb.net/api/anime-titles.xml.gz), [AniSearch](https://api.anisearch.com), [IMDb](https://developer.imdb.com/non-commercial-datasets/), [AnimeOn](https://api.animeon.cloud/api/anime), [AllAnime](https://api.allanime.day/api).
+
+La raccolta massiva e la ridistribuzione richiedono autorizzazione. AniSearch e IMDb sono limitati agli ID anime noti; la raccolta completa non è ancora verificata.
+
+
 Il builder combina 28 input fra dataset di mapping diretti e cataloghi supplementari verificati. Gli input aggiuntivi non possono creare nuove identità senza conferme indipendenti. Fonti e licenze sono riportate nel manifest.
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)

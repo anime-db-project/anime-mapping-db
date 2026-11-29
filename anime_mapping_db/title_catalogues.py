@@ -57,8 +57,12 @@ def language_tag(value: object) -> str:
         [parts[0].lower()]
         + [part.title() if len(part) == 4 else part.upper() for part in parts[1:]]
     )
-    if tag in ("x-jat", "ja-LATN") or value.lower() in ("x-jat", "en_jp", "en-jp"):
+    if value.lower() in ("en_jp", "en-jp"):
         return "ja-Latn"
+    # AniDB marks transliterations with x-<language>t.
+    transliteration = re.fullmatch(r"x-([a-z]{2,3})t", value.lower())
+    if transliteration:
+        return transliteration[1] + "-Latn"
     return tag if LANGUAGE_TAG.fullmatch(tag) else "und"
 
 
@@ -358,7 +362,10 @@ def parse_anidb(path: Path) -> list[dict]:
 def parse_imdb(basics: Path, akas: Path, ids: set[str]) -> list[dict]:
     rows = {}
     with gzip.open(basics, "rt", encoding="utf-8", newline="") as handle:
-        for item in csv.DictReader(handle, delimiter="\t", quoting=csv.QUOTE_NONE):
+        reader = csv.DictReader(handle, delimiter="\t", quoting=csv.QUOTE_NONE)
+        if not {"tconst", "primaryTitle", "originalTitle"}.issubset(reader.fieldnames or []):
+            raise ValueError("IMDb title.basics schema mismatch")
+        for item in reader:
             if item.get("tconst") not in ids:
                 continue
             names = project_names(
@@ -370,7 +377,10 @@ def parse_imdb(basics: Path, akas: Path, ids: set[str]) -> list[dict]:
             )
             _add(rows, _row("imdb", item["tconst"], names))
     with gzip.open(akas, "rt", encoding="utf-8", newline="") as handle:
-        for item in csv.DictReader(handle, delimiter="\t", quoting=csv.QUOTE_NONE):
+        reader = csv.DictReader(handle, delimiter="\t", quoting=csv.QUOTE_NONE)
+        if not {"titleId", "title", "language", "isOriginalTitle"}.issubset(reader.fieldnames or []):
+            raise ValueError("IMDb title.akas schema mismatch")
+        for item in reader:
             if item.get("titleId") not in rows:
                 continue
             name = clean_name(item.get("title"))

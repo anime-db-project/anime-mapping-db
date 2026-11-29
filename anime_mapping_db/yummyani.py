@@ -15,6 +15,7 @@ from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
 from anime_mapping_db.database import MappingRecord
 from anime_mapping_db.malsync_native import slug_id
 from anime_mapping_db.native_ids import enrich_native_ids, positive_id
+from anime_mapping_db.title_names import project_names
 
 _PAGE_SIZE = 100
 _URL = "https://api.yani.tv/anime"
@@ -66,14 +67,16 @@ def fetch_catalog(client: httpx.Client, url: str) -> list[dict]:
             remote = item.get("remote_ids")
             if not isinstance(remote, dict):
                 raise ValueError("YummyAnime remote_ids projection missing")
-            rows.append(
-                {
-                    "id": native,
-                    "slug": slug,
-                    "mal": _external_id(remote.get("myanimelist_id")),
-                    "shikimori": _external_id(remote.get("shikimori_id")),
-                }
-            )
+            row = {
+                "id": native,
+                "slug": slug,
+                "mal": _external_id(remote.get("myanimelist_id")),
+                "shikimori": _external_id(remote.get("shikimori_id")),
+            }
+            names = project_names(item, (("title", "und", "primary"),))
+            if names:
+                row["title_names"] = names
+            rows.append(row)
             last_id = int(native)
             slugs.add(slug)
     if not rows or not any(row["mal"] or row["shikimori"] for row in rows):
