@@ -919,7 +919,12 @@ def import_catalogue(importer: str, path: Path, conn: sqlite3.Connection):
             if key != provider
         )
         yield from enrich_native_ids(
-            rows, conn, namespace=provider, lineage=importer, anchor_providers=anchors
+            rows,
+            conn,
+            namespace=provider,
+            lineage=importer,
+            anchor_providers=anchors,
+            native_id=lambda value: _id(provider, value),
         )
 
 
