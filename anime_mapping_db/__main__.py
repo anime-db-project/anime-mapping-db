@@ -53,8 +53,21 @@ def main() -> None:
     package.add_argument("--runtime", type=Path, default=None)
     package.add_argument("--evidence", type=Path, default=None)
 
+    resolve = sub.add_parser("resolve-json", help="resolve IDs and scoped references")
+    resolve.add_argument("provider")
+    resolve.add_argument("id")
+    resolve.add_argument("--db", type=Path, default=None)
+
     args = parser.parse_args()
     command = args.command or "status"
+    if command == "resolve-json":
+        from anime_mapping_db.extended_resolver import ExtendedResolver
+
+        result = ExtendedResolver(args.db or mappings_db_path()).resolve(
+            args.provider, args.id
+        )
+        print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+        return
     if command == "status":
         print(
             json.dumps(mapping_status(), ensure_ascii=False, indent=2, sort_keys=True)

@@ -67,6 +67,12 @@ def language_tag(value: object) -> str:
 
 
 def _id(provider: str, value: object) -> str | None:
+    if provider == "wikidata":
+        return (
+            value
+            if isinstance(value, str) and re.fullmatch(r"Q[1-9][0-9]*", value)
+            else None
+        )
     if provider == "imdb":
         return (
             value
@@ -311,6 +317,59 @@ def known_ids(provider: str) -> set[str]:
         }
 
 
+def project_wikidata(item: dict) -> dict:
+    names = []
+    for field, kind in (("labels", "primary"), ("aliases", "alias")):
+        values = item.get(field, {})
+        if not isinstance(values, dict):
+            raise ValueError("Invalid Wikidata name fields")
+        for language, entries in values.items():
+            if not isinstance(entries, list):
+                entries = [entries]
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    raise ValueError("Invalid Wikidata name entry")
+                name = clean_name(entry.get("value"))
+                if name:
+                    names.append(
+                        {
+                            "name": name,
+                            "language": language_tag(entry.get("language", language)),
+                            "kind": kind,
+                            "field": field,
+                        }
+                    )
+    return _row("wikidata", item.get("id"), names)
+
+
+def fetch_wikidata(client: httpx.Client) -> list[dict]:
+    """Refresh names for previously verified QIDs, not arbitrary Wikidata items."""
+    paced = PacedClient(client, load_policy("titles_wikidata"))
+    ids = sorted(known_ids("wikidata"), key=lambda value: int(value[1:]))
+    rows = {}
+    for offset in range(0, len(ids), 50):
+        batch = ids[offset : offset + 50]
+        payload = paced.get(
+            CATALOGUES["titles_wikidata"][1],
+            params={
+                "action": "wbgetentities",
+                "format": "json",
+                "ids": "|".join(batch),
+                "props": "labels|aliases",
+                "maxlag": 5,
+            },
+        ).json()
+        entities = payload.get("entities")
+        if not isinstance(entities, dict) or set(entities) != set(batch):
+            raise ValueError("Incomplete Wikidata entity response")
+        for qid in batch:
+            item = entities[qid]
+            if item.get("id") != qid or "missing" in item:
+                raise ValueError("Wikidata identity changed; refresh mappings first")
+            _add(rows, project_wikidata(item))
+    return validate_catalogue(list(rows.values()))
+
+
 def fetch_anisearch(
     client: httpx.Client, previous: list[dict] | None = None
 ) -> list[dict]:
@@ -426,8 +485,11 @@ def download_catalogue(
     provider, expected, _mode = CATALOGUES[importer]
     if (
         url != expected
-        or os.environ.get(f"MAPPINGS_{provider.upper()}_TITLES_PERMISSION_CONFIRMED")
-        != "1"
+        or (
+            provider != "wikidata"
+            and os.environ.get(f"MAPPINGS_{provider.upper()}_TITLES_PERMISSION_CONFIRMED")
+            != "1"
+        )
     ):
         raise ValueError(
             "Direct title catalogue requires confirmed collection and distribution permission"
@@ -456,6 +518,8 @@ def download_catalogue(
                     second = Path(tmp) / "akas.gz"
                     _download_dump(client, _AKAS, second)
                     rows = parse_imdb(first, second, ids)
+        elif provider == "wikidata":
+            rows = fetch_wikidata(client)
         elif provider == "anisearch":
             previous = (
                 validate_catalogue(json.loads(previous_path.read_text("utf-8")))

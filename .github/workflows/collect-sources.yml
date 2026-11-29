@@ -28,6 +28,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  MAPPINGS_ENABLE_WIKIDATA_TITLES: ${{ vars.MAPPINGS_ENABLE_WIKIDATA_TITLES }}
+  MAPPINGS_ENABLE_ANIMAP_ID: ${{ vars.MAPPINGS_ENABLE_ANIMAP_ID || '1' }}
+  MAPPINGS_ENABLE_ATHANASSO: ${{ vars.MAPPINGS_ENABLE_ATHANASSO || '1' }}
   MAPPINGS_ENABLE_MEDIA_INDEX: ${{ vars.MAPPINGS_ENABLE_MEDIA_INDEX }}
   MAPPINGS_MAL_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_MAL_TITLES_PERMISSION_CONFIRMED }}
   MAPPINGS_ENABLE_MAL_TITLES: ${{ vars.MAPPINGS_ENABLE_MAL_TITLES }}
@@ -177,7 +180,7 @@ jobs:
           PREVIOUS_RUN: ${{ needs.plan.outputs.previous_run }}
         run: gh run download "$PREVIOUS_RUN" --name mapping-source-snapshots --dir prior
       - name: Restore known anime IDs for targeted title lookup
-        if: matrix.due && ((matrix.importer == 'titles_imdb' && vars.MAPPINGS_IMDB_TITLES_PERMISSION_CONFIRMED == '1') || (matrix.importer == 'titles_anisearch' && vars.MAPPINGS_ANISEARCH_TITLES_PERMISSION_CONFIRMED == '1'))
+        if: matrix.due && (matrix.importer == 'titles_wikidata' || (matrix.importer == 'titles_imdb' && vars.MAPPINGS_IMDB_TITLES_PERMISSION_CONFIRMED == '1') || (matrix.importer == 'titles_anisearch' && vars.MAPPINGS_ANISEARCH_TITLES_PERMISSION_CONFIRMED == '1'))
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

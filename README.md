@@ -56,6 +56,12 @@ Release snapshot: **2026-11-29**, [v2026.11.29.collection-46278899706](https://g
 - Separate compact runtime database and detailed evidence database.
 - Versioned GitHub Releases with compressed databases, text exports, manifests, and checksums.
 
+## Extended JSON lookup
+
+`python -m anime_mapping_db resolve-json mal 1 --db mappings.db`
+
+Returns stable AMDB membership separately from direct mappings, source-attributed names, typed aliases, labels, scoped references and related Kodik materials/translations. It does not turn related objects into equivalent anime IDs. Wikidata labels and aliases (CC0) refresh for existing QIDs, using the public entity API without a token. AniDB title XML is downloaded without an API client; source-specific redistribution conditions still apply.
+
 ## Identity and matching rules
 
 Anime Mapping DB provides `amdb:<anchor_id>` as a project-owned, stable title identity, independent of MAL, AniList or any other external catalog. A consumer may store this ID across rebuilds. By contrast, the SQLite `entity_id` is a dense internal key scoped to one database build and must never be persisted as a public identity.

@@ -73,7 +73,13 @@ def fetch_catalog(client: httpx.Client, url: str) -> list[dict]:
                 "mal": _external_id(remote.get("myanimelist_id")),
                 "shikimori": _external_id(remote.get("shikimori_id")),
             }
-            names = project_names(item, (("title", "und", "primary"),))
+            names = project_names(
+                item,
+                (
+                    ("title", "und", "primary"),
+                    ("more_titles", "und", "alias"),
+                ),
+            )
             if names:
                 row["title_names"] = names
             rows.append(row)

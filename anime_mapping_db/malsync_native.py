@@ -91,7 +91,17 @@ def fetch_docchi(client: httpx.Client, url: str) -> list[dict]:
         if native is None:
             raise ValueError("Invalid Docchi slug")
         row = {"id": native, "mal": _external(item["mal_id"])}
-        names = project_names(item, (("title", "und", "primary"),))
+        names = project_names(
+            item,
+            (
+                ("title", "und", "primary"),
+                ("title_en", "en", "primary"),
+                ("title_pl", "pl", "primary"),
+                ("title_ja", "ja", "original"),
+                ("alternative_titles", "und", "alias"),
+                ("synonyms", "und", "alias"),
+            ),
+        )
         if names:
             row["title_names"] = names
         rows.append(row)
@@ -113,6 +123,7 @@ def fetch_animelib(client: httpx.Client, url: str) -> list[dict]:
                 "site_id[]": 5,
                 "sort_by": "name",
                 "sort_type": "asc",
+                "fields[]": ["eng_name", "otherNames"],
             },
         ).json()
         items = payload["data"]
@@ -162,6 +173,7 @@ def fetch_animelib(client: httpx.Client, url: str) -> list[dict]:
                     ("rus_name", "ru", "primary"),
                     ("eng_name", "en", "primary"),
                     ("other_names", "und", "alias"),
+                    ("otherNames", "und", "alias"),
                 ),
             )
             if names:

@@ -509,11 +509,19 @@ for _importer, (_provider, _url, _mode) in CATALOGUES.items():
             url=_url,
             importer=_importer,
             required=False,
-            license_note="Only IDs and names; explicit provider permission for bulk collection and redistribution required.",
+            license_note=(
+                "Wikidata structured labels and aliases, CC0; known QIDs only."
+                if _provider == "wikidata"
+                else "Only IDs and names; explicit provider permission for bulk collection and redistribution required."
+            ),
             collection_mode=_mode,
             collection_interval_hours=168.0,
             credential_env="MAPPINGS_MAL_CLIENT_ID" if _provider == "mal" else None,
-            permission_env=f"MAPPINGS_{_provider.upper()}_TITLES_PERMISSION_CONFIRMED",
+            permission_env=(
+                None
+                if _provider == "wikidata"
+                else f"MAPPINGS_{_provider.upper()}_TITLES_PERMISSION_CONFIRMED"
+            ),
             supplemental=True,
             reference_only=True,
         ),
