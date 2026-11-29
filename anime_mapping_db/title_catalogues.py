@@ -532,6 +532,7 @@ def write_catalogue(
         "INSERT OR IGNORE INTO title_catalogue_ids VALUES (?, ?, ?)",
         ((provider, row["id"], dataset) for row in rows),
     )
+
     def references():
         for row in rows:
             raw_refs = row.get("external_references", {})

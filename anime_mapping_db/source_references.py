@@ -217,7 +217,14 @@ def write_aniliberty_aliases(
     conn.executemany(
         "INSERT OR IGNORE INTO identifier_aliases VALUES (?, ?, ?, ?, ?, ?)",
         (
-            ("aniliberty_slug", row["slug"], "aniliberty", row["id"], "current", "aniliberty")
+            (
+                "aniliberty_slug",
+                row["slug"],
+                "aniliberty",
+                row["id"],
+                "current",
+                "aniliberty",
+            )
             for row in rows
             if slug_id(row.get("slug")) and positive_id(row.get("id"))
         ),
