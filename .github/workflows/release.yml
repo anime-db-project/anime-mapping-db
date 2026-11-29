@@ -1,11 +1,14 @@
 name: Build mapping release
 
 on:
-  # Only this exact authorized collection attempt may chain a release.
-  workflow_run:
-    workflows: ["Collect mapping sources"]
-    types: [completed]
-    branches: [main]
+  workflow_call:
+    inputs:
+      from_collection:
+        type: boolean
+        default: false
+      force_release:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       force_release:
@@ -58,18 +61,11 @@ env:
 
 jobs:
   build-release:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.id == 46276916713 &&
-      github.event.workflow_run.run_attempt == 1)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Check whether tagged release already exists
         id: existing_release
@@ -97,17 +93,24 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e .
 
+      - name: Download validated snapshot from the calling collection
+        if: inputs.from_collection && steps.existing_release.outputs.exists != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: mapping-source-snapshots
+          path: snapshots
+
       - name: Restore the selected successful collection
         id: snapshots
         if: steps.existing_release.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          TRIGGER_RUN_ID: ${{ github.event.workflow_run.id }}
+          FROM_COLLECTION: ${{ inputs.from_collection }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -n "$TRIGGER_RUN_ID" ]]; then
-            gh run download "$TRIGGER_RUN_ID" --name mapping-source-snapshots --dir snapshots
+          if [[ "$FROM_COLLECTION" == "true" ]]; then
+            test -s snapshots/manifest.json
             echo "available=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -132,7 +135,7 @@ jobs:
         if: steps.snapshots.outputs.available == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          FORCE_RELEASE: ${{ github.event_name == 'workflow_run' || inputs.force_release }}
+          FORCE_RELEASE: ${{ inputs.force_release }}
         shell: bash
         run: |
           set -euo pipefail
@@ -194,7 +197,13 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
             tag="$GITHUB_REF_NAME"
           else
-            tag="v$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}"
+            # A reusable workflow uses the caller's run number; choose a
+            # collision-resistant tag for collection-triggered builds.
+            if [[ "${{ inputs.from_collection }}" == "true" ]]; then
+              tag="v$(date -u +%Y.%m.%d).collection-${GITHUB_RUN_ID}"
+            else
+              tag="v$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}"
+            fi
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
@@ -239,6 +248,19 @@ jobs:
       - name: Verify release checksums
         if: steps.preflight.outputs.build == 'true'
         run: cd release && sha256sum --check SHA256SUMS
+
+      - name: Preserve verified release files before publication
+        if: steps.preflight.outputs.build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-mapping-release
+          path: |
+            release/
+            release-notes.md
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+          overwrite: true
 
       - name: Publish GitHub Release
         if: steps.preflight.outputs.build == 'true'

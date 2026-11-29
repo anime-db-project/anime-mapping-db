@@ -82,7 +82,10 @@ def fetch_tioanime(client: httpx.Client, url: str) -> list[dict]:
             if last > 500:
                 raise ValueError("Unverified catalogue pagination")
         if catalogue.intersection(links.slugs):
-            raise ValueError("Duplicate IDs across TioAnime catalogue pages")
+            raise ValueError(
+                f"Duplicate IDs across TioAnime catalogue pages: page={page}, "
+                f"overlap={len(catalogue.intersection(links.slugs))}"
+            )
         if page < last and len(links.slugs) != 20:
             raise ValueError("Incomplete intermediate TioAnime catalogue page")
         catalogue.update(links.slugs)
