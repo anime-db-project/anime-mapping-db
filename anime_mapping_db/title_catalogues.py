@@ -582,7 +582,8 @@ def fetch_bangumi(client: httpx.Client, url: str, target: Path) -> list[dict]:
         archive = Path(directory) / "bangumi.zip"
         # Public GitHub release assets redirect to the GitHub asset CDN.
         with httpx.Client(
-            timeout=client.timeout, follow_redirects=True,
+            timeout=client.timeout,
+            follow_redirects=True,
             headers={"User-Agent": user_agent()},
         ) as download:
             _download_dump(download, address, archive)
@@ -594,7 +595,8 @@ def fetch_bangumi(client: httpx.Client, url: str, target: Path) -> list[dict]:
         rows = {}
         with zipfile.ZipFile(archive) as zipped:
             entries = [
-                entry for entry in zipped.infolist()
+                entry
+                for entry in zipped.infolist()
                 if Path(entry.filename).name == "subject.jsonlines"
             ]
             if len(entries) != 1 or entries[0].file_size > 3 * 1024**3:
@@ -609,8 +611,11 @@ def fetch_bangumi(client: httpx.Client, url: str, target: Path) -> list[dict]:
 
 def _resource_refs(resources: list[dict]) -> dict:
     sites = {
-        "MyAnimeList": "mal", "AniList": "anilist", "AniDB": "anidb",
-        "Kitsu": "kitsu", "Anime-Planet": "animeplanet",
+        "MyAnimeList": "mal",
+        "AniList": "anilist",
+        "AniDB": "anidb",
+        "Kitsu": "kitsu",
+        "Anime-Planet": "animeplanet",
         "Anime News Network": "ann",
     }
     refs = {}
@@ -625,12 +630,18 @@ def project_animethemes(item: dict) -> dict:
     names = project_names(item, (("name", "und", "primary"),))
     names.extend(
         project_names(
-            {"synonyms": [value.get("text") for value in item.get("animesynonyms", [])]},
+            {
+                "synonyms": [
+                    value.get("text") for value in item.get("animesynonyms", [])
+                ]
+            },
             (("synonyms", "und", "alias"),),
         )
     )
     refs = _resource_refs(item.get("resources", []))
-    row = _row("animethemes", item.get("id"), names, {"animethemes_slug": item.get("slug")})
+    row = _row(
+        "animethemes", item.get("id"), names, {"animethemes_slug": item.get("slug")}
+    )
     row["external_references"] = refs
     for provider, values in refs.items():
         if len(values) == 1:
@@ -662,7 +673,8 @@ def fetch_new_paginated(
     while True:
         if provider == "hikka":
             payload = paced.post(
-                url, params={"page": page, "size": 100},
+                url,
+                params={"page": page, "size": 100},
                 json={"sort": ["created:asc"], "include_multiseason": True},
             ).json()
             batch = [project_hikka(item) for item in payload["list"]]
@@ -674,7 +686,9 @@ def fetch_new_paginated(
             payload = paced.get(
                 url,
                 params={
-                    "page[number]": page, "page[size]": 100, "sort": "id",
+                    "page[number]": page,
+                    "page[size]": 100,
+                    "sort": "id",
                     "include": "animesynonyms,resources",
                     "fields[anime]": "id,name,slug",
                     "fields[animesynonym]": "text,type",
@@ -699,7 +713,8 @@ def fetch_new_paginated(
             if prior.get("mal") == row.get("mal") and prior.get("checked_at"):
                 row["checked_at"] = prior["checked_at"]
                 row["title_names"].extend(
-                    name for name in prior["title_names"]
+                    name
+                    for name in prior["title_names"]
                     if name["kind"] == "alias" and name not in row["title_names"]
                 )
         pending = sorted(rows, key=lambda key: (rows[key].get("checked_at", ""), key))
@@ -720,7 +735,14 @@ def project_simkl(item: dict) -> dict:
     for alias in item.get("alt_titles") or []:
         names.extend(
             project_names(
-                alias, (("name", "und", "original" if alias.get("type") == "original" else "alias"),)
+                alias,
+                (
+                    (
+                        "name",
+                        "und",
+                        "original" if alias.get("type") == "original" else "alias",
+                    ),
+                ),
             )
         )
     return _row("simkl", ids.get("simkl", ids.get("simkl_id")), names, ids)
@@ -737,13 +759,17 @@ def project_tmdb(provider: str, item: dict) -> dict:
     for alias in aliases.get("titles", aliases.get("results", [])):
         names.extend(project_names(alias, (("title", "und", "alias"),)))
     for translation in (item.get("translations") or {}).get("translations", []):
-        names.extend(project_names(
-            translation.get("data") or {},
-            ((field, language_tag(translation.get("iso_639_1")), "alias"),),
-        ))
+        names.extend(
+            project_names(
+                translation.get("data") or {},
+                ((field, language_tag(translation.get("iso_639_1")), "alias"),),
+            )
+        )
     ids = item.get("external_ids") or {}
     return _row(
-        provider, item.get("id"), names,
+        provider,
+        item.get("id"),
+        names,
         {"imdb": ids.get("imdb_id") or item.get("imdb_id"), "tvdb": ids.get("tvdb_id")},
     )
 
@@ -757,21 +783,27 @@ def fetch_seeded_titles(
         raise ValueError("No verified anime-associated IDs to enrich")
     rows = {row["id"]: row for row in previous or []}
     paced = PacedClient(client, load_policy(importer))
-    pending = sorted(ids, key=lambda key: (rows.get(key, {}).get("checked_at", ""), int(key)))
+    pending = sorted(
+        ids, key=lambda key: (rows.get(key, {}).get("checked_at", ""), int(key))
+    )
     for native in pending[:500]:
         try:
             if provider == "simkl":
                 payload = paced.get(
                     f"{url}/{native}",
                     params={
-                        "app-name": "anime-mapping-db", "app-version": "0.4",
+                        "app-name": "anime-mapping-db",
+                        "app-version": "0.4",
                     },
                 ).json()
                 row = project_simkl(payload)
             else:
                 payload = paced.get(
                     f"{url}/{native}",
-                    params={"language": "en-US", "append_to_response": "external_ids,alternative_titles,translations"},
+                    params={
+                        "language": "en-US",
+                        "append_to_response": "external_ids,alternative_titles,translations",
+                    },
                 ).json()
                 row = project_tmdb(provider, payload)
         except httpx.HTTPStatusError as exc:
@@ -827,7 +859,8 @@ def download_catalogue(
         elif provider in {"hikka", "animethemes", "simkl", "tmdb_movie", "tmdb_tv"}:
             prior = (
                 validate_catalogue(json.loads(previous_path.read_text("utf-8")))
-                if previous_path else None
+                if previous_path
+                else None
             )
             if provider in {"hikka", "animethemes"}:
                 rows = fetch_new_paginated(client, importer, prior)
@@ -871,7 +904,15 @@ def download_catalogue(
 def import_catalogue(importer: str, path: Path, conn: sqlite3.Connection):
     provider = CATALOGUES[importer][0]
     rows = validate_catalogue(json.loads(path.read_text("utf-8")))
-    if provider in ("shikimori", "anilist", "kitsu", "anisearch", "hikka", "animethemes", "simkl"):
+    if provider in (
+        "shikimori",
+        "anilist",
+        "kitsu",
+        "anisearch",
+        "hikka",
+        "animethemes",
+        "simkl",
+    ):
         anchors = tuple(
             key
             for key in ("mal", "shikimori", "anilist", "anidb", "kitsu")
