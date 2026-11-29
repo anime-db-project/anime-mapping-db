@@ -24,6 +24,7 @@ NATIVE_SOURCES = {
     "kodik_materials": "kodik",
     "annict_api": "annict",
     "anime365": "anime365",
+    "aniliberty": "aniliberty",
 }
 
 
@@ -190,6 +191,18 @@ class TitleNameResolver:
                     (provider, external_id),
                 )
             ]
+
+    def names_for_amdb(self, anchor: int | str) -> list[dict]:
+        """Names from already accepted group members; never merge by title text."""
+        from anime_mapping_db.anchors import AnchorResolver
+
+        members = AnchorResolver(self.path).ids_for(anchor)
+        return [
+            {"provider": provider, "external_id": external, **row}
+            for provider, values in members.items()
+            for external in values
+            for row in self.names(provider, external)
+        ]
 
     def search(
         self, name: str, *, language: str | None = None, limit: int = 50

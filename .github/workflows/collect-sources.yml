@@ -180,8 +180,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download --pattern mappings.db.zst --output known.db.zst
-          python -c 'import zstandard as z; z.ZstdDecompressor().copy_stream(open("known.db.zst","rb"),open("known.db","wb"))'
+          gh release download --pattern manifest.json --output known-manifest.json
+          tag=$(python -c 'import json; print(json.load(open("known-manifest.json"))["release_tag"])')
+          gh release download "$tag" --pattern mappings.db.zst --output known.db.zst
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import zstandard as z
+          manifest = json.loads(Path("known-manifest.json").read_text())
+          expected = manifest["assets"]["runtime_zstd"]["sha256"]
+          if hashlib.sha256(Path("known.db.zst").read_bytes()).hexdigest() != expected:
+              raise SystemExit("Known ID seed checksum mismatch")
+          with open("known.db.zst", "rb") as src, open("known.db", "wb") as dst:
+              z.ZstdDecompressor().copy_stream(src, dst)
+          PY
       - name: Collect and validate source
         env:
           MAPPINGS_KNOWN_IDS_DB: known.db

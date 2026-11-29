@@ -12,7 +12,6 @@ import sqlite3
 import tempfile
 from contextlib import closing
 from pathlib import Path
-from urllib.parse import urlsplit
 from xml.etree.ElementTree import iterparse
 
 import httpx
@@ -157,12 +156,17 @@ def project_kitsu(item: dict, included: dict) -> dict:
         target = _KITSU_SITES.get(data.get("externalSite"))
         if target and (value := _id(target, data.get("externalId"))):
             refs.setdefault(target, set()).add(value)
-    return _row(
+    row = _row(
         "kitsu",
         item.get("id"),
         names,
         {key: next(iter(values)) for key, values in refs.items() if len(values) == 1},
     )
+    if refs:
+        row["external_references"] = {
+            key: sorted(values) for key, values in refs.items()
+        }
+    return row
 
 
 def project_anisearch(item: dict) -> dict:
@@ -426,6 +430,9 @@ def download_catalogue(
         timeout=timeout, follow_redirects=False, headers=headers
     ) as client:
         if provider in ("anidb", "imdb"):
+            ids = known_ids("imdb") if provider == "imdb" else None
+            if provider == "imdb" and not ids:
+                raise ValueError("No known anime-associated IMDb IDs")
             with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
                 first = Path(tmp) / "titles.gz"
                 _download_dump(client, url, first)
@@ -434,7 +441,7 @@ def download_catalogue(
                 else:
                     second = Path(tmp) / "akas.gz"
                     _download_dump(client, _AKAS, second)
-                    rows = parse_imdb(first, second, known_ids("imdb"))
+                    rows = parse_imdb(first, second, ids)
         elif provider == "anisearch":
             previous = (
                 validate_catalogue(json.loads(previous_path.read_text("utf-8")))
@@ -525,12 +532,20 @@ def write_catalogue(
         "INSERT OR IGNORE INTO title_catalogue_ids VALUES (?, ?, ?)",
         ((provider, row["id"], dataset) for row in rows),
     )
+    def references():
+        for row in rows:
+            raw_refs = row.get("external_references", {})
+            for key, scope in CROSSREFS.items():
+                if key == provider:
+                    continue
+                values = raw_refs.get(key, [])
+                if row.get(key):
+                    values = [*values, row[key]]
+                for raw in values:
+                    if value := _id(key, raw):
+                        yield provider, row["id"], key, value, scope, dataset
+
     conn.executemany(
         "INSERT OR IGNORE INTO title_catalogue_references VALUES (?, ?, ?, ?, ?, ?)",
-        (
-            (provider, row["id"], key, row[key], scope, dataset)
-            for row in rows
-            for key, scope in CROSSREFS.items()
-            if key != provider and row.get(key)
-        ),
+        references(),
     )
