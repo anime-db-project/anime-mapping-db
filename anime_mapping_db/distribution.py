@@ -8,6 +8,7 @@ from pathlib import Path
 from anime_mapping_db.identifier_types import TABLES, create_identifier_tables
 from anime_mapping_db.title_names import create_title_names
 from anime_mapping_db.title_catalogues import create_catalogue_tables
+from anime_mapping_db.source_references import create_kodik_tables
 
 STORAGE_PROFILE = "compact-v1"
 
@@ -173,18 +174,14 @@ def compact_evidence_database(source: Path, destination: Path) -> None:
             create_identifier_tables(conn)
             create_title_names(conn)
             create_catalogue_tables(conn)
-            conn.execute("""
-                CREATE TABLE IF NOT EXISTS kodik_translation_types (
-                    translation_id TEXT NOT NULL, type TEXT NOT NULL,
-                    PRIMARY KEY(translation_id, type)
-                ) WITHOUT ROWID
-            """)
+            create_kodik_tables(conn)
             for table in (
                 *TABLES,
                 "title_names",
                 "title_catalogue_ids",
                 "title_catalogue_references",
                 "kodik_translation_types",
+                "kodik_material_ids",
             ):
                 if conn.execute(
                     "SELECT 1 FROM source_db.sqlite_master WHERE type='table' AND name=?",

@@ -17,6 +17,7 @@ from anime_mapping_db.anchors import materialize_anchor_index
 from anime_mapping_db.allanime import download_allanime
 from anime_mapping_db.animeon import download_animeon
 from anime_mapping_db.title_names import create_title_names, write_title_names
+from anime_mapping_db.identifier_types import create_identifier_tables
 from anime_mapping_db.title_catalogues import (
     create_catalogue_tables,
     download_catalogue,
@@ -26,8 +27,12 @@ from anime_mapping_db.title_catalogue_specs import CATALOGUES
 from anime_mapping_db.source_references import (
     write_animeon_references,
     write_kodik_references,
+    create_kodik_tables,
+    write_kodik_dictionary,
+    write_aniliberty_aliases,
 )
 from anime_mapping_db.kodik_materials import download_kodik
+from anime_mapping_db.kodik_dictionary import download_dictionary
 from anime_mapping_db.aniliberty import download_aniliberty
 from anime_mapping_db.annict_api import download_annict
 from anime_mapping_db.anime365 import download_anime365
@@ -84,6 +89,7 @@ _NATIVE_DOWNLOADERS = {
     "allanime": ("paginated", download_allanime),
     "animeon": ("paginated", download_animeon),
     "kodik_materials": ("paginated", download_kodik),
+    "kodik_translations": ("single", download_dictionary),
     "animelib": ("paginated", download_animelib),
     "yummyani": ("paginated", download_yummyani),
     "annict_api": ("paginated", download_annict),
@@ -364,11 +370,11 @@ def update_mapping_database(
     snapshot_dates: dict[str, str] = {}
 
     def download_for_update(spec: MappingSourceSpec, target: Path) -> str:
-        if spec.importer != "animeon":
+        if spec.importer not in {"animeon", "titles_anisearch"}:
             return _download(spec, target)
         # A local online update has no Actions artifact; keep its ID-only
         # checkpoint separately from disposable downloads.
-        checkpoint = db_path.parent / ".animeon-catalogue.json"
+        checkpoint = db_path.parent / f".{spec.importer}-catalogue.json"
         result = _download(
             spec, target, previous_path=checkpoint if checkpoint.is_file() else None
         )
@@ -621,6 +627,7 @@ def update_mapping_database(
                         "annict_api",
                         "animeon",
                         "allanime",
+                        *CATALOGUES,
                     }:
                         builder.finalize(built_at=checked_at)
                     supplemental_importer = SUPPLEMENTAL_IMPORTERS.get(spec.importer)
@@ -727,6 +734,14 @@ def update_mapping_database(
             ):
                 create_title_names(conn)
                 create_catalogue_tables(conn)
+                create_identifier_tables(conn)
+                create_kodik_tables(conn)
+                for spec in SOURCE_SPECS:
+                    item = staged.get(spec.name)
+                    if spec.importer == "kodik_translations":
+                        write_kodik_dictionary(conn, item[0] if item else None, prior)
+                    if spec.importer == "aniliberty":
+                        write_aniliberty_aliases(conn, item[0] if item else None, prior)
                 for spec in SOURCE_SPECS:
                     item = staged.get(spec.name)
                     write_catalogue(

@@ -421,6 +421,19 @@ if not os.environ.get("MAPPINGS_ENABLE_KODIK", "").strip() or _env_bool(
             supplemental=True,
             reference_only=True,
         ),
+        MappingSourceSpec(
+            name="Kodik authorized translation directory",
+            url="https://kodik-api.com/translations/v2",
+            importer="kodik_translations",
+            required=False,
+            license_note="Provider-issued token and explicit redistribution permission required.",
+            collection_mode="single",
+            collection_interval_hours=168.0,
+            credential_env="MAPPINGS_KODIK_API_TOKEN",
+            permission_env="MAPPINGS_KODIK_PERMISSION_CONFIRMED",
+            supplemental=True,
+            reference_only=True,
+        ),
     )
 
 
