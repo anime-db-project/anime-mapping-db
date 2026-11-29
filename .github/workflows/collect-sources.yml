@@ -1,6 +1,11 @@
 name: Collect mapping sources
 
 on:
+  # One explicitly authorized run; the immutable commit message gate below
+  # prevents later pushes from starting collection.
+  push:
+    branches: [main]
+    paths: [".github/workflows/collect-sources.yml"]
   workflow_dispatch:
     inputs:
       force_all_sources:
@@ -62,6 +67,7 @@ env:
 
 jobs:
   malsync-inventory:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'chore: authorized single collection and release 2026-11-29 amdb-31'
     name: Audit MALSync adapter inventory
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -94,6 +100,7 @@ jobs:
           overwrite: true
 
   plan:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'chore: authorized single collection and release 2026-11-29 amdb-31'
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
@@ -127,7 +134,7 @@ jobs:
       - name: Generate matrix from configured sources
         id: matrix
         env:
-          FORCE_ALL: ${{ inputs.force_all_sources }}
+          FORCE_ALL: ${{ github.event_name == 'push' || inputs.force_all_sources }}
         shell: bash
         run: |
           args=(--previous snapshots)

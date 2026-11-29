@@ -1,6 +1,11 @@
 name: Build mapping release
 
 on:
+  # Only the explicitly authorized push-triggered collection can chain a release.
+  workflow_run:
+    workflows: ["Collect mapping sources"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       force_release:
@@ -53,11 +58,17 @@ env:
 
 jobs:
   build-release:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_commit.message == 'chore: authorized single collection and release 2026-11-29 amdb-31')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Check whether tagged release already exists
         id: existing_release
@@ -85,14 +96,20 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e .
 
-      - name: Restore latest successful collection
+      - name: Restore the selected successful collection
         id: snapshots
         if: steps.existing_release.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          TRIGGER_RUN_ID: ${{ github.event.workflow_run.id }}
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -n "$TRIGGER_RUN_ID" ]]; then
+            gh run download "$TRIGGER_RUN_ID" --name mapping-source-snapshots --dir snapshots
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           run_id=""
           for candidate in $(gh run list --workflow collect-sources.yml --branch main --status success --limit 20 --json databaseId --jq '.[].databaseId'); do
             artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$candidate/artifacts" --jq '.artifacts[] | select(.name == "mapping-source-snapshots" and .expired == false) | .id')
@@ -114,7 +131,7 @@ jobs:
         if: steps.snapshots.outputs.available == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          FORCE_RELEASE: ${{ inputs.force_release }}
+          FORCE_RELEASE: ${{ github.event_name == 'workflow_run' || inputs.force_release }}
         shell: bash
         run: |
           set -euo pipefail
@@ -232,7 +249,7 @@ jobs:
           mapfile -t assets < <(find release -maxdepth 1 -type f -print | sort)
           gh release create "$tag" "${assets[@]}" \
             --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
+            --target "$(git rev-parse HEAD)" \
             --title "$tag" \
             --notes-file release-notes.md
 
