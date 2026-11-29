@@ -17,34 +17,34 @@ Base reproducible de correspondencias entre identificadores de anime de distinto
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## La base de datos en cifras
 
-Esta versión contiene **34,995 grupos de identidades AMDB indexados**. Es una métrica interna del catálogo, **no un recuento verificado de títulos de anime únicos**.
+Esta versión contiene **34,998 grupos de identidades AMDB indexados**. Es una métrica interna del catálogo, **no un recuento verificado de títulos de anime únicos**.
 
 | Indicador | Valor |
 | --- | ---: |
-| Grupos de identidades AMDB indexados | **34,995** |
-| Espacios de ID | **63** |
-| Datasets de origen | **21** |
-| Relaciones aceptadas | **1,256,760** |
-| Rutas dirigidas seguras | **2,445,289** |
+| Grupos de identidades AMDB indexados | **34,998** |
+| Espacios de ID | **68** |
+| Datasets de origen | **28** |
+| Relaciones aceptadas | **1,295,652** |
+| Rutas dirigidas seguras | **2,523,073** |
 | Conflictos dirigidos | **22,886** |
-| Registros de origen | **830,390** |
-| Relaciones de evidencia | **2,379,965** |
-| Tamaño SQLite | **81.9 MiB** |
-| SQLite comprimido | **17.1 MiB** |
+| Registros de origen | **869,287** |
+| Relaciones de evidencia | **2,418,862** |
+| Tamaño SQLite | **101.6 MiB** |
+| SQLite comprimido | **20.0 MiB** |
 
 ### Velocidad de consulta local
 
 | Indicador | Valor |
 | --- | ---: |
-| Mediana | **0.240 ms** |
-| Media | **0.244 ms** |
-| p95 | **0.281 ms** |
-| p99 | **0.308 ms** |
-| Consultas secuenciales/s | **4,082** |
+| Mediana | **0.236 ms** |
+| Media | **0.239 ms** |
+| p95 | **0.270 ms** |
+| p99 | **0.295 ms** |
+| Consultas secuenciales/s | **4,170** |
 
 Consultas secuenciales MappingResolver con caché caliente sobre SQLite publicada, Linux / Python 3.12. 300 IDs × 2 rondas. No es latencia de red/API.
 
-Versión de referencia: **2026-11-28**, [v2026.11.28.56](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.28.56). [Manifiesto actual](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+Versión de referencia: **2026-11-29**, [v2026.11.29.collection-46278899706](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.29.collection-46278899706). [Manifiesto actual](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 

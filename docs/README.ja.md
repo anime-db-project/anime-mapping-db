@@ -17,34 +17,34 @@
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## データベースの規模
 
-このリリースには **34,995件の AMDB ID グループ**があります。これはデータベース上の識別子数であり、**重複のないアニメ作品数を証明する数値ではありません**。
+このリリースには **34,998件の AMDB ID グループ**があります。これはデータベース上の識別子数であり、**重複のないアニメ作品数を証明する数値ではありません**。
 
 | 指標 | 値 |
 | --- | ---: |
-| インデックスされた AMDB ID グループ | **34,995** |
-| プロバイダー ID 空間 | **63** |
-| 入力データセット | **21** |
-| 確認済みの対応エッジ | **1,256,760** |
-| 安全な方向付き出力経路 | **2,445,289** |
+| インデックスされた AMDB ID グループ | **34,998** |
+| プロバイダー ID 空間 | **68** |
+| 入力データセット | **28** |
+| 確認済みの対応エッジ | **1,295,652** |
+| 安全な方向付き出力経路 | **2,523,073** |
 | 方向付き競合 | **22,886** |
-| 元レコード | **830,390** |
-| 証拠関係 | **2,379,965** |
-| SQLite サイズ | **81.9 MiB** |
-| 圧縮 SQLite サイズ | **17.1 MiB** |
+| 元レコード | **869,287** |
+| 証拠関係 | **2,418,862** |
+| SQLite サイズ | **101.6 MiB** |
+| 圧縮 SQLite サイズ | **20.0 MiB** |
 
 ### ローカル検索速度
 
 | 指標 | 値 |
 | --- | ---: |
-| 中央値 | **0.240 ms** |
-| 平均 | **0.244 ms** |
-| p95 | **0.281 ms** |
-| p99 | **0.308 ms** |
-| 逐次検索/秒 | **4,082** |
+| 中央値 | **0.236 ms** |
+| 平均 | **0.239 ms** |
+| p95 | **0.270 ms** |
+| p99 | **0.295 ms** |
+| 逐次検索/秒 | **4,170** |
 
 リリース SQLite に対するキャッシュ済み MappingResolver の逐次読み取り、Linux / Python 3.12。300 ID × 2 回。ネットワーク API の遅延ではありません。
 
-リリース時点: **2026-11-28**, [v2026.11.28.56](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.28.56). [最新マニフェスト](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+リリース時点: **2026-11-29**, [v2026.11.29.collection-46278899706](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.29.collection-46278899706). [最新マニフェスト](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
