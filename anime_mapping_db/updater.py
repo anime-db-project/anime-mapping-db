@@ -371,7 +371,16 @@ def update_mapping_database(
     snapshot_dates: dict[str, str] = {}
 
     def download_for_update(spec: MappingSourceSpec, target: Path) -> str:
-        if spec.importer not in {"animeon", "titles_anisearch", "yummyani", "animelib"}:
+        if spec.importer not in {
+            "animeon",
+            "titles_anisearch",
+            "yummyani",
+            "animelib",
+            "titles_hikka",
+            "titles_simkl",
+            "titles_tmdb_movie",
+            "titles_tmdb_tv",
+        }:
             return _download(spec, target)
         # A local online update has no Actions artifact; keep its ID-only
         # checkpoint separately from disposable downloads.

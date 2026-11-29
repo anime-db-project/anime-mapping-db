@@ -532,7 +532,12 @@ for _importer, (_provider, _url, _mode) in CATALOGUES.items():
             ),
             collection_mode=_mode,
             collection_interval_hours=168.0,
-            credential_env="MAPPINGS_MAL_CLIENT_ID" if _provider == "mal" else None,
+            credential_env={
+                "mal": "MAPPINGS_MAL_CLIENT_ID",
+                "simkl": "MAPPINGS_SIMKL_CLIENT_ID",
+                "tmdb_movie": "MAPPINGS_TMDB_ACCESS_TOKEN",
+                "tmdb_tv": "MAPPINGS_TMDB_ACCESS_TOKEN",
+            }.get(_provider),
             permission_env=(
                 None
                 if _provider == "wikidata"

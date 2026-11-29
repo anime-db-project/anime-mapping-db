@@ -5,6 +5,8 @@ from __future__ import annotations
 import csv
 from datetime import date
 import gzip
+import hashlib
+import zipfile
 import json
 import logging
 import os
@@ -56,6 +58,10 @@ CROSSREFS = {
     "crunchyroll_series": "series_reference",
     "crunchyroll_season": "season_reference",
     "kodik_translation": "translation",
+    "animethemes_slug": "slug_reference",
+    "bangumi": "title_reference",
+    "ann": "title_reference",
+    "animeplanet": "title_reference",
 }
 
 _KITSU_SITES = {
@@ -94,6 +100,9 @@ def _id(provider: str, value: object) -> str | None:
             else None
         )
     if provider in {
+        "hikka",
+        "animethemes_slug",
+        "animeplanet",
         "aniliberty_slug",
         "crunchyroll_series",
         "crunchyroll_season",
@@ -529,6 +538,284 @@ def _download_dump(client: httpx.Client, url: str, path: Path) -> None:
                 handle.write(chunk)
 
 
+def _bangumi_aliases(infobox: object) -> list[str]:
+    if not isinstance(infobox, str):
+        return []
+    block = re.search(r"(?m)^\|别名\s*=\s*(\{[^}]*\}|[^\r\n]*)", infobox)
+    if not block:
+        return []
+    value = block[1].strip()
+    if value.startswith("{"):
+        return [
+            part.rsplit("|", 1)[-1].strip()
+            for part in re.findall(r"\[([^\]\r\n]+)\]", value)
+        ]
+    return [value]
+
+
+def project_bangumi(item: dict) -> dict:
+    return _row(
+        "bangumi",
+        item.get("id"),
+        project_names(
+            {**item, "aliases": _bangumi_aliases(item.get("infobox"))},
+            (
+                ("name", "und", "original"),
+                ("name_cn", "zh-Hans", "primary"),
+                ("aliases", "und", "alias"),
+            ),
+        ),
+    )
+
+
+def fetch_bangumi(client: httpx.Client, url: str, target: Path) -> list[dict]:
+    info = client.get(url)
+    info.raise_for_status()
+    asset = info.json()
+    address = asset["browser_download_url"]
+    if not re.fullmatch(
+        r"https://github\.com/bangumi/Archive/releases/download/archive/dump-[0-9TZ.\-]+\.zip",
+        address,
+    ):
+        raise ValueError("Invalid Bangumi archive address")
+    with tempfile.TemporaryDirectory(dir=target.parent) as directory:
+        archive = Path(directory) / "bangumi.zip"
+        # Public GitHub release assets redirect to the GitHub asset CDN.
+        with httpx.Client(
+            timeout=client.timeout,
+            follow_redirects=True,
+            headers={"User-Agent": user_agent()},
+        ) as download:
+            _download_dump(download, address, archive)
+        if asset.get("digest"):
+            with archive.open("rb") as handle:
+                digest = "sha256:" + hashlib.file_digest(handle, "sha256").hexdigest()
+            if digest != asset["digest"]:
+                raise ValueError("Bangumi archive checksum mismatch")
+        rows = {}
+        with zipfile.ZipFile(archive) as zipped:
+            entries = [
+                entry
+                for entry in zipped.infolist()
+                if Path(entry.filename).name == "subject.jsonlines"
+            ]
+            if len(entries) != 1 or entries[0].file_size > 3 * 1024**3:
+                raise ValueError("Unexpected Bangumi subject archive")
+            with zipped.open(entries[0]) as stream:
+                for line in stream:
+                    item = json.loads(line)
+                    if item.get("type") == 2:
+                        _add(rows, project_bangumi(item))
+        return validate_catalogue(list(rows.values()))
+
+
+def _resource_refs(resources: list[dict]) -> dict:
+    sites = {
+        "MyAnimeList": "mal",
+        "AniList": "anilist",
+        "AniDB": "anidb",
+        "Kitsu": "kitsu",
+        "Anime-Planet": "animeplanet",
+        "Anime News Network": "ann",
+    }
+    refs = {}
+    for item in resources:
+        provider = sites.get(item.get("site"))
+        if provider and (native := _id(provider, item.get("external_id"))):
+            refs.setdefault(provider, set()).add(native)
+    return {key: sorted(values) for key, values in refs.items()}
+
+
+def project_animethemes(item: dict) -> dict:
+    names = project_names(item, (("name", "und", "primary"),))
+    names.extend(
+        project_names(
+            {
+                "synonyms": [
+                    value.get("text") for value in item.get("animesynonyms", [])
+                ]
+            },
+            (("synonyms", "und", "alias"),),
+        )
+    )
+    refs = _resource_refs(item.get("resources", []))
+    row = _row(
+        "animethemes", item.get("id"), names, {"animethemes_slug": item.get("slug")}
+    )
+    row["external_references"] = refs
+    for provider, values in refs.items():
+        if len(values) == 1:
+            row[provider] = values[0]
+    return row
+
+
+def project_hikka(item: dict) -> dict:
+    names = project_names(
+        item,
+        (
+            ("title_ua", "uk", "primary"),
+            ("title_en", "en", "primary"),
+            ("title_ja", "ja-Latn", "primary"),
+            ("title_native", "und", "original"),
+            ("synonyms", "und", "alias"),
+        ),
+    )
+    return _row("hikka", item.get("slug"), names, {"mal": item.get("mal_id")})
+
+
+def fetch_new_paginated(
+    client: httpx.Client, importer: str, previous: list[dict] | None
+) -> list[dict]:
+    provider, url, _ = CATALOGUES[importer]
+    paced = PacedClient(client, load_policy(importer))
+    rows = {}
+    page = 1
+    while True:
+        if provider == "hikka":
+            payload = paced.post(
+                url,
+                params={"page": page, "size": 100},
+                json={"sort": ["created:asc"], "include_multiseason": True},
+            ).json()
+            batch = [project_hikka(item) for item in payload["list"]]
+            pagination = payload["pagination"]
+            if pagination["page"] != page:
+                raise ValueError("Hikka page mismatch")
+            more = page < pagination["pages"]
+        else:
+            payload = paced.get(
+                url,
+                params={
+                    "page[number]": page,
+                    "page[size]": 100,
+                    "sort": "id",
+                    "include": "animesynonyms,resources",
+                    "fields[anime]": "id,name,slug",
+                    "fields[animesynonym]": "text,type",
+                    "fields[resource]": "site,external_id",
+                },
+            ).json()
+            batch = [project_animethemes(item) for item in payload["anime"]]
+            more = bool(payload["links"].get("next"))
+        for row in batch:
+            _add(rows, row)
+        if not more:
+            break
+        if not batch:
+            raise ValueError("Empty catalogue continuation")
+        page += 1
+    if provider == "hikka":
+        if len(rows) != pagination["total"]:
+            raise ValueError("Hikka catalogue total changed")
+        old = {row["id"]: row for row in previous or []}
+        for native, row in rows.items():
+            prior = old.get(native, {})
+            if prior.get("mal") == row.get("mal") and prior.get("checked_at"):
+                row["checked_at"] = prior["checked_at"]
+                row["title_names"].extend(
+                    name
+                    for name in prior["title_names"]
+                    if name["kind"] == "alias" and name not in row["title_names"]
+                )
+        pending = sorted(rows, key=lambda key: (rows[key].get("checked_at", ""), key))
+        limit = min(250, paced.policy.max_requests - paced.requests)
+        for native in pending[:limit]:
+            detail = project_hikka(paced.get(f"{url}/{native}").json())
+            if detail["id"] != native or detail.get("mal") != rows[native].get("mal"):
+                raise ValueError("Hikka detail identity mismatch")
+            rows[native] = {**detail, "checked_at": date.today().isoformat()}
+    return validate_catalogue(list(rows.values()))
+
+
+def project_simkl(item: dict) -> dict:
+    ids = item["ids"]
+    names = project_names(
+        item, (("title", "und", "primary"), ("en_title", "en", "primary"))
+    )
+    for alias in item.get("alt_titles") or []:
+        names.extend(
+            project_names(
+                alias,
+                (
+                    (
+                        "name",
+                        "und",
+                        "original" if alias.get("type") == "original" else "alias",
+                    ),
+                ),
+            )
+        )
+    return _row("simkl", ids.get("simkl", ids.get("simkl_id")), names, ids)
+
+
+def project_tmdb(provider: str, item: dict) -> dict:
+    movie = provider == "tmdb_movie"
+    field = "title" if movie else "name"
+    language = language_tag(item.get("original_language"))
+    names = project_names(
+        item, ((field, "en", "primary"), ("original_" + field, language, "original"))
+    )
+    aliases = item.get("alternative_titles") or {}
+    for alias in aliases.get("titles", aliases.get("results", [])):
+        names.extend(project_names(alias, (("title", "und", "alias"),)))
+    for translation in (item.get("translations") or {}).get("translations", []):
+        names.extend(
+            project_names(
+                translation.get("data") or {},
+                ((field, language_tag(translation.get("iso_639_1")), "alias"),),
+            )
+        )
+    ids = item.get("external_ids") or {}
+    return _row(
+        provider,
+        item.get("id"),
+        names,
+        {"imdb": ids.get("imdb_id") or item.get("imdb_id"), "tvdb": ids.get("tvdb_id")},
+    )
+
+
+def fetch_seeded_titles(
+    client: httpx.Client, importer: str, previous: list[dict] | None
+) -> list[dict]:
+    provider, url, _ = CATALOGUES[importer]
+    ids = known_ids(provider)
+    if not ids:
+        raise ValueError("No verified anime-associated IDs to enrich")
+    rows = {row["id"]: row for row in previous or []}
+    paced = PacedClient(client, load_policy(importer))
+    pending = sorted(
+        ids, key=lambda key: (rows.get(key, {}).get("checked_at", ""), int(key))
+    )
+    for native in pending[:500]:
+        try:
+            if provider == "simkl":
+                payload = paced.get(
+                    f"{url}/{native}",
+                    params={
+                        "app-name": "anime-mapping-db",
+                        "app-version": "0.4",
+                    },
+                ).json()
+                row = project_simkl(payload)
+            else:
+                payload = paced.get(
+                    f"{url}/{native}",
+                    params={
+                        "language": "en-US",
+                        "append_to_response": "external_ids,alternative_titles,translations",
+                    },
+                ).json()
+                row = project_tmdb(provider, payload)
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code != 404:
+                raise
+            row = rows.get(native, {"id": native, "title_names": []})
+        if row["id"] != native:
+            raise ValueError("Seeded catalogue identity mismatch")
+        rows[native] = {**row, "checked_at": date.today().isoformat()}
+    return validate_catalogue(list(rows.values()))
+
+
 def download_catalogue(
     importer: str,
     url: str,
@@ -554,10 +841,32 @@ def download_catalogue(
         headers["X-MAL-CLIENT-ID"] = token
     if provider == "kitsu":
         headers["Accept"] = "application/vnd.api+json"
+    if provider == "simkl":
+        token = os.environ.get("MAPPINGS_SIMKL_CLIENT_ID", "").strip()
+        if not token:
+            raise ValueError("SIMKL requires a provider-issued client ID")
+        headers["simkl-api-key"] = token
+    if provider.startswith("tmdb_"):
+        token = os.environ.get("MAPPINGS_TMDB_ACCESS_TOKEN", "").strip()
+        if not token:
+            raise ValueError("TMDB requires a provider-issued read access token")
+        headers["Authorization"] = f"Bearer {token}"
     with httpx.Client(
         timeout=timeout, follow_redirects=False, headers=headers
     ) as client:
-        if provider in ("anidb", "imdb"):
+        if provider == "bangumi":
+            rows = fetch_bangumi(client, url, target)
+        elif provider in {"hikka", "animethemes", "simkl", "tmdb_movie", "tmdb_tv"}:
+            prior = (
+                validate_catalogue(json.loads(previous_path.read_text("utf-8")))
+                if previous_path
+                else None
+            )
+            if provider in {"hikka", "animethemes"}:
+                rows = fetch_new_paginated(client, importer, prior)
+            else:
+                rows = fetch_seeded_titles(client, importer, prior)
+        elif provider in ("anidb", "imdb"):
             ids = known_ids("imdb") if provider == "imdb" else None
             if provider == "imdb" and not ids:
                 raise ValueError("No known anime-associated IMDb IDs")
@@ -595,14 +904,27 @@ def download_catalogue(
 def import_catalogue(importer: str, path: Path, conn: sqlite3.Connection):
     provider = CATALOGUES[importer][0]
     rows = validate_catalogue(json.loads(path.read_text("utf-8")))
-    if provider in ("shikimori", "anilist", "kitsu", "anisearch"):
+    if provider in (
+        "shikimori",
+        "anilist",
+        "kitsu",
+        "anisearch",
+        "hikka",
+        "animethemes",
+        "simkl",
+    ):
         anchors = tuple(
             key
             for key in ("mal", "shikimori", "anilist", "anidb", "kitsu")
             if key != provider
         )
         yield from enrich_native_ids(
-            rows, conn, namespace=provider, lineage=importer, anchor_providers=anchors
+            rows,
+            conn,
+            namespace=provider,
+            lineage=importer,
+            anchor_providers=anchors,
+            native_id=lambda value: _id(provider, value),
         )
 
 

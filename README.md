@@ -388,3 +388,7 @@ YummyAnime catalogue titles are supplemented by up to 100 detail lookups per col
 ### Complete identifier inventory
 
 The runtime database exposes `identifier_registry` and `identifier_status` (mapped, conflicting, ambiguous alias, scoped reference, or unmatched). `title_catalogue_ids` records source membership even for unlinked native IDs. Kinopoisk, World Art, Kodik and other scoped identifiers are independently searchable without treating a shared series or translation as title equivalence. Names, catalogue IDs, statuses, aliases, labels and references are stored in SQLite; no separate export files are produced. Ten previously unavailable web sources are disabled by default; enable only after verifying permitted access. No playback data is collected.
+
+### Additional direct title catalogues
+
+Bangumi (official weekly Archive, anime subjects only), AnimeThemes (API anime names, synonyms and external resources), Hikka (catalogue with Ukrainian titles and rotating detail enrichment), SIMKL (known anime IDs, rotating detail enrichment), TMDB movie and TV (separate namespaces, known anime-associated IDs, rotating detail enrichment). Direct bulk collection and distribution require the corresponding `MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1` repository variable. SIMKL requires `MAPPINGS_SIMKL_CLIENT_ID`; TMDB requires `MAPPINGS_TMDB_ACCESS_TOKEN` as secrets. TMDB and SIMKL are seeded enrichment, not complete independent catalogue discovery. Names and ID references are stored only in the existing SQLite database.

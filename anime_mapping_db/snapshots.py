@@ -185,7 +185,16 @@ def collect(
         temp = directory / (filename + ".tmp")
         status = "unavailable"
         try:
-            if spec.importer in {"animeon", "titles_anisearch", "yummyani", "animelib"}:
+            if spec.importer in {
+                "animeon",
+                "titles_anisearch",
+                "yummyani",
+                "animelib",
+                "titles_hikka",
+                "titles_simkl",
+                "titles_tmdb_movie",
+                "titles_tmdb_tv",
+            }:
                 prior = prior_details.get(spec.name) or previous.get(spec.name)
                 base = previous_directory if spec.name in prior_details else directory
                 _download(

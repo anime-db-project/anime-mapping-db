@@ -218,6 +218,11 @@ class CollectionTests(unittest.TestCase):
                     "titles_kitsu",
                     "titles_anisearch",
                     "titles_wikidata",
+                    "titles_hikka",
+                    "titles_animethemes",
+                    "titles_simkl",
+                    "titles_tmdb_movie",
+                    "titles_tmdb_tv",
                 }
                 & modes.keys()
             ),
