@@ -148,7 +148,9 @@ def _validate_payload(spec: MappingSourceSpec, path: Path) -> None:
 
 
 def collect(
-    directory: Path, specs: tuple[MappingSourceSpec, ...], *,
+    directory: Path,
+    specs: tuple[MappingSourceSpec, ...],
+    *,
     previous_directory: Path | None = None,
 ) -> dict:
     directory.mkdir(parents=True, exist_ok=True)
@@ -164,7 +166,10 @@ def collect(
             allow_spec_changes=True,
         )
     prior_details = {}
-    if previous_directory is not None and (previous_directory / "manifest.json").is_file():
+    if (
+        previous_directory is not None
+        and (previous_directory / "manifest.json").is_file()
+    ):
         from dataclasses import replace
 
         prior_details = load_snapshot(
@@ -183,7 +188,9 @@ def collect(
             if spec.importer == "animeon":
                 prior = prior_details.get(spec.name) or previous.get(spec.name)
                 base = previous_directory if spec.name in prior_details else directory
-                _download(spec, temp, previous_path=base / prior["file"] if prior else None)
+                _download(
+                    spec, temp, previous_path=base / prior["file"] if prior else None
+                )
             else:
                 _download(spec, temp)
             if spec.importer == "media_index":

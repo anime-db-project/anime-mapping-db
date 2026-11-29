@@ -82,8 +82,11 @@ def matrix(
 
 
 def collect_one(
-    directory: Path, spec: MappingSourceSpec, *, deferred: bool = False,
-    previous_directory: Path | None = None
+    directory: Path,
+    spec: MappingSourceSpec,
+    *,
+    deferred: bool = False,
+    previous_directory: Path | None = None,
 ) -> dict:
     reason = source_preflight(spec) or ("deferred" if deferred else None)
     if reason:
@@ -108,7 +111,9 @@ def collect_one(
     # A network failure is an outcome, not a failed matrix job. The assembler
     # enforces required sources after it has access to the previous snapshot.
     return collect(
-        directory, (replace(spec, required=False),), previous_directory=previous_directory
+        directory,
+        (replace(spec, required=False),),
+        previous_directory=previous_directory,
     )
 
 
@@ -305,7 +310,9 @@ def main() -> None:
         )
         if spec is None or args.directory is None:
             parser.error("collect requires a known --source and --directory")
-        collect_one(args.directory, spec, deferred=args.defer, previous_directory=args.previous)
+        collect_one(
+            args.directory, spec, deferred=args.defer, previous_directory=args.previous
+        )
     else:
         if args.directory is None or args.parts is None:
             parser.error("assemble requires --parts and --directory")

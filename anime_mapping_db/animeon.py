@@ -62,7 +62,11 @@ def _slug(value: object) -> str:
 
 
 def _reference(provider: str, value: object) -> str | None:
-    if value is None or value == "" or (type(value) in (str, int) and value in (0, "0")):
+    if (
+        value is None
+        or value == ""
+        or (type(value) in (str, int) and value in (0, "0"))
+    ):
         return None
     if provider == "imdb":
         valid = isinstance(value, str) and re.fullmatch(r"tt[0-9]{5,15}", value)
@@ -127,7 +131,9 @@ def fetch_catalogue(
     if not 0 <= detail_batch <= DETAIL_BATCH:
         raise ValueError("Invalid AnimeOn detail budget")
     today = today or date.today()
-    previous_by_id = {row["id"]: row for row in _validate_snapshot(previous)} if previous else {}
+    previous_by_id = (
+        {row["id"]: row for row in _validate_snapshot(previous)} if previous else {}
+    )
     paced = PacedClient(client, load_policy("animeon"))
     page = 1
     total = None
@@ -162,7 +168,11 @@ def fetch_catalogue(
             seen.add(row["id"])
             slugs.add(row["slug"])
             old = previous_by_id.get(row["id"])
-            if old and old["slug"] == row["slug"] and old["shikimori"] == row["shikimori"]:
+            if (
+                old
+                and old["slug"] == row["slug"]
+                and old["shikimori"] == row["shikimori"]
+            ):
                 # Catalogue data wins; only retain previously fetched detail fields.
                 row = {**old, **row}
             rows.append(row)
@@ -178,9 +188,7 @@ def fetch_catalogue(
     )
     for row in due[:detail_batch]:
         try:
-            detail = _project(
-                paced.get(URL + "/" + quote(row["slug"], safe="")).json()
-            )
+            detail = _project(paced.get(URL + "/" + quote(row["slug"], safe="")).json())
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code not in (404, 410):
                 raise

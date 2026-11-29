@@ -28,24 +28,38 @@ class NativeCatalogueTests(unittest.TestCase):
             if request.url.path == "/api/anime":
                 return httpx.Response(
                     200,
-                    json={"page": 1, "total_pages": 1, "total_count": 2, "items": items},
+                    json={
+                        "page": 1,
+                        "total_pages": 1,
+                        "total_count": 2,
+                        "items": items,
+                    },
                 )
             item = items[int(request.url.path[-1])]
             return httpx.Response(
                 200,
-                json={**item, "imdb_id": "tt12343534", "kinopoisk_id": "1381125",
-                      "kodik_id": "serial-" + item["shikimori_id"]},
+                json={
+                    **item,
+                    "imdb_id": "tt12343534",
+                    "kinopoisk_id": "1381125",
+                    "kodik_id": "serial-" + item["shikimori_id"],
+                },
             )
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
             patch("anime_mapping_db.crawler_policy.time.sleep"),
         ):
-            first = animeon.fetch_catalogue(client, today=date(2026, 11, 28), detail_batch=1)
+            first = animeon.fetch_catalogue(
+                client, today=date(2026, 11, 28), detail_batch=1
+            )
             second = animeon.fetch_catalogue(
                 client, previous=first, today=date(2026, 11, 29), detail_batch=1
             )
-        self.assertEqual(calls, ["/api/anime", "/api/anime/test-0", "/api/anime", "/api/anime/test-1"])
+        self.assertEqual(
+            calls,
+            ["/api/anime", "/api/anime/test-0", "/api/anime", "/api/anime/test-1"],
+        )
         self.assertEqual(second[0]["kodik"], "serial-100")
         self.assertEqual(second[1]["kodik"], "serial-101")
         with tempfile.TemporaryDirectory() as tmp, sqlite3.connect(":memory:") as conn:
@@ -67,7 +81,12 @@ class NativeCatalogueTests(unittest.TestCase):
             if request.url.path == "/api/anime":
                 return httpx.Response(
                     200,
-                    json={"page": 1, "total_pages": 1, "total_count": 1, "items": [item]},
+                    json={
+                        "page": 1,
+                        "total_pages": 1,
+                        "total_count": 1,
+                        "items": [item],
+                    },
                 )
             return httpx.Response(200, json={**item, "shikimori_id": "102"})
 
@@ -92,7 +111,8 @@ class NativeCatalogueTests(unittest.TestCase):
                 for n in range(start, start + (50 if page == 1 else 1))
             ]
             return httpx.Response(
-                200, json={"data": {"shows": {"edges": rows, "pageInfo": {"total": 51}}}}
+                200,
+                json={"data": {"shows": {"edges": rows, "pageInfo": {"total": 51}}}},
             )
 
         with (

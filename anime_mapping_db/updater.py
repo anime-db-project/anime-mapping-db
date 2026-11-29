@@ -101,7 +101,9 @@ def _download(
             raise ValueError(f"Incorrect collection mode for {spec.name}: {mode}")
         if spec.importer == "animeon":
             download_animeon(
-                spec.url, target, timeout=mappings_request_timeout_seconds(),
+                spec.url,
+                target,
+                timeout=mappings_request_timeout_seconds(),
                 previous_path=previous_path,
             )
         else:
@@ -222,6 +224,8 @@ def _checked_at_timestamp(value: str) -> float | None:
 
 
 def _source_interval_hours(spec: MappingSourceSpec) -> float:
+    if spec.collection_interval_hours:
+        return spec.collection_interval_hours
     if spec.check_interval == "wikidata":
         return mappings_wikidata_check_interval_hours()
     return mappings_update_max_age_hours()
@@ -338,6 +342,23 @@ def update_mapping_database(
     changed_sources: set[str] = set()
     snapshot_dates: dict[str, str] = {}
 
+    def download_for_update(spec: MappingSourceSpec, target: Path) -> str:
+        if spec.importer != "animeon":
+            return _download(spec, target)
+        # A local online update has no Actions artifact; keep its ID-only
+        # checkpoint separately from disposable downloads.
+        checkpoint = db_path.parent / ".animeon-catalogue.json"
+        result = _download(
+            spec, target, previous_path=checkpoint if checkpoint.is_file() else None
+        )
+        temp_checkpoint = checkpoint.with_suffix(".tmp")
+        try:
+            shutil.copyfile(target, temp_checkpoint)
+            os.replace(temp_checkpoint, checkpoint)
+        finally:
+            temp_checkpoint.unlink(missing_ok=True)
+        return result
+
     try:
         if snapshot_dir is not None:
             from anime_mapping_db.snapshots import load_snapshot
@@ -365,7 +386,7 @@ def update_mapping_database(
                 download_path.unlink(missing_ok=True)
                 logging.info("Mapping source check: %s", spec.name)
                 try:
-                    sha256 = _download(spec, download_path)
+                    sha256 = download_for_update(spec, download_path)
                     staged[spec.name] = (download_path, sha256)
                     previous = state.get(spec.name)
                     if previous is None or previous[0].casefold() != sha256.casefold():
@@ -399,7 +420,7 @@ def update_mapping_database(
                     download_path.unlink(missing_ok=True)
                     logging.info("Supplemental mapping source refresh: %s", spec.name)
                     try:
-                        sha256 = _download(spec, download_path)
+                        sha256 = download_for_update(spec, download_path)
                         staged[spec.name] = (download_path, sha256)
                         previous = state.get(spec.name)
                         if (
@@ -508,7 +529,7 @@ def update_mapping_database(
                     download_path = _download_path(work_dir, index, spec)
                     download_path.unlink(missing_ok=True)
                     try:
-                        sha256 = _download(spec, download_path)
+                        sha256 = download_for_update(spec, download_path)
                         importer = IMPORTERS[spec.importer]
                         record_count = builder.ingest_dataset(
                             spec,
@@ -660,7 +681,8 @@ def update_mapping_database(
                     (builder.evidence_conn, evidence_path),
                 ):
                     write_animeon_references(
-                        conn, item[0] if item else None,
+                        conn,
+                        item[0] if item else None,
                         prior if snapshot_dir is None else None,
                     )
             for conn in (builder.conn, builder.evidence_conn):

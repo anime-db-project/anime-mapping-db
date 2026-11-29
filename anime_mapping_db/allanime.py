@@ -37,7 +37,11 @@ def native_id(value: object) -> str | None:
 
 
 def _anchor(value: object) -> str | None:
-    if value is None or value == "" or (type(value) in (str, int) and value in (0, "0")):
+    if (
+        value is None
+        or value == ""
+        or (type(value) in (str, int) and value in (0, "0"))
+    ):
         return None
     result = positive_id(value)
     if result is None:
@@ -85,7 +89,11 @@ def fetch_catalogue(client: httpx.Client) -> list[dict]:
                 raise ValueError("Invalid or duplicate AllAnime title ID")
             seen.add(native)
             rows.append(
-                {"id": native, "mal": _anchor(item["malId"]), "anilist": _anchor(item["aniListId"])}
+                {
+                    "id": native,
+                    "mal": _anchor(item["malId"]),
+                    "anilist": _anchor(item["aniListId"]),
+                }
             )
         if len(rows) == total:
             break
