@@ -115,6 +115,14 @@ def fetch_tioanime(client: httpx.Client, url: str) -> list[dict]:
             {
                 "id": slug,
                 "scope": "title",
+                "title_urls": [
+                    {
+                        "provider": "tioanime",
+                        "id": slug,
+                        "url": f"{ORIGIN}/anime/{slug}",
+                        "field": "catalogue_page",
+                    }
+                ],
                 "mal": next(iter(ids)) if len(ids) == 1 else None,
                 **({"title_names": names} if names else {}),
             }

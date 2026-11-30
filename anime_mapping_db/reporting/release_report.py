@@ -33,6 +33,22 @@ def build_report(
             )
         )
         typed = {}
+        if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='title_urls'"
+        ).fetchone():
+            typed["title_url_claims"] = conn.execute(
+                "SELECT COUNT(*) FROM title_urls"
+            ).fetchone()[0]
+            typed["url_templates"] = conn.execute(
+                "SELECT COUNT(*) FROM url_templates"
+            ).fetchone()[0]
+            typed["url_coverage"] = [
+                {"provider": provider, "ids": ids, "urls": urls, "domains": domains}
+                for provider, ids, urls, domains in conn.execute(
+                    "SELECT provider,COUNT(DISTINCT external_id),COUNT(*),COUNT(DISTINCT host) "
+                    "FROM title_url_parts GROUP BY provider ORDER BY provider"
+                )
+            ]
         try:
             typed["storage_bytes"] = dict(
                 conn.execute(
@@ -296,6 +312,23 @@ def render(report: dict) -> str:
         lines.extend(["", "| Namespace | Distinct reference IDs |", "| --- | ---: |"])
         for namespace, count in sorted(typed.get("reference_counts", {}).items()):
             lines.append(f"| {namespace} | {count:,} |")
+    if "title_url_claims" in typed:
+        lines.extend(
+            [
+                "",
+                "## Title and source URLs",
+                "",
+                f"URL claims: {typed['title_url_claims']:,}; shared templates: {typed['url_templates']:,}.",
+                "Source URLs are observed origins, not API endpoints. Templates never create mapping edges.",
+                "",
+                "| Namespace | IDs with links | URL claims | Domains |",
+                "| --- | ---: | ---: | ---: |",
+            ]
+        )
+        for entry in typed["url_coverage"]:
+            lines.append(
+                f"| {entry['provider']} | {entry['ids']:,} | {entry['urls']:,} | {entry['domains']:,} |"
+            )
     if typed.get("storage_bytes"):
         lines.extend(
             ["", "## Largest SQLite objects", "", "| Object | MiB |", "| --- | ---: |"]

@@ -88,12 +88,13 @@ def _rows(path: Path) -> Iterator[dict[str, tuple[str, ...]]]:
                 yield {p: tuple(sorted(values)) for p, values in ids.items()}
             else:
                 if not item or any(
-                    p not in _PROVIDERS and p != "title_names" for p in item
+                    p not in _PROVIDERS and p not in {"title_names", "title_urls"}
+                    for p in item
                 ):
                     raise ValueError("Invalid normalized aggregate row")
                 normalized = {}
                 for p, values in item.items():
-                    if p == "title_names":
+                    if p in {"title_names", "title_urls"}:
                         continue
                     pattern = (
                         r"[a-z0-9][a-z0-9_-]*" if p == "animeplanet" else r"[1-9][0-9]*"
@@ -127,12 +128,21 @@ def normalize_snapshot(path: Path) -> None:
                     item, (("title", "und", "primary"), ("synonyms", "und", "alias"))
                 )
                 entry = rows.setdefault(key, {**dict(key), "title_names": []})
+                from anime_mapping_db.title_urls import add_observed
+
+                for url in item["sources"]:
+                    if pair := parse_id(url):
+                        add_observed(entry, *pair, url, "sources")
                 entry["title_names"].extend(
                     name for name in names if name not in entry["title_names"]
                 )
             else:
                 key = tuple(
-                    sorted((p, tuple(v)) for p, v in item.items() if p != "title_names")
+                    sorted(
+                        (p, tuple(v))
+                        for p, v in item.items()
+                        if p not in {"title_names", "title_urls"}
+                    )
                 )
                 if key:
                     rows[key] = item

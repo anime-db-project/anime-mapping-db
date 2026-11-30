@@ -9,6 +9,10 @@ import time
 from pathlib import Path
 
 from anime_mapping_db.config import SOURCE_SPECS, MappingSourceSpec
+from anime_mapping_db.config.sources import (
+    _WIKIDATA_MULTI_LEGACY_URL,
+    _WIKIDATA_MULTI_URL,
+)
 from anime_mapping_db.collectors.malsync_authorized import (
     PROVIDERS,
     normalize_authorized,
@@ -16,6 +20,7 @@ from anime_mapping_db.collectors.malsync_authorized import (
 from anime_mapping_db.pipeline.release import source_fingerprint
 from anime_mapping_db.storage.distribution import STORAGE_PROFILE
 from anime_mapping_db.config.title_languages import TITLE_LANGUAGE_PROFILE
+from anime_mapping_db.title_urls import TITLE_URL_PROFILE
 from anime_mapping_db.pipeline.updater import _download, _sha256_file, _utc_now
 
 
@@ -49,9 +54,17 @@ def load_snapshot(
         spec = configured.get(name)
         if spec is None:
             continue
-        if allow_spec_changes and item["url"] != spec.url:
+        # The formatter query extends the same dataset. Keep its exact legacy
+        # snapshot usable during an upstream outage, without accepting arbitrary
+        # changed source URLs.
+        compatible = item["url"] == spec.url or (
+            spec.importer == "wikidata_multi"
+            and spec.url == _WIKIDATA_MULTI_URL
+            and item["url"] == _WIKIDATA_MULTI_LEGACY_URL
+        )
+        if allow_spec_changes and not compatible:
             continue
-        if item["file"] != _filename(spec) or item["url"] != spec.url:
+        if item["file"] != _filename(spec) or not compatible:
             raise ValueError(f"Snapshot source specification mismatch: {name}")
         path = directory / item["file"]
         if not path.is_file() or not path.stat().st_size:
@@ -90,7 +103,7 @@ def _normalize_wikidata(path: Path, importer: str) -> None:
     fields = (
         ("item", "bahamut", "mal", "anilist", "anidb")
         if importer == "wikidata_bahamut"
-        else ("item", "prop", "id")
+        else ("item", "prop", "id", "formatter")
     )
     payload = json.loads(path.read_text(encoding="utf-8"))
     bindings = payload["results"]["bindings"]
@@ -320,6 +333,7 @@ def compare(directory: Path, previous: dict, *, force: bool = False) -> bool:
     format_changed = bool(previous.get("release_tag")) and (
         storage.get("profile") != STORAGE_PROFILE
         or storage.get("title_language_profile") != TITLE_LANGUAGE_PROFILE
+        or storage.get("title_url_profile") != TITLE_URL_PROFILE
     )
     return force or format_changed or current != previous.get("source_fingerprint")
 

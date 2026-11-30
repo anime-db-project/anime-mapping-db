@@ -111,12 +111,17 @@ class NativeCatalogueTests(unittest.TestCase):
             ):
                 return fetch_animelib(client, "https://example.invalid/catalogue")
 
+        rows = run(False)
         self.assertEqual(
-            run(False),
+            [{k: v for k, v in row.items() if k != "title_urls"} for row in rows],
             [
                 {"id": "1", "anilist": "201", "shikimori": "301"},
                 {"id": "2", "anilist": "202", "shikimori": "302"},
             ],
+        )
+        self.assertEqual(
+            {claim["provider"] for claim in rows[0]["title_urls"]},
+            {"anilist", "shikimori"},
         )
         with self.assertRaises(ValueError):
             run(True)

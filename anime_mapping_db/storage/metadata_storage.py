@@ -8,6 +8,12 @@ import sqlite3
 # Column groups are independent dictionaries. Never identify a title by its name.
 # Each public view has the original column order, values and provenance.
 _LAYOUTS = {
+    "title_url_parts": (
+        ("identity", ("provider", "external_id")),
+        ("url_origin", ("provider", "scheme", "host")),
+        ("url_path", ("prefix", "suffix", "embedded")),
+        ("url_provenance", ("dataset", "source_field", "basis")),
+    ),
     "title_names": (
         ("identity", ("provider", "external_id")),
         ("language", ("language",)),
@@ -42,6 +48,9 @@ _LAYOUTS = {
     ),
 }
 _DICT_COLUMNS = {
+    "url_origin": ("provider", "scheme", "host"),
+    "url_path": ("prefix", "suffix", "embedded"),
+    "url_provenance": ("dataset", "source_field", "basis"),
     "identity": ("provider", "external_id"),
     "language": ("tag",),
     "text": ("name", "normalized_name"),
@@ -137,6 +146,13 @@ def compact_metadata(conn: sqlite3.Connection) -> None:
         if "target_identity" in roles:
             conn.execute(
                 f"CREATE INDEX {stored}_reverse ON {stored}(target_identity_id)"
+            )
+        if table == "title_url_parts":
+            conn.execute(
+                "CREATE INDEX metadata_url_origin_lookup ON metadata_url_origin_dictionary(scheme,host)"
+            )
+            conn.execute(
+                f"CREATE INDEX {stored}_reverse ON {stored}(url_origin_id,url_path_id)"
             )
         if table == "title_names":
             conn.execute(f"CREATE INDEX {stored}_search ON {stored}(text_id)")

@@ -436,3 +436,31 @@ The slowest successful collectors use moderately increased local pacing limits, 
 ### Title language normalization
 
 Published title claims use base language codes (for example `ru`, `en`, `pt`) rather than separate regional buckets. Explicit scripts remain distinct (`ja-Latn`, `ja-Kana`, `zh-Hans`, `zh-Hant`); Mandarin and Cantonese remain separate. Known provider-specific aliases are normalized at import, including retained snapshots; ambiguous or non-language labels become `und`. Original name strings and dataset/source-field attribution are retained. Different translations are not deleted, and identical claims from different sources remain attributable. The source snapshots remain unchanged. The manifest tracks `storage.title_language_profile` independently of the physical storage profile to rebuild a release when normalization changes.
+
+### Title card URLs
+
+```python
+from anime_mapping_db import URLResolver
+resolver = URLResolver("mappings.db")
+with resolver.session():
+    url = resolver.url_for("mal", "40748")
+    claims = resolver.urls("mal", "40748")   # URL, dataset, source field and basis
+    origins = resolver.source_urls("mal")
+    templates = resolver.templates("mal")
+    ids = resolver.ids_from_url(url) if url else []
+    # resolver.urls_for_amdb(anchor_id)
+```
+
+Links are supplied by source snapshots (including AOD URL arrays), verified
+catalogue pages, explicit API fields and Wikidata P1630 formatters. No domain
+or title path is generated from a provider name or an ID-only response.
+The read-only SQL views `title_urls`, `source_urls`, `url_templates` expose
+provenance, observed source origins and reusable patterns. Scheme/host and
+path parts are dictionary-encoded with references to existing identity keys;
+unusual URLs retain their exact path. Only proven links for a given ID are
+returned, not speculative expansions for unobserved IDs. A source origin
+does not assert that a homepage at its root was independently checked.
+`basis=formatter` distinguishes a supplied URL formatter from an observed
+link; neither implies live page availability or title equivalence.
+Player/embed/API URLs, credentials, fragments and unapproved query parameters
+are excluded. No additional requests to existing native providers are made.

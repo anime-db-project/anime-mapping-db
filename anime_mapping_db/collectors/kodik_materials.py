@@ -19,6 +19,7 @@ from anime_mapping_db.collectors.crawler_policy import (
 from anime_mapping_db.reporting.kodik_audit import next_cursor, project
 from anime_mapping_db.native_ids import positive_id
 from anime_mapping_db.title_names import project_names
+from anime_mapping_db.title_urls import add_observed
 
 URL = "https://kodik-api.com/list"
 PAGE_SIZE = 100
@@ -124,6 +125,14 @@ def fetch_catalogue(client: httpx.Client, token: str) -> list[dict]:
                     else None,
                 }
             )
+            if rows[-1]["worldart"]:
+                add_observed(
+                    rows[-1],
+                    "worldart",
+                    rows[-1]["worldart"],
+                    item.get("worldart_link"),
+                    "worldart_link",
+                )
         cursor = next_cursor(payload["next_page"])
         if cursor is None:
             break

@@ -17,7 +17,19 @@ class WebCatalogueTests(unittest.TestCase):
                 '<script id="syncData">{"page":"anime","anime_id":123,'
                 '"myanimelist_id":456}</script>',
             ),
-            {"id": 123, "mal": 456, "anilist": None},
+            {
+                "id": 123,
+                "mal": 456,
+                "anilist": None,
+                "title_urls": [
+                    {
+                        "provider": "aniyan",
+                        "id": "123",
+                        "url": "https://aniyan.net/a/123/test",
+                        "field": "catalogue_page",
+                    }
+                ],
+            },
         )
         with self.assertRaises(ValueError):
             extract_title(
