@@ -13,8 +13,7 @@ _LAYOUTS = {
         ("language", ("language",)),
         ("kind", ("kind",)),
         ("text", ("name", "normalized_name")),
-        ("dataset", ("dataset",)),
-        ("field", ("source_field",)),
+        ("provenance", ("dataset", "source_field")),
     ),
     "title_catalogue_ids": (
         ("identity", ("provider", "external_id")),
@@ -49,7 +48,7 @@ _DICT_COLUMNS = {
     "kind": ("value",),
     "text": ("name", "normalized_name"),
     "dataset": ("name",),
-    "field": ("name",),
+    "provenance": ("dataset", "source_field"),
     "scope": ("value",),
     "status": ("value",),
     "label": ("value",),

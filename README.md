@@ -395,4 +395,4 @@ Bangumi (official weekly Archive, anime subjects only), AnimeThemes (API anime n
 
 TMDB movie and TV collectors are disabled by default; set `MAPPINGS_ENABLE_TMDB_MOVIE_TITLES=1` and/or `MAPPINGS_ENABLE_TMDB_TV_TITLES=1` only when the API token and permission are available. Existing TMDB mappings from other sources are unaffected.
 
-Release storage `compact-v2` dictionary-encodes language tags, repeated title strings, source names, field names, relationship scopes and catalogue identifiers. Original read-only SQL views retain the logical schema and source provenance. The writable build database remains separate; no additional release assets are created.
+Release storage `compact-v3` dictionary-encodes language tags, repeated title strings, source names, combined source/field provenance, relationship scopes and catalogue identifiers. Original read-only SQL views retain the logical schema and source provenance. The writable build database remains separate; no additional release assets are created.

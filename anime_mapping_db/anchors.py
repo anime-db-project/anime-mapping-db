@@ -473,22 +473,18 @@ class AnchorResolver:
         if not self.path.is_file():
             return {}
         with closing(self._connect()) as conn:
-            row = conn.execute(
-                "SELECT anchor_id FROM anchor_redirects WHERE old_anchor_id=?",
-                (anchor_id,),
-            ).fetchone()
-            if row is not None:
-                anchor_id = int(row[0])
             rows = conn.execute(
                 """
                 SELECT n.provider, n.external_id
                 FROM entities AS e
                 JOIN entity_nodes AS en ON en.entity_id=e.entity_id
                 JOIN nodes AS n ON n.id=en.node_id
-                WHERE e.anchor_id=?
+                WHERE e.anchor_id=COALESCE(
+                    (SELECT anchor_id FROM anchor_redirects WHERE old_anchor_id=?), ?
+                )
                 ORDER BY n.provider, n.external_id
                 """,
-                (anchor_id,),
+                (anchor_id, anchor_id),
             ).fetchall()
         grouped: dict[str, list[str]] = defaultdict(list)
         for provider, external_id in rows:
