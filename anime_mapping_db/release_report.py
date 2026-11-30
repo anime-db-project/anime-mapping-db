@@ -280,7 +280,9 @@ def render(report: dict) -> str:
             if "distinct_name_texts" in typed:
                 lines.append(f"Distinct name texts: {typed['distinct_name_texts']:,}")
             if "registry_ids" in typed:
-                lines.append(f"Distinct IDs in the full registry: {typed['registry_ids']:,}")
+                lines.append(
+                    f"Distinct IDs in the full registry: {typed['registry_ids']:,}"
+                )
             lines.extend(["", "| Language | Name claims |", "| --- | ---: |"])
             for language, count in sorted(typed.get("title_languages", {}).items()):
                 lines.append(f"| {language} | {count:,} |")
@@ -288,7 +290,9 @@ def render(report: dict) -> str:
         for namespace, count in sorted(typed.get("reference_counts", {}).items()):
             lines.append(f"| {namespace} | {count:,} |")
     if typed.get("storage_bytes"):
-        lines.extend(["", "## Largest SQLite objects", "", "| Object | MiB |", "| --- | ---: |"])
+        lines.extend(
+            ["", "## Largest SQLite objects", "", "| Object | MiB |", "| --- | ---: |"]
+        )
         for name, size in list(typed["storage_bytes"].items())[:10]:
             lines.append(f"| `{name}` | {size / 1048576:.2f} |")
     lines.extend(

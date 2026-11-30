@@ -82,11 +82,15 @@ class TitleDistributionTests(unittest.TestCase):
                 create_title_names(conn)
                 create_catalogue_tables(conn)
                 for importer, _ in inputs:
-                    write_title_names(conn, importer, importer, None, root / "runtime.db")
+                    write_title_names(
+                        conn, importer, importer, None, root / "runtime.db"
+                    )
                     write_catalogue(conn, importer, importer, None, root / "runtime.db")
                 conn.commit()
             for db in (
-                root / "runtime.db", root / "evidence.db", root / "rebuilt-metadata.db"
+                root / "runtime.db",
+                root / "evidence.db",
+                root / "rebuilt-metadata.db",
             ):
                 lookup = TitleNameResolver(db)
                 self.assertEqual(len(lookup.names("anidb", "100")), 3)
