@@ -4,7 +4,7 @@ import sqlite3
 import unittest
 from contextlib import closing
 
-from anime_mapping_db.metadata_storage import (
+from anime_mapping_db.storage.metadata_storage import (
     compact_metadata,
     compact_catalogue_memberships,
 )

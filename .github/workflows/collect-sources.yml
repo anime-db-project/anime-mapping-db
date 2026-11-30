@@ -117,7 +117,7 @@ jobs:
         run: |
           set -euo pipefail
           revision=$(git -C upstream-malsync rev-parse HEAD)
-          python -m anime_mapping_db.malsync_registry \
+          python -m anime_mapping_db.collectors.malsync_registry \
             --upstream upstream-malsync --revision "$revision" \
             --output malsync-audit/inventory.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -167,7 +167,7 @@ jobs:
         run: |
           args=(--previous snapshots)
           if [[ "$FORCE_ALL" == "true" ]]; then args+=(--force); fi
-          python -m anime_mapping_db.collection matrix "${args[@]}" >> "$GITHUB_OUTPUT"
+          python -m anime_mapping_db.pipeline.collection matrix "${args[@]}" >> "$GITHUB_OUTPUT"
 
   collect:
     needs: plan
@@ -228,7 +228,7 @@ jobs:
         run: |
           args=(--previous prior)
           if [[ "$SOURCE_DUE" == "false" ]]; then args+=(--defer); fi
-          python -m anime_mapping_db.collection collect --source "$SOURCE_KEY" --directory part "${args[@]}"
+          python -m anime_mapping_db.pipeline.collection collect --source "$SOURCE_KEY" --directory part "${args[@]}"
       - uses: actions/upload-artifact@v4
         with:
           name: mapping-source-${{ matrix.key }}
@@ -268,7 +268,7 @@ jobs:
       - name: Merge fresh sources and retain last known good snapshots
         env:
           MAPPINGS_ALLOW_CATALOGUE_SHRINK: ${{ inputs.allow_catalogue_shrink }}
-        run: python -m anime_mapping_db.collection assemble --parts parts --directory snapshots
+        run: python -m anime_mapping_db.pipeline.collection assemble --parts parts --directory snapshots
       - uses: actions/upload-artifact@v4
         with:
           name: mapping-source-snapshots

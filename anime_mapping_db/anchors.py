@@ -6,7 +6,7 @@ from contextlib import closing
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from anime_mapping_db.read_session import ReadSessionMixin
+from anime_mapping_db.storage.read_session import ReadSessionMixin
 from typing import Iterable, Mapping
 
 ANCHOR_NAMESPACE = "amdb"

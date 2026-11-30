@@ -16,7 +16,11 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
-from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
+from anime_mapping_db.collectors.crawler_policy import (
+    PacedClient,
+    load_policy,
+    user_agent,
+)
 from anime_mapping_db.native_ids import positive_id
 
 _URL = "https://kodik-api.com/list"

@@ -9,11 +9,11 @@ from contextlib import closing
 from pathlib import Path
 
 from anime_mapping_db.database import MappingDatabaseBuilder
-from anime_mapping_db.distribution import (
+from anime_mapping_db.storage.distribution import (
     compact_evidence_database,
     compact_runtime_database,
 )
-from anime_mapping_db.title_catalogues import (
+from anime_mapping_db.collectors.title_catalogues import (
     create_catalogue_tables,
     parse_anidb,
     parse_imdb,

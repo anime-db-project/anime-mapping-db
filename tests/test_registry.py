@@ -1,9 +1,9 @@
 import sqlite3
 from unittest import TestCase
 
-from anime_mapping_db.registry import finalize_registry
+from anime_mapping_db.storage.registry import finalize_registry
 from anime_mapping_db.title_names import create_title_names
-from anime_mapping_db.title_catalogues import create_catalogue_tables
+from anime_mapping_db.collectors.title_catalogues import create_catalogue_tables
 from anime_mapping_db.identifier_types import create_identifier_tables
 from anime_mapping_db.source_references import create_kodik_tables
 

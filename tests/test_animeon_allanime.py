@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import httpx
 
-from anime_mapping_db import allanime, animeon
+from anime_mapping_db.collectors import allanime, animeon
 from anime_mapping_db.source_references import write_animeon_references
 
 
@@ -48,7 +48,7 @@ class NativeCatalogueTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
         ):
             first = animeon.fetch_catalogue(
                 client, today=date(2026, 11, 28), detail_batch=1
@@ -92,7 +92,7 @@ class NativeCatalogueTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
             self.assertRaises(ValueError),
         ):
             animeon.fetch_catalogue(client, detail_batch=1)
@@ -117,7 +117,7 @@ class NativeCatalogueTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
         ):
             rows = allanime.fetch_catalogue(client)
             self.assertEqual(len(rows), 51)
@@ -165,6 +165,6 @@ class NativeCatalogueTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
         ):
             self.assertEqual(len(allanime.fetch_catalogue(client)), 52)

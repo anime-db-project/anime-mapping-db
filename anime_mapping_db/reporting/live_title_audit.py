@@ -9,15 +9,19 @@ from pathlib import Path
 import httpx
 
 from anime_mapping_db.config import SOURCE_SPECS, source_preflight
-from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
-from anime_mapping_db.malsync_native import fetch_animelib, fetch_docchi
-from anime_mapping_db.title_catalogues import (
+from anime_mapping_db.collectors.crawler_policy import (
+    PacedClient,
+    load_policy,
+    user_agent,
+)
+from anime_mapping_db.collectors.malsync_native import fetch_animelib, fetch_docchi
+from anime_mapping_db.collectors.title_catalogues import (
     fetch_api,
     project_anisearch,
     project_wikidata,
     wikidata_entities,
 )
-from anime_mapping_db.yummyani import fetch_catalog
+from anime_mapping_db.collectors.yummyani import fetch_catalog
 
 
 def run() -> dict:

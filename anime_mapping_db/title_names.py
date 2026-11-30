@@ -9,11 +9,11 @@ import re
 import sqlite3
 import unicodedata
 
-from anime_mapping_db.title_catalogue_specs import CATALOGUES
+from anime_mapping_db.config.title_catalogue_specs import CATALOGUES
 from contextlib import closing
 from pathlib import Path
 
-from anime_mapping_db.read_session import ReadSessionMixin
+from anime_mapping_db.storage.read_session import ReadSessionMixin
 
 # A title in Latin script alone cannot establish English versus Japanese romaji.
 # Explicit language annotations can be added independently of the table schema.

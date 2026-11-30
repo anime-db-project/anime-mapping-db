@@ -8,7 +8,10 @@ from unittest.mock import patch
 
 import httpx
 
-from anime_mapping_db.anime365 import fetch_catalog, import_anime365_enrichment
+from anime_mapping_db.collectors.anime365 import (
+    fetch_catalog,
+    import_anime365_enrichment,
+)
 from anime_mapping_db.config import MappingSourceSpec
 from anime_mapping_db.database import MappingDatabaseBuilder, MappingRecord
 from anime_mapping_db.native_ids import enrich_native_ids
@@ -31,7 +34,7 @@ class Anime365Tests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
         ):
             rows = fetch_catalog(client, "https://example.invalid/series")
         self.assertEqual(rows, [{"id": "2", "mal": "101"}, {"id": "5", "mal": None}])
@@ -45,7 +48,7 @@ class Anime365Tests(unittest.TestCase):
                     )
                 )
             ) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
         ):
             with self.assertRaises(ValueError):
                 fetch_catalog(client, "https://example.invalid/series")

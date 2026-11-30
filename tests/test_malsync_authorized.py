@@ -7,7 +7,7 @@ from pathlib import Path
 
 from anime_mapping_db.config import MappingSourceSpec
 from anime_mapping_db.database import MappingDatabaseBuilder, MappingRecord
-from anime_mapping_db.malsync_authorized import (
+from anime_mapping_db.collectors.malsync_authorized import (
     AUTHORIZED_IMPORTERS,
     PROVIDERS,
     INDEPENDENT_ID_REQUIRED,

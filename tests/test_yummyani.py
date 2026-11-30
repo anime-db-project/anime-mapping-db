@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import httpx
 
-from anime_mapping_db.yummyani import download_yummyani, fetch_catalog
+from anime_mapping_db.collectors.yummyani import download_yummyani, fetch_catalog
 
 
 class YummyAnimeTests(unittest.TestCase):
@@ -37,7 +37,7 @@ class YummyAnimeTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
         ):
             rows = fetch_catalog(client, "https://example.invalid/anime")
         self.assertEqual(offsets, [0, 1, 2])
@@ -50,7 +50,7 @@ class YummyAnimeTests(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as directory,
             patch.dict("os.environ", {"MAPPINGS_YUMMYANI_APPLICATION_TOKEN": ""}),
-            patch("anime_mapping_db.yummyani.httpx.Client") as client,
+            patch("anime_mapping_db.collectors.yummyani.httpx.Client") as client,
         ):
             with self.assertRaises(ValueError):
                 download_yummyani(
@@ -61,8 +61,8 @@ class YummyAnimeTests(unittest.TestCase):
             client.assert_not_called()
 
     def test_detail_projection_and_checkpoint(self) -> None:
-        from anime_mapping_db.crawler_policy import PacedClient, load_policy
-        from anime_mapping_db.yummyani import enrich_titles
+        from anime_mapping_db.collectors.crawler_policy import PacedClient, load_policy
+        from anime_mapping_db.collectors.yummyani import enrich_titles
 
         requests = []
 

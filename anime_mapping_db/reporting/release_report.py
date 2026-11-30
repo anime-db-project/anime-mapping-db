@@ -329,8 +329,8 @@ def render(report: dict) -> str:
                 "",
                 "Collected IDs are not necessarily accepted mappings.",
                 "",
-                "| Source | Status | Native IDs | With external ID | Without external ID |",
-                "| --- | --- | ---: | ---: | ---: |",
+                "| Source | Status | Native IDs | With external ID | Without external ID | Collection (s) |",
+                "| --- | --- | ---: | ---: | ---: | ---: |",
             ]
         )
         for item in report["collection_sources"]:
@@ -339,7 +339,8 @@ def render(report: dict) -> str:
                 f"| {item['source']} | {item['status']} | "
                 f"{metrics.get('native_ids', '—')} | "
                 f"{metrics.get('with_external_id', '—')} | "
-                f"{metrics.get('without_external_id', '—')} |"
+                f"{metrics.get('without_external_id', '—')} | "
+                f"{item.get('duration_seconds', '—')} |"
             )
         for item in report["collection_sources"]:
             if item.get("shrink_warning"):

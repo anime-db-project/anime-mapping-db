@@ -212,7 +212,7 @@ python -m anime_mapping_db status
 Collection and release are manual: `collect-sources.yml` saves validated source snapshots; with `publish_release` enabled it invokes the release workflow for the exact same snapshot. Unchanged fingerprints skip the build and publication. For a local offline build:
 
 ```bash
-python -m anime_mapping_db.snapshots collect --directory snapshots
+python -m anime_mapping_db.pipeline.snapshots collect --directory snapshots
 python -m anime_mapping_db build --snapshot-dir snapshots
 ```
 
@@ -417,3 +417,9 @@ with AnchorResolver(path).session() as resolver:
 ```
 
 Sessions reuse the SQLite page and statement caches in the current thread, close on normal or exceptional exit, and do not change the matching rules. Keep a session scoped to a batch; reopen it after atomically replacing a database file. Do not hold a session across asynchronous task boundaries.
+
+### Collector configuration
+
+Request budgets, per-second/minute/hour limits, randomized delays and 429 retry limits are in `anime_mapping_db/config/crawler_sources.json`. The collector implementation lives under `anime_mapping_db/collectors/`; source declarations are in `anime_mapping_db/config/sources.py`. Collection and packaging are in `anime_mapping_db/pipeline/`, storage helpers in `anime_mapping_db/storage/`, and audit/reporting in `anime_mapping_db/reporting/`.
+
+The slowest successful collectors use moderately increased local pacing limits, without changing permission checks, request budgets or Retry-After handling. Provider limits and terms take precedence. Bahamut IDs are collected via the Wikidata SPARQL source (QLever, then WDQS); previous validated snapshots are retained if the endpoints fail. No bundled snapshot is used.

@@ -12,7 +12,7 @@ For the project-wide distinction between Apache-2.0 source code and generated da
 | cplieger/animap | Required direct | Dataset is ODbL 1.0 + DbCL 1.0; project code is Apache-2.0. |
 | cedya77/anime-offline-database | Optional direct | Compiled database is ODbL 1.0 + DbCL 1.0. This maintained fork replaces the old manami-project download in the builder while retaining the `manami` evidence lineage. |
 | anibridge/anibridge-mappings | Optional direct | Repository is MIT; generated mappings may inherit obligations from upstream datasets. |
-| Wikidata | Optional direct + supplemental | Wikidata structured data is CC0 1.0. QLever is the primary bulk SPARQL backend with WDQS fallback; both query the same Wikidata lineage. Bahamut retains a bundled CC0 bootstrap snapshot for first-build endpoint outages. |
+| Wikidata | Optional direct + supplemental | Wikidata structured data is CC0 1.0. QLever is the primary bulk SPARQL backend with WDQS fallback; both query the same Wikidata lineage. Bahamut is collected from live Wikidata queries; a previously validated collection snapshot is retained during endpoint outages. No upstream dataset is bundled. |
 | rensetsu/db.notify.rensetsu-mirai | Optional direct | Repository is MIT. Builder consumes the public GitHub JSON dump, not Notify or another external API. |
 | kawaiioverflow/arm | Optional direct | Package metadata declares MIT. Builder consumes `arm.json` from GitHub. |
 | rensetsu/db.trakt.extended-anitrakt | Optional direct | Repository is MIT (archived but public). TV and movie JSON dumps are separate dataset inputs; season IDs are intentionally excluded. |

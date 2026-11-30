@@ -7,7 +7,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from anime_mapping_db.animeon import REFERENCE_SCOPES, read_rows
+from anime_mapping_db.collectors.animeon import REFERENCE_SCOPES, read_rows
 from anime_mapping_db.identifier_types import create_identifier_tables
 
 
@@ -91,7 +91,7 @@ def write_kodik_references(
         _copy_previous(conn, previous_db, "kodik_translation")
         _copy_kodik_tables(conn, previous_db)
         return
-    from anime_mapping_db.kodik_materials import validate_rows
+    from anime_mapping_db.collectors.kodik_materials import validate_rows
 
     rows = validate_rows(json.loads(snapshot.read_text(encoding="utf-8")))
     conn.executemany(
@@ -201,7 +201,7 @@ def write_kodik_dictionary(
                         ),
                     )
         return
-    from anime_mapping_db.kodik_dictionary import validate_dictionary
+    from anime_mapping_db.collectors.kodik_dictionary import validate_dictionary
 
     rows = validate_dictionary(json.loads(snapshot.read_text(encoding="utf-8")))
     conn.executemany(
@@ -224,7 +224,7 @@ def write_aniliberty_aliases(
     if snapshot is None:
         _copy_previous(conn, previous_db, "aniliberty")
         return
-    from anime_mapping_db.malsync_native import slug_id
+    from anime_mapping_db.collectors.malsync_native import slug_id
     from anime_mapping_db.native_ids import positive_id
 
     rows = json.loads(snapshot.read_text(encoding="utf-8"))
