@@ -163,7 +163,7 @@ class ReleasePackagingTests(unittest.TestCase):
                 decompressor.copy_stream(src, dst)
             self.assertEqual(sha256_file(restored), sha256_file(output / "mappings.db"))
             self.assertNotEqual(sha256_file(restored), sha256_file(runtime))
-            self.assertEqual(manifest["storage"]["profile"], "compact-v2")
+            self.assertEqual(manifest["storage"]["profile"], "compact-v3")
 
             # The compact evidence asset keeps the old read contract while
             # storing pair evidence through normalized record memberships.
@@ -178,7 +178,7 @@ class ReleasePackagingTests(unittest.TestCase):
                     compact.execute(
                         "SELECT value FROM metadata WHERE key='storage_profile'"
                     ).fetchone()[0],
-                    "compact-v2",
+                    "compact-v3",
                 )
                 self.assertEqual(
                     compact.execute("SELECT COUNT(*) FROM edge_evidence").fetchone()[0],

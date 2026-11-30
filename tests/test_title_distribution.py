@@ -95,6 +95,12 @@ class TitleDistributionTests(unittest.TestCase):
                 lookup = TitleNameResolver(db)
                 self.assertEqual(len(lookup.names("anidb", "100")), 3)
                 self.assertEqual(lookup.search("Beispiel")[0]["external_id"], "tt12345")
+                self.assertEqual(
+                    lookup.search("Beispiel", language="de", limit=1),
+                    lookup.search("Beispiel"),
+                )
+                self.assertEqual(lookup.search("Beispiel", language="en"), [])
+                self.assertEqual(lookup.names("missing", "001"), [])
                 with closing(sqlite3.connect(db)) as conn:
                     if db.name == "rebuilt-metadata.db":
                         continue
@@ -109,6 +115,14 @@ class TitleDistributionTests(unittest.TestCase):
                             "SELECT COUNT(*) FROM metadata_language_dictionary"
                         ).fetchone()[0],
                         5,
+                    )
+                    self.assertEqual(
+                        conn.execute(
+                            "SELECT COUNT(*) FROM metadata_provenance_dictionary"
+                        ).fetchone()[0],
+                        conn.execute(
+                            "SELECT COUNT(*) FROM (SELECT DISTINCT dataset,source_field FROM title_names)"
+                        ).fetchone()[0],
                     )
                     self.assertEqual(
                         conn.execute(

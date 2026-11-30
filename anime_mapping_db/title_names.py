@@ -292,19 +292,21 @@ class TitleNameResolver:
         with closing(
             sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
         ) as conn:
-            if not conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type IN ('table','view')"
-            ).fetchone():
-                return []
             conn.row_factory = sqlite3.Row
-            return [
-                dict(row)
-                for row in conn.execute(
-                    "SELECT language, kind, name, dataset, source_field FROM title_names "
-                    "WHERE provider=? AND external_id=? ORDER BY language, kind, name, dataset",
-                    (provider, external_id),
-                )
-            ]
+            try:
+                return [
+                    dict(row)
+                    for row in conn.execute(
+                        "SELECT language, kind, name, dataset, source_field FROM title_names "
+                        "WHERE provider=? AND external_id=? "
+                        "ORDER BY language, kind, name, dataset, source_field",
+                        (provider, external_id),
+                    )
+                ]
+            except sqlite3.OperationalError as exc:
+                if str(exc) == "no such table: title_names":
+                    return []
+                raise
 
     def names_for_amdb(self, anchor: int | str) -> list[dict]:
         """Names from already accepted group members; never merge by title text."""
@@ -344,17 +346,43 @@ class TitleNameResolver:
         with closing(
             sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
         ) as conn:
-            if not conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type IN ('table','view')"
-            ).fetchone():
-                return []
             conn.row_factory = sqlite3.Row
-            return [
-                dict(row)
-                for row in conn.execute(
-                    "SELECT DISTINCT provider, external_id, language, name FROM title_names "
-                    "WHERE normalized_name=? AND (? IS NULL OR language=?) "
-                    "ORDER BY provider, external_id, language, name LIMIT ?",
-                    (name_key(name), language, language, limit),
-                )
-            ]
+            key = name_key(name)
+            params = (key, limit) if language is None else (key, language, limit)
+            # Search needs neither provenance nor the title kind. Skip those joins
+            # for compact release databases, while retaining the staging/legacy path.
+            where = "t.normalized_name=?"
+            if language is not None:
+                where += " AND l.tag=?"
+            try:
+                return [
+                    dict(row)
+                    for row in conn.execute(
+                        "SELECT DISTINCT i.provider, i.external_id, l.tag AS language, t.name "
+                        "FROM metadata_text_dictionary t "
+                        "JOIN title_names_packed p ON p.text_id=t.id "
+                        "JOIN metadata_identity_dictionary i ON i.id=p.identity_id "
+                        "JOIN metadata_language_dictionary l ON l.id=p.language_id "
+                        f"WHERE {where} ORDER BY i.provider, i.external_id, l.tag, t.name LIMIT ?",
+                        params,
+                    )
+                ]
+            except sqlite3.OperationalError as exc:
+                if not str(exc).startswith("no such table: "):
+                    raise
+            where = "normalized_name=?"
+            if language is not None:
+                where += " AND language=?"
+            try:
+                return [
+                    dict(row)
+                    for row in conn.execute(
+                        "SELECT DISTINCT provider, external_id, language, name FROM title_names "
+                        f"WHERE {where} ORDER BY provider, external_id, language, name LIMIT ?",
+                        params,
+                    )
+                ]
+            except sqlite3.OperationalError as exc:
+                if str(exc) == "no such table: title_names":
+                    return []
+                raise
