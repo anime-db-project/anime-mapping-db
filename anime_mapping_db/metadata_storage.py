@@ -77,7 +77,7 @@ def compact_metadata(conn: sqlite3.Connection) -> None:
         return
     for role, columns in _DICT_COLUMNS.items():
         selections = [
-            f"SELECT {','.join(source)} FROM {table}"
+            f"SELECT DISTINCT {','.join(source)} FROM {table}"
             for table, layout in layouts.items()
             for name, source in layout
             if name.removeprefix("target_") == role
@@ -88,8 +88,10 @@ def compact_metadata(conn: sqlite3.Connection) -> None:
         definition = ",".join(f"{column} TEXT NOT NULL" for column in columns)
         packed = ",".join(columns)
         conn.execute(
-            f"CREATE TABLE {dictionary}(id INTEGER PRIMARY KEY,{definition},"
-            f"UNIQUE({packed}))"
+            f"CREATE TABLE {dictionary}(id INTEGER PRIMARY KEY,{definition})"
+        )
+        conn.execute(
+            f"CREATE UNIQUE INDEX {dictionary}_encode ON {dictionary}({packed})"
         )
         conn.execute(
             f"INSERT INTO {dictionary}({packed}) "
@@ -159,3 +161,8 @@ def compact_metadata(conn: sqlite3.Connection) -> None:
             raise RuntimeError(f"Metadata content changed: {table}")
         conn.execute(f"DROP TABLE {table}")
         conn.execute(f"CREATE VIEW {table} AS {decoded}")
+
+    # Original text is not a lookup key in the read-only database. Keep only
+    # the smaller normalized-name search index after exact conversion.
+    if "title_names" in layouts:
+        conn.execute("DROP INDEX metadata_text_dictionary_encode")
