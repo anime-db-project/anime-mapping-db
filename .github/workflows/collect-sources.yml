@@ -1,9 +1,6 @@
 name: Collect mapping sources
 
 on:
-  push:
-    branches: [main]
-    paths: [".github/workflows/collect-sources.yml"]
   workflow_dispatch:
     inputs:
       force_all_sources:
@@ -165,7 +162,7 @@ jobs:
       - name: Generate matrix from configured sources
         id: matrix
         env:
-          FORCE_ALL: ${{ github.event_name == 'push' || inputs.force_all_sources }}
+          FORCE_ALL: ${{ inputs.force_all_sources }}
         shell: bash
         run: |
           args=(--previous snapshots)
