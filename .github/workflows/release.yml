@@ -1,6 +1,8 @@
 name: Build mapping release
 
 on:
+  schedule:
+    - cron: "17 4 * * *"
   workflow_call:
     inputs:
       from_collection:
@@ -160,7 +162,7 @@ jobs:
           gh run download "$run_id" --name mapping-source-snapshots --dir snapshots
           echo "available=true" >> "$GITHUB_OUTPUT"
 
-      - name: Compare collected snapshot fingerprint before building
+      - name: Compare collected snapshot fingerprint and release format before building
         id: preflight
         if: steps.snapshots.outputs.available == 'true'
         env:
@@ -338,7 +340,7 @@ jobs:
 
       - name: No source changes
         if: steps.preflight.outputs.build == 'false'
-        run: echo "Collected source fingerprint is unchanged; build and release skipped."
+        run: echo "Collected source fingerprint and release format are unchanged; build and release skipped."
 
       - name: Existing tagged release
         if: steps.existing_release.outputs.exists == 'true'

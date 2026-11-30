@@ -14,6 +14,7 @@ from anime_mapping_db.collectors.malsync_authorized import (
     normalize_authorized,
 )
 from anime_mapping_db.pipeline.release import source_fingerprint
+from anime_mapping_db.storage.distribution import STORAGE_PROFILE
 from anime_mapping_db.pipeline.updater import _download, _sha256_file, _utc_now
 
 
@@ -314,7 +315,11 @@ def compare(directory: Path, previous: dict, *, force: bool = False) -> bool:
             f"Refusing release with missing published sources: {sorted(missing)}"
         )
     current = source_fingerprint(list(entries.values()))
-    return force or current != previous.get("source_fingerprint")
+    storage = previous.get("storage", {})
+    format_changed = bool(previous.get("release_tag")) and (
+        storage.get("profile") != STORAGE_PROFILE
+    )
+    return force or format_changed or current != previous.get("source_fingerprint")
 
 
 def main() -> None:

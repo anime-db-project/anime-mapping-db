@@ -9,6 +9,7 @@ from anime_mapping_db.config import MappingSourceSpec
 from anime_mapping_db.database import MappingRecord
 from anime_mapping_db.pipeline.snapshots import collect, compare, load_snapshot
 from anime_mapping_db.pipeline.updater import update_mapping_database
+from anime_mapping_db.storage.distribution import STORAGE_PROFILE
 
 
 class SnapshotTests(unittest.TestCase):
@@ -58,6 +59,14 @@ class SnapshotTests(unittest.TestCase):
             ):
                 self.assertFalse(compare(snapshots, first))
                 self.assertTrue(compare(snapshots, first, force=True))
+                previous = {
+                    **first,
+                    "release_tag": "v1",
+                    "storage": {"profile": "compact-v1"},
+                }
+                self.assertTrue(compare(snapshots, previous))
+                previous["storage"]["profile"] = STORAGE_PROFILE
+                self.assertFalse(compare(snapshots, previous))
                 self.assertIsNotNone(update_mapping_database(snapshot_dir=snapshots))
             with patch(
                 "anime_mapping_db.pipeline.snapshots._download",
