@@ -10,8 +10,6 @@ from contextlib import closing
 from pathlib import Path
 from urllib.parse import parse_qsl, quote, urlsplit
 
-import ijson
-
 from anime_mapping_db.storage.read_session import ReadSessionMixin
 
 TITLE_URL_PROFILE = "observed-url-parts-v1"
@@ -250,6 +248,8 @@ def _binding(binding, field):
 
 
 def _claims(importer: str, path: Path):
+    import ijson
+
     # Raw aggregate sources already supply the exact card URLs.
     if importer == "manami":
         with path.open(encoding="utf-8") as handle:
