@@ -118,10 +118,10 @@ class TitleDistributionTests(unittest.TestCase):
                     )
                     self.assertEqual(
                         conn.execute(
-                            "SELECT COUNT(*) FROM metadata_provenance_dictionary"
+                            "SELECT COUNT(*) FROM metadata_claim_dictionary"
                         ).fetchone()[0],
                         conn.execute(
-                            "SELECT COUNT(*) FROM (SELECT DISTINCT dataset,source_field FROM title_names)"
+                            "SELECT COUNT(*) FROM (SELECT DISTINCT kind,dataset,source_field FROM title_names)"
                         ).fetchone()[0],
                     )
                     self.assertEqual(

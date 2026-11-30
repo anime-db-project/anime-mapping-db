@@ -5,6 +5,8 @@ from collections import Counter, defaultdict
 from contextlib import closing
 from dataclasses import asdict, dataclass
 from pathlib import Path
+
+from anime_mapping_db.read_session import ReadSessionMixin
 from typing import Iterable, Mapping
 
 ANCHOR_NAMESPACE = "amdb"
@@ -423,10 +425,11 @@ def materialize_anchor_index(
     )
 
 
-class AnchorResolver:
+class AnchorResolver(ReadSessionMixin):
     """Resolve public ``amdb:<anchor_id>`` identities without exposing entity_id."""
 
     def __init__(self, path: Path) -> None:
+        super().__init__()
         self.path = Path(path)
 
     def _connect(self) -> sqlite3.Connection:
@@ -443,7 +446,7 @@ class AnchorResolver:
         }
         if not normalized or not self.path.is_file():
             return None
-        with closing(self._connect()) as conn:
+        with self._read_connection() as conn:
             found: set[tuple[int, int]] = set()
             from anime_mapping_db.identifier_types import canonical_alias
 
@@ -472,7 +475,7 @@ class AnchorResolver:
         anchor_id = parse_anchor(anchor)
         if not self.path.is_file():
             return {}
-        with closing(self._connect()) as conn:
+        with self._read_connection() as conn:
             rows = conn.execute(
                 """
                 SELECT n.provider, n.external_id

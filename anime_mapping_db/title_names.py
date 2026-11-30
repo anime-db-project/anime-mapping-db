@@ -13,6 +13,8 @@ from anime_mapping_db.title_catalogue_specs import CATALOGUES
 from contextlib import closing
 from pathlib import Path
 
+from anime_mapping_db.read_session import ReadSessionMixin
+
 # A title in Latin script alone cannot establish English versus Japanese romaji.
 # Explicit language annotations can be added independently of the table schema.
 LANGUAGE_TAG = re.compile(
@@ -280,18 +282,20 @@ def write_title_names(
     )
 
 
-class TitleNameResolver:
+class TitleNameResolver(ReadSessionMixin):
     """Read direct name claims without merging titles on textual similarity."""
 
     def __init__(self, path: Path) -> None:
+        super().__init__()
         self.path = Path(path)
+
+    def _connect(self) -> sqlite3.Connection:
+        return sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
 
     def names(self, provider: str, external_id: str) -> list[dict]:
         if not self.path.is_file():
             return []
-        with closing(
-            sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
-        ) as conn:
+        with self._read_connection() as conn:
             conn.row_factory = sqlite3.Row
             try:
                 return [
@@ -315,9 +319,7 @@ class TitleNameResolver:
         members = AnchorResolver(self.path).ids_for(anchor)
         if not members:
             return []
-        with closing(
-            sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
-        ) as conn:
+        with self._read_connection() as conn:
             if not conn.execute(
                 "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type IN ('table','view')"
             ).fetchone():
@@ -343,9 +345,7 @@ class TitleNameResolver:
     ) -> list[dict]:
         if not 1 <= limit <= 1000:
             raise ValueError("Invalid title search limit")
-        with closing(
-            sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
-        ) as conn:
+        with self._read_connection() as conn:
             conn.row_factory = sqlite3.Row
             key = name_key(name)
             params = (key, limit) if language is None else (key, language, limit)

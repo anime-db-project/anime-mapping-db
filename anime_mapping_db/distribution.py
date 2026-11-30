@@ -11,7 +11,7 @@ from anime_mapping_db.title_names import create_title_names
 from anime_mapping_db.title_catalogues import create_catalogue_tables
 from anime_mapping_db.source_references import create_kodik_tables
 
-STORAGE_PROFILE = "compact-v3"
+STORAGE_PROFILE = "compact-v4"
 
 
 def _verify(path: Path) -> None:
