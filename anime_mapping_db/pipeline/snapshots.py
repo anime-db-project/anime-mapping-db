@@ -15,6 +15,7 @@ from anime_mapping_db.collectors.malsync_authorized import (
 )
 from anime_mapping_db.pipeline.release import source_fingerprint
 from anime_mapping_db.storage.distribution import STORAGE_PROFILE
+from anime_mapping_db.config.title_languages import TITLE_LANGUAGE_PROFILE
 from anime_mapping_db.pipeline.updater import _download, _sha256_file, _utc_now
 
 
@@ -318,6 +319,7 @@ def compare(directory: Path, previous: dict, *, force: bool = False) -> bool:
     storage = previous.get("storage", {})
     format_changed = bool(previous.get("release_tag")) and (
         storage.get("profile") != STORAGE_PROFILE
+        or storage.get("title_language_profile") != TITLE_LANGUAGE_PROFILE
     )
     return force or format_changed or current != previous.get("source_fingerprint")
 

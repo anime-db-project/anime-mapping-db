@@ -5,7 +5,6 @@ from __future__ import annotations
 import csv
 import json
 from xml.etree.ElementTree import iterparse
-import re
 import sqlite3
 import unicodedata
 
@@ -15,11 +14,9 @@ from pathlib import Path
 
 from anime_mapping_db.storage.read_session import ReadSessionMixin
 
-# A title in Latin script alone cannot establish English versus Japanese romaji.
-# Explicit language annotations can be added independently of the table schema.
-LANGUAGE_TAG = re.compile(
-    r"[a-z]{2,8}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?(?:-[a-z0-9]{4,8})*(?:-[a-z0-9](?:-[a-z0-9]{2,8})+)*"
-)
+# Retain the public regex export used by collectors and older integrations.
+from anime_mapping_db.config.title_languages import LANGUAGE_TAG as LANGUAGE_TAG
+from anime_mapping_db.config.title_languages import canonical_language
 
 # AOD already includes names in its existing downloadable JSONL snapshot.
 # Native API collectors project only name fields alongside their IDs.
@@ -240,8 +237,20 @@ def write_title_names(
             ).fetchone():
                 conn.executemany(
                     "INSERT OR IGNORE INTO title_names VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    prior.execute(
-                        "SELECT * FROM title_names WHERE dataset=?", (dataset,)
+                    (
+                        (
+                            provider,
+                            external,
+                            canonical_language(language, importer=importer),
+                            kind,
+                            name,
+                            normalized,
+                            source,
+                            field,
+                        )
+                        for provider, external, language, kind, name, normalized, source, field in prior.execute(
+                            "SELECT * FROM title_names WHERE dataset=?", (dataset,)
+                        )
                     ),
                 )
         return
@@ -254,13 +263,11 @@ def write_title_names(
                 if not isinstance(claim, dict):
                     continue
                 name = clean_name(claim.get("name"))
-                language = claim.get("language")
+                language = canonical_language(claim.get("language"), importer=importer)
                 kind = claim.get("kind")
                 field = claim.get("field")
                 if (
                     name is None
-                    or not isinstance(language, str)
-                    or not LANGUAGE_TAG.fullmatch(language)
                     or kind not in ("primary", "original", "alias")
                     or not isinstance(field, str)
                     or not 1 <= len(field) <= 100
@@ -348,12 +355,21 @@ class TitleNameResolver(ReadSessionMixin):
         with self._read_connection() as conn:
             conn.row_factory = sqlite3.Row
             key = name_key(name)
-            params = (key, limit) if language is None else (key, language, limit)
+            canonical = canonical_language(language) if language is not None else None
+            if language is None:
+                params = (key, limit)
+                condition = ""
+            elif canonical == language:
+                params = (key, canonical, limit)
+                condition = "=?"
+            else:
+                params = (key, canonical, language, limit)
+                condition = " IN (?,?)"
             # Search needs neither provenance nor the title kind. Skip those joins
             # for compact release databases, while retaining the staging/legacy path.
             where = "t.normalized_name=?"
             if language is not None:
-                where += " AND l.tag=?"
+                where += " AND l.tag" + condition
             try:
                 return [
                     dict(row)
@@ -372,7 +388,7 @@ class TitleNameResolver(ReadSessionMixin):
                     raise
             where = "normalized_name=?"
             if language is not None:
-                where += " AND language=?"
+                where += " AND language" + condition
             try:
                 return [
                     dict(row)
