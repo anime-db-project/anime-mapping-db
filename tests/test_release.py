@@ -13,7 +13,7 @@ import zstandard as zstd
 
 from anime_mapping_db.config import MappingSourceSpec
 from anime_mapping_db.database import MappingDatabaseBuilder, MappingRecord
-from anime_mapping_db.release import (
+from anime_mapping_db.pipeline.release import (
     TEXT_EXPORT_FIELDS,
     TEXT_EXPORT_SCHEMA_VERSION,
     package_release,

@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from anime_mapping_db.config import MappingSourceSpec
 from anime_mapping_db.database import MappingDatabaseBuilder, MappingRecord
-from anime_mapping_db.updater import _source_due, update_mapping_database
+from anime_mapping_db.pipeline.updater import _source_due, update_mapping_database
 
 
 class MappingUpdaterTests(unittest.TestCase):
@@ -48,22 +48,29 @@ class MappingUpdaterTests(unittest.TestCase):
             )
 
         with (
-            patch("anime_mapping_db.updater.SOURCE_SPECS", (spec,)),
+            patch("anime_mapping_db.pipeline.updater.SOURCE_SPECS", (spec,)),
             patch(
-                "anime_mapping_db.updater.mappings_db_path", return_value=self.runtime
+                "anime_mapping_db.pipeline.updater.mappings_db_path",
+                return_value=self.runtime,
             ),
             patch(
-                "anime_mapping_db.updater.mappings_evidence_db_path",
+                "anime_mapping_db.pipeline.updater.mappings_evidence_db_path",
                 return_value=self.evidence,
             ),
             patch(
-                "anime_mapping_db.updater.mappings_keep_previous", return_value=False
+                "anime_mapping_db.pipeline.updater.mappings_keep_previous",
+                return_value=False,
             ),
             patch(
-                "anime_mapping_db.updater.mappings_keep_downloads", return_value=False
+                "anime_mapping_db.pipeline.updater.mappings_keep_downloads",
+                return_value=False,
             ),
-            patch("anime_mapping_db.updater._download", side_effect=fake_download),
-            patch.dict("anime_mapping_db.updater.IMPORTERS", {"test": fake_importer}),
+            patch(
+                "anime_mapping_db.pipeline.updater._download", side_effect=fake_download
+            ),
+            patch.dict(
+                "anime_mapping_db.pipeline.updater.IMPORTERS", {"test": fake_importer}
+            ),
         ):
             stats = update_mapping_database(force=True)
 
@@ -106,64 +113,47 @@ class MappingUpdaterTests(unittest.TestCase):
             return "same-sha"
 
         with (
-            patch("anime_mapping_db.updater.SOURCE_SPECS", (spec,)),
+            patch("anime_mapping_db.pipeline.updater.SOURCE_SPECS", (spec,)),
             patch(
-                "anime_mapping_db.updater.mappings_db_path", return_value=self.runtime
+                "anime_mapping_db.pipeline.updater.mappings_db_path",
+                return_value=self.runtime,
             ),
             patch(
-                "anime_mapping_db.updater.mappings_evidence_db_path",
+                "anime_mapping_db.pipeline.updater.mappings_evidence_db_path",
                 return_value=self.evidence,
             ),
             patch(
-                "anime_mapping_db.updater.mappings_update_max_age_hours",
+                "anime_mapping_db.pipeline.updater.mappings_update_max_age_hours",
                 return_value=1.0,
             ),
-            patch("anime_mapping_db.updater._download", side_effect=fake_download),
+            patch(
+                "anime_mapping_db.pipeline.updater._download", side_effect=fake_download
+            ),
         ):
             self.assertIsNone(update_mapping_database(force=False))
         self.assertEqual(self.runtime.stat().st_ino, inode_before)
 
-    def test_initial_wikidata_failure_uses_bundled_bootstrap_snapshot(self) -> None:
+    def test_initial_wikidata_failure_has_no_bundled_snapshot(self) -> None:
         spec = MappingSourceSpec(
-            name="Wikidata/Bahamut Animation Crazy",
-            url="https://query.wikidata.org/sparql?query=test",
-            importer="wikidata_bahamut",
-            required=False,
-            license_note="Wikidata structured data is CC0 1.0.",
-            check_interval="wikidata",
+            "Wikidata/Bahamut Animation Crazy",
+            "https://query.wikidata.org/sparql?query=test",
+            "wikidata_bahamut",
+            False,
+            "CC0",
         )
+        from anime_mapping_db.pipeline.snapshots import collect, load_snapshot
 
-        with (
-            patch("anime_mapping_db.updater.SOURCE_SPECS", (spec,)),
-            patch(
-                "anime_mapping_db.updater.mappings_db_path", return_value=self.runtime
-            ),
-            patch(
-                "anime_mapping_db.updater.mappings_evidence_db_path",
-                return_value=self.evidence,
-            ),
-            patch(
-                "anime_mapping_db.updater.mappings_keep_previous", return_value=False
-            ),
-            patch(
-                "anime_mapping_db.updater.mappings_keep_downloads", return_value=False
-            ),
-            patch(
-                "anime_mapping_db.updater._download",
-                side_effect=RuntimeError("WDQS unavailable"),
-            ),
+        snapshots = self.root / "snapshots"
+        with patch(
+            "anime_mapping_db.pipeline.snapshots._download",
+            side_effect=RuntimeError("WDQS unavailable"),
         ):
-            stats = update_mapping_database(force=True)
-
-        self.assertIsNotNone(stats)
-        assert stats is not None
-        self.assertEqual(stats.datasets, 1)
-        self.assertEqual(stats.records, 777)
-        with closing(sqlite3.connect(self.runtime)) as conn:
-            failures = conn.execute(
-                "SELECT value FROM metadata WHERE key='optional_failures'"
-            ).fetchone()[0]
-        self.assertIn("bundled CC0 bootstrap snapshot used", failures)
+            manifest = collect(snapshots, (spec,))
+        self.assertEqual(manifest["sources"], [])
+        self.assertEqual(load_snapshot(snapshots, (spec,)), {})
+        self.assertFalse(
+            (Path(__file__).parents[1] / "anime_mapping_db/bootstrap").exists()
+        )
 
     def test_supplemental_source_runs_after_provisional_base_graph(self) -> None:
         base = MappingSourceSpec(
@@ -202,24 +192,33 @@ class MappingUpdaterTests(unittest.TestCase):
             )
 
         with (
-            patch("anime_mapping_db.updater.SOURCE_SPECS", (base, supplemental)),
             patch(
-                "anime_mapping_db.updater.mappings_db_path", return_value=self.runtime
+                "anime_mapping_db.pipeline.updater.SOURCE_SPECS", (base, supplemental)
             ),
             patch(
-                "anime_mapping_db.updater.mappings_evidence_db_path",
+                "anime_mapping_db.pipeline.updater.mappings_db_path",
+                return_value=self.runtime,
+            ),
+            patch(
+                "anime_mapping_db.pipeline.updater.mappings_evidence_db_path",
                 return_value=self.evidence,
             ),
             patch(
-                "anime_mapping_db.updater.mappings_keep_previous", return_value=False
+                "anime_mapping_db.pipeline.updater.mappings_keep_previous",
+                return_value=False,
             ),
             patch(
-                "anime_mapping_db.updater.mappings_keep_downloads", return_value=False
+                "anime_mapping_db.pipeline.updater.mappings_keep_downloads",
+                return_value=False,
             ),
-            patch("anime_mapping_db.updater._download", side_effect=fake_download),
-            patch.dict("anime_mapping_db.updater.IMPORTERS", {"base": base_importer}),
+            patch(
+                "anime_mapping_db.pipeline.updater._download", side_effect=fake_download
+            ),
             patch.dict(
-                "anime_mapping_db.updater.SUPPLEMENTAL_IMPORTERS",
+                "anime_mapping_db.pipeline.updater.IMPORTERS", {"base": base_importer}
+            ),
+            patch.dict(
+                "anime_mapping_db.pipeline.updater.SUPPLEMENTAL_IMPORTERS",
                 {"animeapi": aggregate_importer},
             ),
         ):
@@ -241,11 +240,11 @@ class MappingUpdaterTests(unittest.TestCase):
         state = {"fixture": ("sha", checked)}
         with (
             patch(
-                "anime_mapping_db.updater.mappings_update_max_age_hours",
+                "anime_mapping_db.pipeline.updater.mappings_update_max_age_hours",
                 return_value=1.0,
             ),
             patch(
-                "anime_mapping_db.updater.mappings_wikidata_check_interval_hours",
+                "anime_mapping_db.pipeline.updater.mappings_wikidata_check_interval_hours",
                 return_value=168.0,
             ),
         ):

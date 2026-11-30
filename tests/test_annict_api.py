@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import httpx
 
-from anime_mapping_db.annict_api import fetch_catalog
+from anime_mapping_db.collectors.annict_api import fetch_catalog
 
 
 class AnnictTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class AnnictTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
         ):
             rows = fetch_catalog(client, "https://example.invalid/works")
         self.assertEqual(len(rows), 51)

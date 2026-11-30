@@ -6,9 +6,9 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-from anime_mapping_db.malsync_authorized import PROVIDERS
+from anime_mapping_db.collectors.malsync_authorized import PROVIDERS
 from anime_mapping_db.native_ids import ANCHORS, positive_id
-from anime_mapping_db.title_catalogue_specs import CATALOGUES
+from anime_mapping_db.config.title_catalogue_specs import CATALOGUES
 
 _NATIVE = {
     *CATALOGUES,
@@ -48,7 +48,7 @@ def catalogue_stats(importer: str, path: Path | None) -> dict | None:
     with_id = sum(bool(values) for values in anchors.values())
     extra = {}
     if importer == "animeon":
-        from anime_mapping_db.animeon import REFERENCE_SCOPES
+        from anime_mapping_db.collectors.animeon import REFERENCE_SCOPES
 
         extra = {
             "details_collected": sum(row.get("detail_status") == "ok" for row in rows),

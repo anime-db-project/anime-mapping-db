@@ -1,6 +1,6 @@
 import unittest
 
-from anime_mapping_db.title_catalogues import (
+from anime_mapping_db.collectors.title_catalogues import (
     project_animethemes,
     project_bangumi,
     project_hikka,

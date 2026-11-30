@@ -8,7 +8,11 @@ from pathlib import Path
 
 import httpx
 
-from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
+from anime_mapping_db.collectors.crawler_policy import (
+    PacedClient,
+    load_policy,
+    user_agent,
+)
 from anime_mapping_db.native_ids import positive_id
 from anime_mapping_db.title_names import clean_name
 

@@ -171,7 +171,7 @@ jobs:
           set -euo pipefail
           # Fail closed on release lookup errors rather than treating them as changes.
           gh release download --pattern manifest.json --output previous-manifest.json
-          python -m anime_mapping_db.snapshots compare \
+          python -m anime_mapping_db.pipeline.snapshots compare \
             --directory snapshots --previous previous-manifest.json \
             >> "$GITHUB_OUTPUT"
 
@@ -247,7 +247,7 @@ jobs:
       - name: Verify packaged source fingerprint
         if: steps.preflight.outputs.build == 'true'
         run: |
-          python -m anime_mapping_db.snapshots verify-release \
+          python -m anime_mapping_db.pipeline.snapshots verify-release \
             --directory snapshots --release release/manifest.json
 
       - name: Benchmark released SQLite
@@ -263,7 +263,7 @@ jobs:
       - name: Generate release statistics and notes
         if: steps.preflight.outputs.build == 'true'
         run: |
-          python -m anime_mapping_db.release_report \
+          python -m anime_mapping_db.reporting.release_report \
             --manifest release/manifest.json \
             --runtime release/mappings.db \
             --evidence data/mappings/mappings-evidence.db \

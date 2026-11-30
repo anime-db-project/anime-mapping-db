@@ -14,7 +14,11 @@ from urllib.parse import quote, urlsplit
 
 import httpx
 
-from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
+from anime_mapping_db.collectors.crawler_policy import (
+    PacedClient,
+    load_policy,
+    user_agent,
+)
 from anime_mapping_db.database import MappingRecord
 from anime_mapping_db.native_ids import enrich_native_ids, positive_id
 from anime_mapping_db.title_names import project_names

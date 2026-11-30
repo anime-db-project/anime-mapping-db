@@ -6,7 +6,7 @@ from urllib.parse import parse_qs
 
 import httpx
 
-from anime_mapping_db.kodik_audit import audit, next_cursor
+from anime_mapping_db.reporting.kodik_audit import audit, next_cursor
 
 
 class KodikAuditTests(unittest.TestCase):
@@ -61,7 +61,7 @@ class KodikAuditTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
         ):
             report = audit(client, "own-token")
         self.assertEqual(len(requests), 2)

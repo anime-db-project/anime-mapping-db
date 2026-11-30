@@ -68,11 +68,11 @@
     "enabled": true,
     "max_requests": 500,
     "per_second": 1,
-    "per_minute": 15,
-    "per_hour": 600,
+    "per_minute": 18,
+    "per_hour": 800,
     "delay_seconds": [
-      4,
-      5
+      3.2,
+      4.2
     ],
     "retry_429_wait_seconds": 30,
     "max_429_wait_seconds": 60
@@ -237,11 +237,11 @@
     "enabled": true,
     "max_requests": 2500,
     "per_second": 1,
-    "per_minute": 20,
-    "per_hour": 900,
+    "per_minute": 24,
+    "per_hour": 1150,
     "delay_seconds": [
-      3,
-      4
+      2.5,
+      3.2
     ],
     "retry_429_wait_seconds": 30,
     "max_429_wait_seconds": 60
@@ -263,11 +263,11 @@
     "enabled": true,
     "max_requests": 2000,
     "per_second": 1,
-    "per_minute": 15,
-    "per_hour": 600,
+    "per_minute": 17,
+    "per_hour": 750,
     "delay_seconds": [
-      4,
-      5
+      3.5,
+      4.5
     ],
     "retry_429_wait_seconds": 30,
     "max_429_wait_seconds": 60
@@ -289,11 +289,11 @@
     "enabled": true,
     "max_requests": 2000,
     "per_second": 1,
-    "per_minute": 20,
-    "per_hour": 900,
+    "per_minute": 30,
+    "per_hour": 1500,
     "delay_seconds": [
-      3,
-      4
+      2.0,
+      2.8
     ],
     "retry_429_wait_seconds": 30,
     "max_429_wait_seconds": 60
@@ -315,11 +315,11 @@
     "enabled": true,
     "max_requests": 2000,
     "per_second": 1,
-    "per_minute": 20,
-    "per_hour": 900,
+    "per_minute": 24,
+    "per_hour": 1150,
     "delay_seconds": [
-      3,
-      4
+      2.5,
+      3.2
     ],
     "retry_429_wait_seconds": 30,
     "max_429_wait_seconds": 60
@@ -393,11 +393,11 @@
     "enabled": true,
     "max_requests": 550,
     "per_second": 1,
-    "per_minute": 20,
-    "per_hour": 900,
+    "per_minute": 22,
+    "per_hour": 1000,
     "delay_seconds": [
-      3,
-      4
+      2.8,
+      3.6
     ],
     "retry_429_wait_seconds": 30,
     "max_429_wait_seconds": 60

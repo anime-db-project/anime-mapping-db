@@ -1,7 +1,7 @@
 from unittest import TestCase
 from unittest.mock import Mock
 
-from anime_mapping_db.malsync_native import enrich_animelib_titles
+from anime_mapping_db.collectors.malsync_native import enrich_animelib_titles
 
 
 class AnimeLibDetailTests(TestCase):

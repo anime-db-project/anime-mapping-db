@@ -10,9 +10,10 @@ from unittest.mock import patch
 
 import httpx
 
-from anime_mapping_db import IdentifierResolver, animeon
+from anime_mapping_db import IdentifierResolver
+from anime_mapping_db.collectors import animeon
 from anime_mapping_db.identifier_types import canonical_alias
-from anime_mapping_db.kodik_materials import fetch_catalogue
+from anime_mapping_db.collectors.kodik_materials import fetch_catalogue
 from anime_mapping_db.source_references import (
     write_animeon_references,
     write_kodik_references,
@@ -72,7 +73,7 @@ class TypedIdentifierTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(response)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
         ):
             rows = fetch_catalogue(client, "fixture-token")
         with tempfile.TemporaryDirectory() as tmp:
@@ -96,7 +97,7 @@ class TypedIdentifierTests(unittest.TestCase):
 
     def test_compaction_preserves_scoped_tables(self) -> None:
         from anime_mapping_db.database import MappingDatabaseBuilder
-        from anime_mapping_db.distribution import (
+        from anime_mapping_db.storage.distribution import (
             compact_evidence_database,
             compact_runtime_database,
         )

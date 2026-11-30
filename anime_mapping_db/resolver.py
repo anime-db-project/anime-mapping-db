@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from anime_mapping_db.read_session import ReadSessionMixin
+from anime_mapping_db.storage.read_session import ReadSessionMixin
 from typing import Mapping
 from contextlib import closing
 

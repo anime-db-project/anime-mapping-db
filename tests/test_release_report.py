@@ -9,8 +9,8 @@ from unittest.mock import patch
 
 import httpx
 
-from anime_mapping_db.crawler_policy import PacedClient, SourcePolicy
-from anime_mapping_db.release_report import build_report, render
+from anime_mapping_db.collectors.crawler_policy import PacedClient, SourcePolicy
+from anime_mapping_db.reporting.release_report import build_report, render
 
 
 class CrawlerPolicyTests(unittest.TestCase):
@@ -23,7 +23,7 @@ class CrawlerPolicyTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep") as sleep,
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep") as sleep,
         ):
             paced = PacedClient(client, policy)
             self.assertEqual(paced.get("https://example.invalid").status_code, 200)
@@ -38,7 +38,7 @@ class CrawlerPolicyTests(unittest.TestCase):
         )
         with (
             httpx.Client(transport=transport) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep") as sleep,
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep") as sleep,
         ):
             with self.assertRaises(httpx.HTTPStatusError):
                 PacedClient(client, policy).get("https://example.invalid")

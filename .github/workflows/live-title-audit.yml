@@ -33,7 +33,7 @@ jobs:
           MAPPINGS_IMDB_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_IMDB_TITLES_PERMISSION_CONFIRMED }}
           MAPPINGS_ANISEARCH_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANISEARCH_TITLES_PERMISSION_CONFIRMED }}
           MAPPINGS_YUMMYANI_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_YUMMYANI_PERMISSION_CONFIRMED }}
-        run: python -m anime_mapping_db.live_title_audit
+        run: python -m anime_mapping_db.reporting.live_title_audit
       - uses: actions/upload-artifact@v4
         with:
           name: live-title-api-diagnostics

@@ -20,7 +20,7 @@ from xml.etree.ElementTree import iterparse
 
 import httpx
 
-from anime_mapping_db.crawler_policy import (
+from anime_mapping_db.collectors.crawler_policy import (
     PacedClient,
     load_policy,
     retry_after,
@@ -34,7 +34,7 @@ from anime_mapping_db.title_names import (
 )
 
 # Importer, public identity namespace, verified API family or official dump.
-from anime_mapping_db.title_catalogue_specs import CATALOGUES
+from anime_mapping_db.config.title_catalogue_specs import CATALOGUES
 from anime_mapping_db.title_names import NATIVE_SOURCES
 
 CROSSREFS = {

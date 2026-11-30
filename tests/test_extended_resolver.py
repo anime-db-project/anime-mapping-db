@@ -10,7 +10,7 @@ from pathlib import Path
 from anime_mapping_db.extended_resolver import ExtendedResolver
 from anime_mapping_db.identifier_types import create_identifier_tables
 from anime_mapping_db.source_references import create_kodik_tables
-from anime_mapping_db.title_catalogues import project_wikidata
+from anime_mapping_db.collectors.title_catalogues import project_wikidata
 from anime_mapping_db.title_names import create_title_names
 
 

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from anime_mapping_db.malsync_registry import _anchor, inventory
+from anime_mapping_db.collectors.malsync_registry import _anchor, inventory
 
 
 class MALSyncRegistryTests(unittest.TestCase):

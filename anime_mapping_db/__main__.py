@@ -7,8 +7,8 @@ from pathlib import Path
 
 from anime_mapping_db.anchors import materialize_anchor_index
 from anime_mapping_db.config import mappings_db_path, mappings_evidence_db_path
-from anime_mapping_db.release import package_release
-from anime_mapping_db.updater import (
+from anime_mapping_db.pipeline.release import package_release
+from anime_mapping_db.pipeline.updater import (
     mapping_status,
     update_mapping_database,
     update_if_stale,

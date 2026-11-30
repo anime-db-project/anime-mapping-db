@@ -7,12 +7,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from anime_mapping_db.catalogue_report import catalogue_stats, shrink_reason
-from anime_mapping_db.collection import assemble, collect_one, matrix, source_key
+from anime_mapping_db.reporting.catalogue_report import catalogue_stats, shrink_reason
+from anime_mapping_db.pipeline.collection import (
+    assemble,
+    collect_one,
+    matrix,
+    source_key,
+)
 from anime_mapping_db.config import SOURCE_SPECS, MappingSourceSpec
 from anime_mapping_db.database import MappingRecord
-from anime_mapping_db.malsync_web import WEB_SOURCES
-from anime_mapping_db.snapshots import _normalize_wikidata, load_snapshot
+from anime_mapping_db.collectors.malsync_web import WEB_SOURCES
+from anime_mapping_db.pipeline.snapshots import _normalize_wikidata, load_snapshot
 
 
 class CollectionTests(unittest.TestCase):
@@ -34,7 +39,7 @@ class CollectionTests(unittest.TestCase):
             snapshots = root / "snapshots"
             with (
                 patch.dict("os.environ", {"TEST_SOURCE_KEY": ""}),
-                patch("anime_mapping_db.snapshots._download") as download,
+                patch("anime_mapping_db.pipeline.snapshots._download") as download,
             ):
                 collect_one(part, spec)
                 download.assert_not_called()
@@ -47,7 +52,7 @@ class CollectionTests(unittest.TestCase):
                     "os.environ",
                     {"TEST_SOURCE_KEY": "fixture", "TEST_SOURCE_PERMISSION": "0"},
                 ),
-                patch("anime_mapping_db.snapshots._download") as download,
+                patch("anime_mapping_db.pipeline.snapshots._download") as download,
             ):
                 collect_one(part, spec)
                 download.assert_not_called()
@@ -55,6 +60,50 @@ class CollectionTests(unittest.TestCase):
             report = json.loads((snapshots / "collection-report.json").read_text())
             self.assertEqual(report["sources"][0]["status"], "permission_not_confirmed")
             self.assertTrue(matrix((spec,), snapshots)["include"][0]["due"])
+
+    def test_bahamut_uses_normal_collection_and_retention(self) -> None:
+        import shutil
+
+        spec = next(s for s in SOURCE_SPECS if s.importer == "wikidata_bahamut")
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            parts = root / "parts"
+            part = parts / f"mapping-source-{source_key(spec)}"
+            snapshots = root / "snapshots"
+            payload = {
+                "results": {
+                    "bindings": [
+                        {
+                            "item": {"value": "http://www.wikidata.org/entity/Q1"},
+                            "bahamut": {"value": "123"},
+                            "mal": {"value": "456"},
+                        }
+                    ]
+                }
+            }
+
+            def download(_spec, target):
+                target.write_text(json.dumps(payload), encoding="utf-8")
+
+            with patch(
+                "anime_mapping_db.pipeline.snapshots._download", side_effect=download
+            ):
+                collect_one(part, spec)
+            before = assemble(snapshots, parts, (spec,))
+            entry = load_snapshot(snapshots, (spec,))[spec.name]
+            self.assertEqual(entry["sha256"], before["sources"][0]["sha256"])
+            shutil.rmtree(part)
+            with patch(
+                "anime_mapping_db.pipeline.snapshots._download",
+                side_effect=RuntimeError("offline"),
+            ):
+                collect_one(part, spec)
+            self.assertEqual(assemble(snapshots, parts, (spec,)), before)
+            report = json.loads((snapshots / "collection-report.json").read_text())
+            outcome = report["sources"][0]
+            self.assertEqual(outcome["status"], "retained")
+            self.assertEqual(outcome["retention_reason"], "source_unavailable")
+            self.assertGreaterEqual(outcome["duration_seconds"], 0)
 
     def test_interval_preserves_last_attempt_and_snapshot(self) -> None:
         spec = MappingSourceSpec(
@@ -75,7 +124,9 @@ class CollectionTests(unittest.TestCase):
             def download(_spec, target):
                 target.write_text('[{"id":"one","mal":"101"}]', encoding="utf-8")
 
-            with patch("anime_mapping_db.snapshots._download", side_effect=download):
+            with patch(
+                "anime_mapping_db.pipeline.snapshots._download", side_effect=download
+            ):
                 collect_one(part, spec)
             before = assemble(snapshots, parts, (spec,))
             report_path = snapshots / "collection-report.json"
@@ -90,7 +141,9 @@ class CollectionTests(unittest.TestCase):
             import shutil
 
             shutil.rmtree(part)
-            with patch("anime_mapping_db.snapshots._download") as download_mock:
+            with patch(
+                "anime_mapping_db.pipeline.snapshots._download"
+            ) as download_mock:
                 collect_one(part, spec, deferred=True)
                 download_mock.assert_not_called()
             self.assertEqual(before, assemble(snapshots, parts, (spec,)))
@@ -133,7 +186,8 @@ class CollectionTests(unittest.TestCase):
 
                     shutil.rmtree(part)
                 with patch(
-                    "anime_mapping_db.snapshots._download", side_effect=download
+                    "anime_mapping_db.pipeline.snapshots._download",
+                    side_effect=download,
                 ):
                     collect_one(part, spec)
 
@@ -261,7 +315,10 @@ class CollectionTests(unittest.TestCase):
             self.assertEqual(len(matrix(specs)["include"]), 2)
             with (
                 patch("anime_mapping_db.importers.IMPORTERS", {"base": importer}),
-                patch("anime_mapping_db.snapshots._download", side_effect=download),
+                patch(
+                    "anime_mapping_db.pipeline.snapshots._download",
+                    side_effect=download,
+                ),
             ):
                 collect_parts()
                 first = assemble(snapshots, parts, specs)
@@ -277,7 +334,9 @@ class CollectionTests(unittest.TestCase):
 
             with (
                 patch("anime_mapping_db.importers.IMPORTERS", {"base": importer}),
-                patch("anime_mapping_db.snapshots._download", side_effect=partial),
+                patch(
+                    "anime_mapping_db.pipeline.snapshots._download", side_effect=partial
+                ),
             ):
                 collect_parts()
                 second = assemble(snapshots, parts, specs)

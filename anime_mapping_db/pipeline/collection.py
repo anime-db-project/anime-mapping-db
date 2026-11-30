@@ -11,11 +11,11 @@ from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
-from anime_mapping_db.catalogue_report import catalogue_stats, shrink_reason
+from anime_mapping_db.reporting.catalogue_report import catalogue_stats, shrink_reason
 from anime_mapping_db.config import SOURCE_SPECS, MappingSourceSpec, source_preflight
-from anime_mapping_db.release import source_fingerprint
-from anime_mapping_db.snapshots import _filename, collect, load_snapshot
-from anime_mapping_db.updater import _utc_now
+from anime_mapping_db.pipeline.release import source_fingerprint
+from anime_mapping_db.pipeline.snapshots import _filename, collect, load_snapshot
+from anime_mapping_db.pipeline.updater import _utc_now
 
 
 def source_key(spec: MappingSourceSpec) -> str:
@@ -146,6 +146,7 @@ def assemble(
         if len(result) != 1 or result[0]["source"] != spec.name:
             raise ValueError(f"Unexpected source report for {spec.name}")
         status = result[0]["status"]
+        # Accept historical bootstrap artifacts for backward compatibility only.
         if status not in {
             "updated",
             "unchanged",

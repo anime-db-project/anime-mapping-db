@@ -5,9 +5,9 @@ from unittest.mock import patch
 
 import httpx
 
-from anime_mapping_db.crawler_policy import PacedClient, load_policy
+from anime_mapping_db.collectors.crawler_policy import PacedClient, load_policy
 
-from anime_mapping_db.title_catalogues import (
+from anime_mapping_db.collectors.title_catalogues import (
     language_tag,
     project_anilist,
     project_kitsu,
@@ -81,8 +81,8 @@ class TitleCatalogueTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
-            patch("anime_mapping_db.title_catalogues.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.title_catalogues.time.sleep"),
         ):
             paced = PacedClient(client, load_policy("titles_wikidata"))
             self.assertEqual(wikidata_entities(paced, ["Q1"])["Q1"]["id"], "Q1")

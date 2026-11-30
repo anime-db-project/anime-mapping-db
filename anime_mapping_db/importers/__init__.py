@@ -2,15 +2,15 @@ from __future__ import annotations
 
 from functools import partial
 
-from anime_mapping_db.title_catalogues import import_catalogue
-from anime_mapping_db.title_catalogue_specs import CATALOGUES
-from anime_mapping_db.allanime import import_allanime
-from anime_mapping_db.kodik_materials import import_kodik
-from anime_mapping_db.kodik_dictionary import import_dictionary
-from anime_mapping_db.animeon import import_animeon
-from anime_mapping_db.aniliberty import import_aniliberty_enrichment
-from anime_mapping_db.anime365 import import_anime365_enrichment
-from anime_mapping_db.annict_api import import_annict_api
+from anime_mapping_db.collectors.title_catalogues import import_catalogue
+from anime_mapping_db.config.title_catalogue_specs import CATALOGUES
+from anime_mapping_db.collectors.allanime import import_allanime
+from anime_mapping_db.collectors.kodik_materials import import_kodik
+from anime_mapping_db.collectors.kodik_dictionary import import_dictionary
+from anime_mapping_db.collectors.animeon import import_animeon
+from anime_mapping_db.collectors.aniliberty import import_aniliberty_enrichment
+from anime_mapping_db.collectors.anime365 import import_anime365_enrichment
+from anime_mapping_db.collectors.annict_api import import_annict_api
 from anime_mapping_db.importers.aggregate_urls import (
     import_animap_id,
     import_athanasso,
@@ -41,8 +41,8 @@ from anime_mapping_db.importers.malsync import (
     import_malsync_netflix,
 )
 from anime_mapping_db.importers.media_index import import_media_index_enrichment
-from anime_mapping_db.malsync_authorized import AUTHORIZED_IMPORTERS
-from anime_mapping_db.malsync_native import (
+from anime_mapping_db.collectors.malsync_authorized import AUTHORIZED_IMPORTERS
+from anime_mapping_db.collectors.malsync_native import (
     import_adkami,
     import_anidream,
     import_animelib,
@@ -55,7 +55,7 @@ from anime_mapping_db.importers.wikidata import (
     import_wikidata_bahamut,
     import_wikidata_enrichment,
 )
-from anime_mapping_db.yummyani import import_yummyani
+from anime_mapping_db.collectors.yummyani import import_yummyani
 
 IMPORTERS = {
     "fribb": import_fribb,

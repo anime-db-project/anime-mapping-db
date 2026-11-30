@@ -11,9 +11,13 @@ import httpx
 
 from anime_mapping_db.anchors import _union_find_components
 from anime_mapping_db.database import MappingRecord
-from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
+from anime_mapping_db.collectors.crawler_policy import (
+    PacedClient,
+    load_policy,
+    user_agent,
+)
 from anime_mapping_db.title_names import project_names
-from anime_mapping_db.malsync_native import slug_id
+from anime_mapping_db.collectors.malsync_native import slug_id
 
 _PAGE_SIZE = 50
 _MAX_PAGES = 500

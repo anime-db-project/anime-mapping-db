@@ -8,7 +8,10 @@ from unittest.mock import patch
 
 import httpx
 
-from anime_mapping_db.aniliberty import _fetch_catalog, import_aniliberty_enrichment
+from anime_mapping_db.collectors.aniliberty import (
+    _fetch_catalog,
+    import_aniliberty_enrichment,
+)
 from anime_mapping_db.config import MappingSourceSpec
 from anime_mapping_db.database import MappingDatabaseBuilder, MappingRecord
 
@@ -46,7 +49,7 @@ class AniLibertyTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
         ):
             rows = _fetch_catalog(client, "https://example.invalid/catalog")
         self.assertEqual(len(rows), 51)

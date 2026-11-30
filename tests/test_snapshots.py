@@ -7,8 +7,8 @@ from unittest.mock import patch
 
 from anime_mapping_db.config import MappingSourceSpec
 from anime_mapping_db.database import MappingRecord
-from anime_mapping_db.snapshots import collect, compare, load_snapshot
-from anime_mapping_db.updater import update_mapping_database
+from anime_mapping_db.pipeline.snapshots import collect, compare, load_snapshot
+from anime_mapping_db.pipeline.updater import update_mapping_database
 
 
 class SnapshotTests(unittest.TestCase):
@@ -28,26 +28,31 @@ class SnapshotTests(unittest.TestCase):
                 yield MappingRecord("1", {"mal": ("1",), "anilist": ("2",)}, "test", 95)
 
             with (
-                patch("anime_mapping_db.snapshots._download", side_effect=download),
+                patch(
+                    "anime_mapping_db.pipeline.snapshots._download",
+                    side_effect=download,
+                ),
                 patch("anime_mapping_db.importers.IMPORTERS", {"base": importer}),
             ):
                 first = collect(snapshots, (spec,))
                 second = collect(snapshots, (spec,))
             self.assertEqual(first, second)
             with (
-                patch("anime_mapping_db.snapshots.SOURCE_SPECS", (spec,)),
-                patch("anime_mapping_db.updater.SOURCE_SPECS", (spec,)),
-                patch("anime_mapping_db.updater.IMPORTERS", {"base": importer}),
+                patch("anime_mapping_db.pipeline.snapshots.SOURCE_SPECS", (spec,)),
+                patch("anime_mapping_db.pipeline.updater.SOURCE_SPECS", (spec,)),
                 patch(
-                    "anime_mapping_db.updater.mappings_db_path",
+                    "anime_mapping_db.pipeline.updater.IMPORTERS", {"base": importer}
+                ),
+                patch(
+                    "anime_mapping_db.pipeline.updater.mappings_db_path",
                     return_value=root / "runtime.db",
                 ),
                 patch(
-                    "anime_mapping_db.updater.mappings_evidence_db_path",
+                    "anime_mapping_db.pipeline.updater.mappings_evidence_db_path",
                     return_value=root / "evidence.db",
                 ),
                 patch(
-                    "anime_mapping_db.updater._download",
+                    "anime_mapping_db.pipeline.updater._download",
                     side_effect=AssertionError("network"),
                 ),
             ):
@@ -55,7 +60,7 @@ class SnapshotTests(unittest.TestCase):
                 self.assertTrue(compare(snapshots, first, force=True))
                 self.assertIsNotNone(update_mapping_database(snapshot_dir=snapshots))
             with patch(
-                "anime_mapping_db.snapshots._download",
+                "anime_mapping_db.pipeline.snapshots._download",
                 side_effect=RuntimeError("offline"),
             ):
                 self.assertEqual(collect(snapshots, (spec,)), first)

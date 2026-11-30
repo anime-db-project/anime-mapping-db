@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import httpx
 
-from anime_mapping_db.malsync_web import extract_title, fetch_web_catalogue
+from anime_mapping_db.collectors.malsync_web import extract_title, fetch_web_catalogue
 
 
 class WebCatalogueTests(unittest.TestCase):
@@ -71,7 +71,7 @@ class WebCatalogueTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
         ):
             rows = fetch_web_catalogue(client, "witanime", origin)
         self.assertEqual(rows[0]["mal"], "123")
@@ -89,7 +89,7 @@ class WebCatalogueTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
         ):
             with self.assertRaises(ValueError):
                 fetch_web_catalogue(client, "witanime", "https://witanime.pics")
@@ -121,7 +121,7 @@ class WebCatalogueTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
         ):
             rows = fetch_web_catalogue(client, "animeunity", origin)
         self.assertEqual([row["id"] for row in rows], ["1-title-1", "2-title-2"])

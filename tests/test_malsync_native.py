@@ -10,7 +10,7 @@ import httpx
 
 from anime_mapping_db.config import MappingSourceSpec
 from anime_mapping_db.database import MappingDatabaseBuilder, MappingRecord
-from anime_mapping_db.malsync_native import (
+from anime_mapping_db.collectors.malsync_native import (
     fetch_animelib,
     fetch_docchi,
     import_adkami,
@@ -107,7 +107,7 @@ class NativeCatalogueTests(unittest.TestCase):
 
             with (
                 httpx.Client(transport=httpx.MockTransport(respond)) as client,
-                patch("anime_mapping_db.crawler_policy.time.sleep"),
+                patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
             ):
                 return fetch_animelib(client, "https://example.invalid/catalogue")
 

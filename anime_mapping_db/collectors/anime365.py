@@ -10,7 +10,11 @@ from pathlib import Path
 
 import httpx
 
-from anime_mapping_db.crawler_policy import PacedClient, load_policy, user_agent
+from anime_mapping_db.collectors.crawler_policy import (
+    PacedClient,
+    load_policy,
+    user_agent,
+)
 from anime_mapping_db.database import MappingRecord
 from anime_mapping_db.native_ids import enrich_native_ids, positive_id
 from anime_mapping_db.title_names import project_names
@@ -63,7 +67,7 @@ def fetch_catalog(client: httpx.Client, url: str) -> list[dict]:
             row = {"id": native, "mal": mal}
             titles = item.get("titles")
             if isinstance(titles, dict):
-                from anime_mapping_db.title_catalogues import language_tag
+                from anime_mapping_db.collectors.title_catalogues import language_tag
 
                 names = project_names(
                     titles,

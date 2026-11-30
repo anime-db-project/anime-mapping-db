@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import httpx
 
-from anime_mapping_db.tioanime import DIRECTORY, fetch_tioanime
+from anime_mapping_db.collectors.tioanime import DIRECTORY, fetch_tioanime
 
 
 class TioAnimeTests(unittest.TestCase):
@@ -32,7 +32,7 @@ class TioAnimeTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
         ):
             rows = fetch_tioanime(client, DIRECTORY)
         self.assertEqual(
@@ -57,7 +57,7 @@ class TioAnimeTests(unittest.TestCase):
 
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
-            patch("anime_mapping_db.crawler_policy.time.sleep"),
+            patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
         ):
             with self.assertRaises(ValueError):
                 fetch_tioanime(client, DIRECTORY)

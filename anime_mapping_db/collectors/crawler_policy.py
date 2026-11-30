@@ -28,7 +28,7 @@ class SourcePolicy:
 
 
 def load_policy(source: str) -> SourcePolicy:
-    path = Path(__file__).with_name("crawler_sources.json")
+    path = Path(__file__).resolve().parents[1] / "config" / "crawler_sources.json"
     row = json.loads(path.read_text(encoding="utf-8"))[source]
     policy = SourcePolicy(**row)
     lo, hi = policy.delay_seconds
