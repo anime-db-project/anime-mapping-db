@@ -395,4 +395,25 @@ Bangumi (official weekly Archive, anime subjects only), AnimeThemes (API anime n
 
 TMDB movie and TV collectors are disabled by default; set `MAPPINGS_ENABLE_TMDB_MOVIE_TITLES=1` and/or `MAPPINGS_ENABLE_TMDB_TV_TITLES=1` only when the API token and permission are available. Existing TMDB mappings from other sources are unaffected.
 
-Release storage `compact-v3` dictionary-encodes language tags, repeated title strings, source names, combined source/field provenance, relationship scopes and catalogue identifiers. Original read-only SQL views retain the logical schema and source provenance. The writable build database remains separate; no additional release assets are created.
+Release storage `compact-v4` dictionary-encodes language tags, repeated title strings, source names, combined title kind/source/field claims, relationship scopes and catalogue identifiers. Original read-only SQL views retain the logical schema and source provenance. The writable build database remains separate; no additional release assets are created.
+
+### Reuse read connections for batches
+
+The default resolvers continue to open and close read-only SQLite connections for each call. For repeated lookups in a single synchronous thread, opt in to a bounded session:
+
+```python
+from pathlib import Path
+from anime_mapping_db import MappingResolver, TitleNameResolver, AnchorResolver
+
+path = Path("mappings.db")
+with MappingResolver(path).session() as resolver:
+    mappings = [resolver.resolve({"mal": value}) for value in ("1", "5114")]
+
+with TitleNameResolver(path).session() as resolver:
+    results = [resolver.search(name) for name in ("Naruto", "Cowboy Bebop")]
+
+with AnchorResolver(path).session() as resolver:
+    members = resolver.ids_for("amdb:1")
+```
+
+Sessions reuse the SQLite page and statement caches in the current thread, close on normal or exceptional exit, and do not change the matching rules. Keep a session scoped to a batch; reopen it after atomically replacing a database file. Do not hold a session across asynchronous task boundaries.

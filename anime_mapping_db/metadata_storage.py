@@ -11,9 +11,8 @@ _LAYOUTS = {
     "title_names": (
         ("identity", ("provider", "external_id")),
         ("language", ("language",)),
-        ("kind", ("kind",)),
         ("text", ("name", "normalized_name")),
-        ("provenance", ("dataset", "source_field")),
+        ("claim", ("kind", "dataset", "source_field")),
     ),
     "title_catalogue_ids": (
         ("identity", ("provider", "external_id")),
@@ -45,10 +44,9 @@ _LAYOUTS = {
 _DICT_COLUMNS = {
     "identity": ("provider", "external_id"),
     "language": ("tag",),
-    "kind": ("value",),
     "text": ("name", "normalized_name"),
     "dataset": ("name",),
-    "provenance": ("dataset", "source_field"),
+    "claim": ("kind", "dataset", "source_field"),
     "scope": ("value",),
     "status": ("value",),
     "label": ("value",),
@@ -109,7 +107,10 @@ def compact_metadata(conn: sqlite3.Connection) -> None:
         )
         encode = []
         decode = []
-        projection = []
+        projection = {}
+        original_columns = [
+            row[1] for row in conn.execute(f"PRAGMA table_info({table})")
+        ]
         refs = []
         for role, source in layout:
             columns = _DICT_COLUMNS[role.removeprefix("target_")]
@@ -121,9 +122,11 @@ def compact_metadata(conn: sqlite3.Connection) -> None:
             )
             encode.append(f"JOIN {dictionary} {alias} ON {condition}")
             decode.append(f"JOIN {dictionary} {alias} ON {alias}.id=packed.{role}_id")
-            projection.extend(
-                f"{alias}.{column} AS {field}"
-                for column, field in zip(columns, source, strict=True)
+            projection.update(
+                {
+                    field: f"{alias}.{column} AS {field}"
+                    for column, field in zip(columns, source, strict=True)
+                }
             )
             refs.append(f"{alias}.id")
         # A plain INSERT deliberately fails on any unexpected collision.
@@ -143,9 +146,8 @@ def compact_metadata(conn: sqlite3.Connection) -> None:
             )
         # Dataset-only scans are used by incremental rebuilds and statistics, not
         # hot lookups. An extra B-tree here would copy the entire packed PK.
-        decoded = f"SELECT {','.join(projection)} FROM {stored} packed " + " ".join(
-            decode
-        )
+        ordered = ",".join(projection[column] for column in original_columns)
+        decoded = f"SELECT {ordered} FROM {stored} packed " + " ".join(decode)
         original_count = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
         packed_count = conn.execute(f"SELECT COUNT(*) FROM {stored}").fetchone()[0]
         if original_count != packed_count:

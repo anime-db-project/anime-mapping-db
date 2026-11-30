@@ -6,6 +6,8 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+
+from anime_mapping_db.read_session import ReadSessionMixin
 from typing import Mapping
 from contextlib import closing
 
@@ -372,7 +374,7 @@ def copy_mapping_overrides(source_path: Path, destination: sqlite3.Connection) -
     return len(rows)
 
 
-class MappingResolver:
+class MappingResolver(ReadSessionMixin):
     """Resolve only direct, unambiguous edges from already-confirmed IDs.
 
     Cross-catalog mappings are not generally transitive: one TVDB/TMDB entry can
@@ -389,6 +391,7 @@ class MappingResolver:
     """
 
     def __init__(self, path: Path | None = None) -> None:
+        super().__init__()
         self.path = _database_path(path)
 
     @property
@@ -461,7 +464,7 @@ class MappingResolver:
         accepts: dict[tuple[str, str, str], set[str]] = defaultdict(set)
         rejects: dict[tuple[str, str, str], set[str]] = defaultdict(set)
         try:
-            with closing(self._connect()) as conn:
+            with self._read_connection() as conn:
                 for seed_provider, seed_id in seeds:
                     node_row = conn.execute(
                         "SELECT id FROM nodes WHERE provider=? AND external_id=?",
