@@ -517,7 +517,13 @@ from anime_mapping_db.title_catalogue_specs import CATALOGUES
 
 for _importer, (_provider, _url, _mode) in CATALOGUES.items():
     _switch = f"MAPPINGS_ENABLE_{_provider.upper()}_TITLES"
-    if os.environ.get(_switch, "").strip() and not _env_bool(_switch, True):
+    _default = _provider not in {"tmdb_movie", "tmdb_tv"}
+    _enabled = (
+        _env_bool(_switch, _default)
+        if os.environ.get(_switch, "").strip()
+        else _default
+    )
+    if not _enabled:
         continue
     SOURCE_SPECS += (
         MappingSourceSpec(

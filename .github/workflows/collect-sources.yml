@@ -1,6 +1,9 @@
 name: Collect mapping sources
 
 on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/collect-sources.yml"]
   workflow_dispatch:
     inputs:
       force_all_sources:
@@ -162,7 +165,7 @@ jobs:
       - name: Generate matrix from configured sources
         id: matrix
         env:
-          FORCE_ALL: ${{ inputs.force_all_sources }}
+          FORCE_ALL: ${{ github.event_name == 'push' || inputs.force_all_sources }}
         shell: bash
         run: |
           args=(--previous snapshots)
@@ -186,7 +189,7 @@ jobs:
           cache: pip
       - run: python -m pip install -e .
       - name: Restore AnimeOn detail checkpoint
-        if: (matrix.importer == 'animeon' || matrix.importer == 'titles_anisearch' || matrix.importer == 'yummyani' || matrix.importer == 'animelib') && matrix.due && needs.plan.outputs.previous_run != ''
+        if: (matrix.importer == 'animeon' || matrix.importer == 'titles_anisearch' || matrix.importer == 'yummyani' || matrix.importer == 'animelib' || matrix.importer == 'titles_hikka' || matrix.importer == 'titles_simkl' || matrix.importer == 'titles_tmdb_movie' || matrix.importer == 'titles_tmdb_tv') && matrix.due && needs.plan.outputs.previous_run != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS_RUN: ${{ needs.plan.outputs.previous_run }}
