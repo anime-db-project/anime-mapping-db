@@ -24,36 +24,36 @@ This release contains **35,001 indexed AMDB identity groups**. This measures ind
 | Indexed AMDB identity groups | **35,001** |
 | Provider ID namespaces | **70** |
 | Source datasets | **37** |
-| Accepted mapping edges | **1,338,296** |
-| Safe directed export routes | **2,608,366** |
+| Accepted mapping edges | **1,338,304** |
+| Safe directed export routes | **2,608,382** |
 | Directional conflicts | **22,885** |
-| Source records | **911,966** |
-| Evidence relationships | **2,461,578** |
-| Runtime SQLite size | **233.6 MiB** |
-| Compressed SQLite size | **55.5 MiB** |
+| Source records | **911,974** |
+| Evidence relationships | **2,461,586** |
+| Runtime SQLite size | **255.9 MiB** |
+| Compressed SQLite size | **58.3 MiB** |
 
 ### Local lookup performance
 
 | Metric | Per call | Open session |
 | --- | ---: | ---: |
-| Median lookup | **0.405 ms** | **0.045 ms** |
-| Mean lookup | **0.408 ms** | **0.048 ms** |
-| p95 lookup | **0.437 ms** | **0.065 ms** |
-| p99 lookup | **0.523 ms** | **0.077 ms** |
-| Sequential queries per second | **2,449** | **20,974** |
+| Median lookup | **0.852 ms** | **0.094 ms** |
+| Mean lookup | **0.861 ms** | **0.101 ms** |
+| p95 lookup | **0.912 ms** | **0.137 ms** |
+| p99 lookup | **0.988 ms** | **0.188 ms** |
+| Sequential queries per second | **1,162** | **9,935** |
 
 Session setup and warmup excluded; identical results verified.
 
 | Operation — Median (ms) | Per call | Open session |
 | --- | ---: | ---: |
-| Title names | **0.352 ms** | **0.028 ms** |
-| Title search | **0.337 ms** | **0.025 ms** |
-| Search by language | **0.334 ms** | **0.021 ms** |
-| AMDB group | **0.330 ms** | **0.026 ms** |
+| Title names | **0.749 ms** | **0.059 ms** |
+| Title search | **0.727 ms** | **0.057 ms** |
+| Search by language | **0.736 ms** | **0.063 ms** |
+| AMDB group | **0.715 ms** | **0.057 ms** |
 
 Warm-cache, sequential, read-only MappingResolver calls against the released SQLite on Linux / Python 3.12 / SQLite 3.46.1. 300 IDs × 2 rounds. Not network/API latency.
 
-Release snapshot: **2026-11-30**, [v2026.11.30.59](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.30.59). [Current release manifest](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+Release snapshot: **2026-11-30**, [v2026.11.30.60](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.30.60). [Current release manifest](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 

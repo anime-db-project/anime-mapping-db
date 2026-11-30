@@ -24,36 +24,36 @@ Questa versione contiene **35,001 gruppi di identità AMDB indicizzati**. È una
 | Gruppi di identità AMDB indicizzati | **35,001** |
 | Namespace di ID | **70** |
 | Dataset sorgenti | **37** |
-| Collegamenti accettati | **1,338,296** |
-| Percorsi diretti sicuri | **2,608,366** |
+| Collegamenti accettati | **1,338,304** |
+| Percorsi diretti sicuri | **2,608,382** |
 | Conflitti direzionali | **22,885** |
-| Record sorgenti | **911,966** |
-| Relazioni di prova | **2,461,578** |
-| Dimensione SQLite | **233.6 MiB** |
-| SQLite compresso | **55.5 MiB** |
+| Record sorgenti | **911,974** |
+| Relazioni di prova | **2,461,586** |
+| Dimensione SQLite | **255.9 MiB** |
+| SQLite compresso | **58.3 MiB** |
 
 ### Prestazioni di ricerca locale
 
 | Indicatore | Per query | Sessione aperta |
 | --- | ---: | ---: |
-| Mediana | **0.405 ms** | **0.045 ms** |
-| Media | **0.408 ms** | **0.048 ms** |
-| p95 | **0.437 ms** | **0.065 ms** |
-| p99 | **0.523 ms** | **0.077 ms** |
-| Query sequenziali/s | **2,449** | **20,974** |
+| Mediana | **0.852 ms** | **0.094 ms** |
+| Media | **0.861 ms** | **0.101 ms** |
+| p95 | **0.912 ms** | **0.137 ms** |
+| p99 | **0.988 ms** | **0.188 ms** |
+| Query sequenziali/s | **1,162** | **9,935** |
 
 Apertura e riscaldamento esclusi; risultati identici verificati.
 
 | Operazione — Mediana (ms) | Per query | Sessione aperta |
 | --- | ---: | ---: |
-| Titoli | **0.352 ms** | **0.028 ms** |
-| Ricerca titoli | **0.337 ms** | **0.025 ms** |
-| Ricerca per lingua | **0.334 ms** | **0.021 ms** |
-| Gruppo AMDB | **0.330 ms** | **0.026 ms** |
+| Titoli | **0.749 ms** | **0.059 ms** |
+| Ricerca titoli | **0.727 ms** | **0.057 ms** |
+| Ricerca per lingua | **0.736 ms** | **0.063 ms** |
+| Gruppo AMDB | **0.715 ms** | **0.057 ms** |
 
 Query sequenziali MappingResolver con cache calda sul DB della release, Linux / Python 3.12 / SQLite 3.46.1. 300 ID × 2 round; non misura la latenza delle API.
 
-Snapshot della release: **2026-11-30**, [v2026.11.30.59](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.30.59). [Manifest attuale](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+Snapshot della release: **2026-11-30**, [v2026.11.30.60](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.30.60). [Manifest attuale](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
