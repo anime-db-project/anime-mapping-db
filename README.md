@@ -209,7 +209,7 @@ python -m anime_mapping_db build --force
 python -m anime_mapping_db status
 ```
 
-Collection and release are manual: `collect-sources.yml` saves validated source snapshots; with `publish_release` enabled it invokes the release workflow for the exact same snapshot. Unchanged fingerprints skip the build and publication. For a local offline build:
+Collection runs daily at 00:17 UTC and release builds at 04:17 UTC. Manual runs remain available: `collect-sources.yml` saves validated source snapshots; with `publish_release` enabled it invokes the release workflow for the exact same snapshot. Unchanged fingerprints and storage profiles skip the build and publication. For a local offline build:
 
 ```bash
 python -m anime_mapping_db.pipeline.snapshots collect --directory snapshots
