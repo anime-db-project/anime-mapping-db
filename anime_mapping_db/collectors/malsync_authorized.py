@@ -69,6 +69,8 @@ def _rows(path: Path, provider: str) -> list[dict]:
         row = {"id": native, "scope": scope}
         if isinstance(item.get("title_names"), list):
             row["title_names"] = item["title_names"]
+        if isinstance(item.get("title_urls"), list):
+            row["title_urls"] = item["title_urls"]
         if provider in INDEPENDENT_ID_REQUIRED:
             row["native_id_verified"] = True
         for anchor, aliases in (

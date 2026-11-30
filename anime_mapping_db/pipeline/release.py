@@ -12,6 +12,7 @@ from pathlib import Path
 import zstandard as zstd
 
 from anime_mapping_db.config.title_languages import TITLE_LANGUAGE_PROFILE
+from anime_mapping_db.title_urls import TITLE_URL_PROFILE
 from anime_mapping_db.database import SCHEMA_VERSION
 from anime_mapping_db.storage.distribution import (
     STORAGE_PROFILE,
@@ -451,6 +452,7 @@ def package_release(
             "evidence_edge_storage": "record_nodes-view",
             "metadata_storage": "dictionary-encoded-v4",
             "title_language_profile": TITLE_LANGUAGE_PROFILE,
+            "title_url_profile": TITLE_URL_PROFILE,
         },
         "text_export": {
             "schema_version": TEXT_EXPORT_SCHEMA_VERSION,

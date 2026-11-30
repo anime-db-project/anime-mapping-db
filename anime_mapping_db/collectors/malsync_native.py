@@ -22,6 +22,7 @@ from anime_mapping_db.collectors.crawler_policy import (
 from anime_mapping_db.database import MappingRecord
 from anime_mapping_db.native_ids import enrich_native_ids, positive_id
 from anime_mapping_db.title_names import project_names
+from anime_mapping_db.title_urls import add_observed
 
 
 def slug_id(value: object) -> str | None:
@@ -186,6 +187,18 @@ def fetch_animelib(
                 shiki = None
                 logging.warning("AnimeLib invalid Shikimori URL for ID %s", native)
             row = {"id": native, "anilist": ani or ani_url, "shikimori": shiki}
+            if ani_url:
+                add_observed(
+                    row, "anilist", ani_url, item.get("anilist_href"), "anilist_href"
+                )
+            if shiki:
+                add_observed(
+                    row,
+                    "shikimori",
+                    shiki,
+                    item.get("shikimori_href"),
+                    "shikimori_href",
+                )
             if detail_limit and (slug := slug_id(item.get("slug_url"))):
                 row["detail_slug"] = slug
             names = project_names(
@@ -414,6 +427,11 @@ def _syncdata_rows(path: Path, provider: str) -> list[dict]:
                 **(
                     {"title_names": item["title_names"]}
                     if isinstance(item.get("title_names"), list)
+                    else {}
+                ),
+                **(
+                    {"title_urls": item["title_urls"]}
+                    if isinstance(item.get("title_urls"), list)
                     else {}
                 ),
             }

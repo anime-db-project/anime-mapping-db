@@ -27,6 +27,7 @@ from anime_mapping_db.collectors.crawler_policy import (
     user_agent,
 )
 from anime_mapping_db.native_ids import positive_id, enrich_native_ids
+from anime_mapping_db.title_urls import add_observed, parse_card_id
 from anime_mapping_db.title_names import (
     LANGUAGE_TAG,
     clean_name,
@@ -150,7 +151,9 @@ def project_mal(item: dict) -> dict:
     ):
         name["field"] = "alternative_titles." + name["field"]
         names.append(name)
-    return _row("mal", item.get("id"), names)
+    row = _row("mal", item.get("id"), names)
+    add_observed(row, "mal", row["id"], item.get("url"), "url")
+    return row
 
 
 def project_shikimori(item: dict) -> dict:
@@ -165,7 +168,9 @@ def project_shikimori(item: dict) -> dict:
             ("synonyms", "und", "alias"),
         ),
     )
-    return _row("shikimori", item.get("id"), names, {"mal": item.get("malId")})
+    row = _row("shikimori", item.get("id"), names, {"mal": item.get("malId")})
+    add_observed(row, "shikimori", row["id"], item.get("url"), "url")
+    return row
 
 
 def project_anilist(item: dict) -> dict:
@@ -181,7 +186,13 @@ def project_anilist(item: dict) -> dict:
         name["field"] = "title." + name["field"]
         names.append(name)
     # Native titles can be Chinese or Korean; do not label them Japanese by default.
-    return _row("anilist", item.get("id"), names, {"mal": item.get("idMal")})
+    row = _row("anilist", item.get("id"), names, {"mal": item.get("idMal")})
+    add_observed(row, "anilist", row["id"], item.get("siteUrl"), "siteUrl")
+    for link in item.get("externalLinks") or []:
+        if isinstance(link, dict) and (pair := parse_card_id(link.get("url"))):
+            if pair[0] != "anilist":
+                add_observed(row, *pair, link["url"], "externalLinks.url")
+    return row
 
 
 def project_kitsu(item: dict, included: dict) -> dict:
@@ -292,7 +303,7 @@ def fetch_api(
             query = (
                 "query{animes(page:"
                 + str(page)
-                + ",limit:50,order:id){id malId name russian english japanese licenseNameRu synonyms}}"
+                + ",limit:50,order:id){id malId name russian english japanese licenseNameRu synonyms url}}"
             )
             payload = paced.post(url, json={"query": query}).json()
             if payload.get("errors"):
@@ -301,7 +312,7 @@ def fetch_api(
             batch = [project_shikimori(item) for item in items]
             more = bool(items)
         elif importer == "titles_anilist":
-            query = "query($page:Int!){Page(page:$page,perPage:50){pageInfo{hasNextPage} media(type:ANIME,sort:ID){id idMal title{romaji english native} synonyms}}}"
+            query = "query($page:Int!){Page(page:$page,perPage:50){pageInfo{hasNextPage} media(type:ANIME,sort:ID){id idMal siteUrl title{romaji english native} synonyms externalLinks{url}}}}"
             payload = paced.post(
                 url, json={"query": query, "variables": {"page": page}}
             ).json()
@@ -643,6 +654,12 @@ def project_animethemes(item: dict) -> dict:
         "animethemes", item.get("id"), names, {"animethemes_slug": item.get("slug")}
     )
     row["external_references"] = refs
+    for resource in item.get("resources", []):
+        if not isinstance(resource, dict):
+            continue
+        url = resource.get("link")
+        if (pair := parse_card_id(url)) and pair[1] in refs.get(pair[0], []):
+            add_observed(row, *pair, url, "resources.link")
     for provider, values in refs.items():
         if len(values) == 1:
             row[provider] = values[0]
@@ -745,7 +762,9 @@ def project_simkl(item: dict) -> dict:
                 ),
             )
         )
-    return _row("simkl", ids.get("simkl", ids.get("simkl_id")), names, ids)
+    row = _row("simkl", ids.get("simkl", ids.get("simkl_id")), names, ids)
+    add_observed(row, "simkl", row["id"], item.get("url"), "url")
+    return row
 
 
 def project_tmdb(provider: str, item: dict) -> dict:

@@ -11,6 +11,7 @@ from anime_mapping_db.storage.metadata_storage import (
     compact_metadata,
 )
 from anime_mapping_db.title_names import create_title_names
+from anime_mapping_db.title_urls import create_url_tables
 from anime_mapping_db.collectors.title_catalogues import create_catalogue_tables
 from anime_mapping_db.source_references import create_kodik_tables
 
@@ -179,11 +180,13 @@ def compact_evidence_database(source: Path, destination: Path) -> None:
             )
             create_identifier_tables(conn)
             create_title_names(conn)
+            create_url_tables(conn)
             create_catalogue_tables(conn)
             create_kodik_tables(conn)
             for table in (
                 *TABLES,
                 "title_names",
+                "title_url_parts",
                 "title_catalogue_ids",
                 "title_catalogue_references",
                 "kodik_translation_types",

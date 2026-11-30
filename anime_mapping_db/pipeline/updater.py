@@ -17,6 +17,7 @@ from anime_mapping_db.anchors import materialize_anchor_index
 from anime_mapping_db.collectors.allanime import download_allanime
 from anime_mapping_db.collectors.animeon import download_animeon
 from anime_mapping_db.title_names import create_title_names, write_title_names
+from anime_mapping_db.title_urls import create_url_tables, write_title_urls
 from anime_mapping_db.storage.registry import finalize_registry, retain_evidence_ids
 from anime_mapping_db.identifier_types import create_identifier_tables
 from anime_mapping_db.collectors.title_catalogues import (
@@ -725,6 +726,7 @@ def update_mapping_database(
                 (builder.evidence_conn, evidence_path),
             ):
                 create_title_names(conn)
+                create_url_tables(conn)
                 create_catalogue_tables(conn)
                 create_identifier_tables(conn)
                 create_kodik_tables(conn)
@@ -752,6 +754,13 @@ def update_mapping_database(
                         prior if snapshot_dir is None else None,
                     )
                     write_title_names(
+                        conn,
+                        spec.importer,
+                        spec.name,
+                        item[0] if item else None,
+                        prior if snapshot_dir is None else None,
+                    )
+                    write_title_urls(
                         conn,
                         spec.importer,
                         spec.name,

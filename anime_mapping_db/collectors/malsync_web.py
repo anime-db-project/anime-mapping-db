@@ -72,6 +72,7 @@ def _external_link(value: str) -> tuple[str, str] | None:
 
 
 from anime_mapping_db.title_names import project_names
+from anime_mapping_db.title_urls import add_observed
 
 
 class _Metadata(HTMLParser):
@@ -159,12 +160,14 @@ def extract_title(provider: str, url: str, html: str) -> dict:
             url
         ).path.rstrip("/"):
             raise ValueError("syncData refers to another title")
-        return {
+        row = {
             "id": data.get("anime_id"),
             "mal": data.get("mal_id", data.get("myanimelist_id")),
             "anilist": data.get("anilist_id"),
             **({"title_names": names} if names else {}),
         }
+        add_observed(row, provider, row["id"], url, "catalogue_page", checked_page=True)
+        return row
     row = {"id": native, "scope": "title"}
     if names:
         row["title_names"] = names
@@ -215,6 +218,8 @@ def extract_title(provider: str, url: str, html: str) -> dict:
             raise ValueError("Title markup missing")
     if not slug_id(row["id"]):
         raise ValueError("Invalid native title ID")
+    if provider != "animepahe":
+        add_observed(row, provider, row["id"], url, "catalogue_page", checked_page=True)
     return row
 
 

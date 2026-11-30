@@ -19,7 +19,7 @@ SELECT ?item ?bahamut ?mal ?anilist ?anidb WHERE {
 ORDER BY ?item ?bahamut ?mal ?anilist ?anidb
 """.strip()
 
-_WIKIDATA_MULTI_QUERY = """
+_WIKIDATA_MULTI_LEGACY_QUERY = """
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 SELECT DISTINCT ?item ?prop ?id WHERE {
   VALUES ?anchorProp {
@@ -41,6 +41,31 @@ ORDER BY ?item ?prop ?id
 LIMIT 500000
 """.strip()
 
+_WIKIDATA_MULTI_QUERY = """
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX wikibase: <http://wikiba.se/ontology#>
+SELECT DISTINCT ?item ?prop ?id ?formatter WHERE {
+  VALUES ?anchorProp {
+    wdt:P4086 wdt:P8729 wdt:P5646 wdt:P11495 wdt:P12477
+    wdt:P1985 wdt:P11349 wdt:P12489 wdt:P12427
+  }
+  ?item ?anchorProp ?anchorId .
+  VALUES ?prop {
+    wdt:P4086 wdt:P8729 wdt:P5646 wdt:P11495 wdt:P12477
+    wdt:P1985 wdt:P11349 wdt:P12489 wdt:P12427 wdt:P13424
+    wdt:P5732 wdt:P5733 wdt:P11330 wdt:P5845 wdt:P12005
+    wdt:P7017 wdt:P9573 wdt:P11039 wdt:P7886 wdt:P11551 wdt:P11176
+    wdt:P1874 wdt:P6466 wdt:P6467 wdt:P7595 wdt:P7596
+    wdt:P8055 wdt:P14440
+    wdt:P345 wdt:P4947 wdt:P4983 wdt:P2603 wdt:P4835 wdt:P12196 wdt:P6127
+  }
+  ?item ?prop ?id .
+  OPTIONAL { ?property wikibase:directClaim ?prop ; wdt:P1630 ?formatter . }
+}
+ORDER BY ?item ?prop ?id ?formatter
+LIMIT 500000
+""".strip()
+
 
 def _sparql_url(endpoint: str, query: str) -> str:
     return endpoint.rstrip("?") + "?format=json&query=" + quote(query, safe="")
@@ -50,6 +75,7 @@ _WIKIDATA_QLEVER = "https://qlever.dev/api/wikidata"
 _WIKIDATA_WDQS = "https://query.wikidata.org/sparql"
 _WIKIDATA_BAHAMUT_URL = _sparql_url(_WIKIDATA_QLEVER, _WIKIDATA_BAHAMUT_QUERY)
 _WIKIDATA_BAHAMUT_FALLBACK = _sparql_url(_WIKIDATA_WDQS, _WIKIDATA_BAHAMUT_QUERY)
+_WIKIDATA_MULTI_LEGACY_URL = _sparql_url(_WIKIDATA_QLEVER, _WIKIDATA_MULTI_LEGACY_QUERY)
 _WIKIDATA_MULTI_URL = _sparql_url(_WIKIDATA_QLEVER, _WIKIDATA_MULTI_QUERY)
 _WIKIDATA_MULTI_FALLBACK = _sparql_url(_WIKIDATA_WDQS, _WIKIDATA_MULTI_QUERY)
 

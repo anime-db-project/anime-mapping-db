@@ -11,6 +11,7 @@ from anime_mapping_db.pipeline.snapshots import collect, compare, load_snapshot
 from anime_mapping_db.pipeline.updater import update_mapping_database
 from anime_mapping_db.storage.distribution import STORAGE_PROFILE
 from anime_mapping_db.config.title_languages import TITLE_LANGUAGE_PROFILE
+from anime_mapping_db.title_urls import TITLE_URL_PROFILE
 
 
 class SnapshotTests(unittest.TestCase):
@@ -69,6 +70,8 @@ class SnapshotTests(unittest.TestCase):
                 previous["storage"]["profile"] = STORAGE_PROFILE
                 self.assertTrue(compare(snapshots, previous))
                 previous["storage"]["title_language_profile"] = TITLE_LANGUAGE_PROFILE
+                self.assertTrue(compare(snapshots, previous))
+                previous["storage"]["title_url_profile"] = TITLE_URL_PROFILE
                 self.assertFalse(compare(snapshots, previous))
                 self.assertIsNotNone(update_mapping_database(snapshot_dir=snapshots))
             with patch(
@@ -80,3 +83,37 @@ class SnapshotTests(unittest.TestCase):
             (snapshots / entry["file"]).write_text("corrupt", encoding="utf-8")
             with self.assertRaises(ValueError):
                 load_snapshot(snapshots, (spec,))
+
+    def test_wikidata_legacy_snapshot_retained(self):
+        from dataclasses import replace
+        from anime_mapping_db.config import SOURCE_SPECS
+        from anime_mapping_db.config.sources import _WIKIDATA_MULTI_LEGACY_URL
+
+        spec = next(s for s in SOURCE_SPECS if s.importer == "wikidata_multi")
+        legacy = replace(spec, url=_WIKIDATA_MULTI_LEGACY_URL)
+        with tempfile.TemporaryDirectory() as temporary:
+            snapshots = Path(temporary)
+
+            def download(_spec, target):
+                target.write_text(
+                    '{"results":{"bindings":[{"item":{"value":"http://www.wikidata.org/entity/Q1"},"prop":{"value":"http://www.wikidata.org/prop/direct/P4086"},"id":{"value":"1"}}]}}',
+                    encoding="utf-8",
+                )
+                return "unused"
+
+            with patch(
+                "anime_mapping_db.pipeline.snapshots._download", side_effect=download
+            ):
+                old = collect(snapshots, (legacy,))
+            self.assertEqual(
+                load_snapshot(snapshots, (spec,))[spec.name]["url"], legacy.url
+            )
+            with patch(
+                "anime_mapping_db.pipeline.snapshots._download",
+                side_effect=RuntimeError("offline"),
+            ):
+                self.assertEqual(collect(snapshots, (spec,)), old)
+            with self.assertRaises(ValueError):
+                load_snapshot(
+                    snapshots, (replace(spec, url="https://example.invalid"),)
+                )

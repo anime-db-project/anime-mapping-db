@@ -6,6 +6,12 @@ import sqlite3
 
 
 def finalize_registry(conn: sqlite3.Connection, *, runtime: bool) -> None:
+    if conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE name='title_url_parts'"
+    ).fetchone():
+        conn.execute(
+            "INSERT OR IGNORE INTO title_catalogue_ids SELECT provider,external_id,dataset FROM title_url_parts"
+        )
     conn.executescript("""
         INSERT OR IGNORE INTO title_catalogue_ids
             SELECT provider, external_id, dataset FROM title_names;
