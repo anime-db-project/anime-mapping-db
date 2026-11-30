@@ -17,34 +17,43 @@ Base reproductible des correspondances d'identifiants d'anime entre services, av
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## La base en chiffres
 
-Cette version contient **35,002 groupes d'identités AMDB indexés**. Il s'agit d'une mesure de la base, **pas du nombre vérifié de titres d'anime distincts**.
+Cette version contient **35,001 groupes d'identités AMDB indexés**. Il s'agit d'une mesure de la base, **pas du nombre vérifié de titres d'anime distincts**.
 
 | Indicateur | Valeur |
 | --- | ---: |
-| Groupes d'identités AMDB indexés | **35,002** |
+| Groupes d'identités AMDB indexés | **35,001** |
 | Espaces d'ID fournisseurs | **70** |
 | Jeux sources | **37** |
-| Liens acceptés | **1,338,299** |
-| Routes dirigées sûres | **2,608,369** |
+| Liens acceptés | **1,338,296** |
+| Routes dirigées sûres | **2,608,366** |
 | Conflits directionnels | **22,885** |
 | Enregistrements sources | **911,966** |
-| Relations de preuves | **2,461,581** |
-| Taille SQLite | **630.3 MiB** |
-| SQLite compressée | **85.4 MiB** |
+| Relations de preuves | **2,461,578** |
+| Taille SQLite | **233.6 MiB** |
+| SQLite compressée | **55.5 MiB** |
 
 ### Performance des recherches locales
 
-| Indicateur | Valeur |
-| --- | ---: |
-| Médiane | **0.517 ms** |
-| Moyenne | **0.547 ms** |
-| p95 | **0.699 ms** |
-| p99 | **0.793 ms** |
-| Requêtes séquentielles/s | **1,824** |
+| Indicateur | Par requête | Session ouverte |
+| --- | ---: | ---: |
+| Médiane | **0.405 ms** | **0.045 ms** |
+| Moyenne | **0.408 ms** | **0.048 ms** |
+| p95 | **0.437 ms** | **0.065 ms** |
+| p99 | **0.523 ms** | **0.077 ms** |
+| Requêtes séquentielles/s | **2,449** | **20,974** |
 
-Appels séquentiels MappingResolver sur SQLite publiée avec cache chaud, Linux / Python 3.12. 300 IDs × 2 tours ; pas de latence réseau/API.
+Ouverture et préchauffage exclus ; résultats identiques vérifiés.
 
-Instantané de version: **2026-11-30**, [v2026.11.30.58](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.30.58). [Manifeste actuel](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+| Opération — Médiane (ms) | Par requête | Session ouverte |
+| --- | ---: | ---: |
+| Titres | **0.352 ms** | **0.028 ms** |
+| Recherche de titres | **0.337 ms** | **0.025 ms** |
+| Recherche par langue | **0.334 ms** | **0.021 ms** |
+| Groupe AMDB | **0.330 ms** | **0.026 ms** |
+
+Appels séquentiels MappingResolver sur SQLite publiée avec cache chaud, Linux / Python 3.12 / SQLite 3.46.1. 300 IDs × 2 tours ; pas de latence réseau/API.
+
+Instantané de version: **2026-11-30**, [v2026.11.30.59](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.30.59). [Manifeste actuel](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 

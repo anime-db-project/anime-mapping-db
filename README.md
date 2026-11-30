@@ -17,34 +17,43 @@ A reproducible, provenance-aware database of cross-service anime title identifie
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## Database at a glance
 
-This release contains **35,002 indexed AMDB identity groups**. This measures indexed identity groups, **not a verified count of distinct anime works**.
+This release contains **35,001 indexed AMDB identity groups**. This measures indexed identity groups, **not a verified count of distinct anime works**.
 
 | Metric | Value |
 | --- | ---: |
-| Indexed AMDB identity groups | **35,002** |
+| Indexed AMDB identity groups | **35,001** |
 | Provider ID namespaces | **70** |
 | Source datasets | **37** |
-| Accepted mapping edges | **1,338,299** |
-| Safe directed export routes | **2,608,369** |
+| Accepted mapping edges | **1,338,296** |
+| Safe directed export routes | **2,608,366** |
 | Directional conflicts | **22,885** |
 | Source records | **911,966** |
-| Evidence relationships | **2,461,581** |
-| Runtime SQLite size | **630.3 MiB** |
-| Compressed SQLite size | **85.4 MiB** |
+| Evidence relationships | **2,461,578** |
+| Runtime SQLite size | **233.6 MiB** |
+| Compressed SQLite size | **55.5 MiB** |
 
 ### Local lookup performance
 
-| Metric | Value |
-| --- | ---: |
-| Median lookup | **0.517 ms** |
-| Mean lookup | **0.547 ms** |
-| p95 lookup | **0.699 ms** |
-| p99 lookup | **0.793 ms** |
-| Sequential queries per second | **1,824** |
+| Metric | Per call | Open session |
+| --- | ---: | ---: |
+| Median lookup | **0.405 ms** | **0.045 ms** |
+| Mean lookup | **0.408 ms** | **0.048 ms** |
+| p95 lookup | **0.437 ms** | **0.065 ms** |
+| p99 lookup | **0.523 ms** | **0.077 ms** |
+| Sequential queries per second | **2,449** | **20,974** |
 
-Warm-cache, sequential, read-only MappingResolver calls against the released SQLite on Linux / Python 3.12. 300 IDs × 2 rounds. Not network/API latency.
+Session setup and warmup excluded; identical results verified.
 
-Release snapshot: **2026-11-30**, [v2026.11.30.58](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.30.58). [Current release manifest](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+| Operation — Median (ms) | Per call | Open session |
+| --- | ---: | ---: |
+| Title names | **0.352 ms** | **0.028 ms** |
+| Title search | **0.337 ms** | **0.025 ms** |
+| Search by language | **0.334 ms** | **0.021 ms** |
+| AMDB group | **0.330 ms** | **0.026 ms** |
+
+Warm-cache, sequential, read-only MappingResolver calls against the released SQLite on Linux / Python 3.12 / SQLite 3.46.1. 300 IDs × 2 rounds. Not network/API latency.
+
+Release snapshot: **2026-11-30**, [v2026.11.30.59](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.30.59). [Current release manifest](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
