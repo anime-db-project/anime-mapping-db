@@ -91,6 +91,28 @@ class ReadmeStatisticsTests(unittest.TestCase):
             [],
         )
 
+    def test_session_statistics_update_all_languages(self) -> None:
+        from scripts.update_readme_stats import SESSION_WORDS
+
+        session = {**self.performance, "median_ms": 0.03, "lookups_per_second": 20000}
+        performance = {
+            **self.performance,
+            "session": session,
+            "operations": {"names": {**self.performance, "session": session}},
+        }
+        self.assertEqual(
+            len(refresh_readmes(self.root, self.manifest, self.db, performance)), 7
+        )
+        for lang in LANGUAGES:
+            path = self.root / (
+                "README.md" if lang == "en" else f"docs/README.{lang}.md"
+            )
+            text = path.read_text(encoding="utf-8")
+            self.assertIn(SESSION_WORDS[lang][1], text)
+            self.assertIn("**0.030 ms**", text)
+            self.assertIn("**20,000**", text)
+            self.assertIn(SESSION_WORDS[lang][5], text)
+
     def test_new_release_updates_every_translation(self) -> None:
         refresh_readmes(self.root, self.manifest, self.db, self.performance)
         updated = dict(self.manifest)
