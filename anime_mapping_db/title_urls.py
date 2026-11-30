@@ -2,17 +2,25 @@
 
 from __future__ import annotations
 
+import hashlib
 import ipaddress
 import json
 import re
 import sqlite3
 from contextlib import closing
+from importlib.resources import files
 from pathlib import Path
 from urllib.parse import parse_qsl, quote, urlsplit
 
 from anime_mapping_db.storage.read_session import ReadSessionMixin
+from anime_mapping_db.manual_urls import create_manual_url_tables
 
-TITLE_URL_PROFILE = "observed-url-parts-v1"
+TITLE_URL_PROFILE = (
+    "hybrid-url-parts-v2:"
+    + hashlib.sha256(
+        files("anime_mapping_db.config").joinpath("source_urls.json").read_bytes()
+    ).hexdigest()
+)
 
 # These are validation rules, not URL-generation templates.
 # Existing aggregate parser handles the ten AOD providers.
@@ -197,6 +205,7 @@ def create_url_tables(conn: sqlite3.Connection) -> None:
             GROUP BY provider,scheme,host,prefix,suffix
             HAVING COUNT(DISTINCT external_id)>=3 OR MAX(basis='formatter')=1;
     """)
+    create_manual_url_tables(conn)
 
 
 def _parts(provider, external_id, url, dataset, field, basis="observed"):
@@ -456,9 +465,89 @@ class URLResolver(ReadSessionMixin):
             (provider, str(external_id)),
         )
 
-    def url_for(self, provider: str, external_id: str) -> str | None:
-        rows = self.urls(provider, external_id)
-        return rows[0]["url"] if rows else None
+    def generated_urls(self, provider: str, external_id: str) -> list[dict]:
+        """Construct only from curated templates for known IDs; not observations."""
+        if not self.path.is_file():
+            return []
+        with self.session():
+            value = str(external_id)
+            if not value or len(value) > 500 or not self.path.is_file():
+                return []
+            rows = self._query(
+                "SELECT template,id_pattern,evidence FROM manual_url_templates "
+                "WHERE provider=? ORDER BY preferred DESC,(template LIKE 'https://%') DESC,template",
+                (provider,),
+            )
+            if not rows:
+                return []
+            with self._read_connection() as conn:
+                # Both runtime and evidence DBs support indexed native-node and
+                # catalogue lookups; do not materialize the complete registry view.
+                known = False
+                for table in ("nodes", "title_catalogue_ids"):
+                    try:
+                        if conn.execute(
+                            f"SELECT 1 FROM {table} WHERE provider=? AND external_id=? LIMIT 1",
+                            (provider, value),
+                        ).fetchone():
+                            known = True
+                            break
+                    except sqlite3.OperationalError as exc:
+                        if not str(exc).startswith("no such table: "):
+                            raise
+                if not known:
+                    return []
+                try:
+                    ambiguous = conn.execute(
+                        "SELECT 1 FROM identifier_aliases WHERE namespace=? AND external_id=? "
+                        "GROUP BY namespace,external_id HAVING COUNT(DISTINCT canonical_id)>1",
+                        (provider, value),
+                    ).fetchone()
+                    if ambiguous:
+                        return []
+                except sqlite3.OperationalError as exc:
+                    if not str(exc).startswith("no such table: "):
+                        raise
+            result = []
+            for row in rows:
+                if not re.fullmatch(row["id_pattern"], value):
+                    continue
+                url = row["template"].replace("{id}", quote(value, safe=""))
+                if split_public_url(url):
+                    result.append(
+                        {
+                            "url": url,
+                            "dataset": "manual-config",
+                            "source_field": row["evidence"],
+                            "basis": "generated",
+                        }
+                    )
+            return result
+
+    def url_for(
+        self, provider: str, external_id: str, *, allow_generated: bool = True
+    ) -> str | None:
+        if not self.path.is_file():
+            return None
+        with self.session():
+            rows = self.urls(provider, external_id)
+            if not rows and allow_generated:
+                rows = self.generated_urls(provider, external_id)
+            return rows[0]["url"] if rows else None
+
+    def template_catalogue(self, provider: str) -> list[dict]:
+        """Combined catalogue with manual/automatic/hybrid origin, not link verification."""
+        return self._query(
+            "SELECT template,basis,observed_ids,supplied_formatter,generation_allowed "
+            "FROM url_template_catalogue WHERE provider=? ORDER BY generation_allowed DESC,template",
+            (provider,),
+        )
+
+    def source_url_catalogue(self, provider: str) -> list[dict]:
+        return self._query(
+            "SELECT url,basis FROM source_url_catalogue WHERE provider=? ORDER BY url",
+            (provider,),
+        )
 
     def templates(self, provider: str) -> list[dict]:
         """Patterns actually observed or explicitly supplied by a source."""
@@ -469,25 +558,51 @@ class URLResolver(ReadSessionMixin):
         )
 
     def source_urls(self, provider: str) -> list[str]:
-        rows = self._query(
-            "SELECT DISTINCT url FROM source_urls WHERE provider=? ORDER BY (url LIKE 'https://%') DESC,url",
-            (provider,),
-        )
-        return [row["url"] for row in rows]
+        if not self.path.is_file():
+            return []
+        with self.session():
+            manual = self._query(
+                "SELECT url FROM manual_source_urls WHERE provider=? AND kind<>'candidate' "
+                "ORDER BY preferred DESC,(url LIKE 'https://%') DESC,url",
+                (provider,),
+            )
+            # Compact releases already have an indexed origin dictionary. Avoid
+            # reconstructing every title URL just to return a provider homepage.
+            packed = self._query(
+                "SELECT DISTINCT scheme||'://'||host AS url FROM metadata_url_origin_dictionary "
+                "WHERE provider=? ORDER BY (url LIKE 'https://%') DESC,url",
+                (provider,),
+            )
+            if not packed and not self._query(
+                "SELECT 1 FROM sqlite_master WHERE name='metadata_url_origin_dictionary'"
+            ):
+                packed = self._query(
+                    "SELECT DISTINCT url FROM source_urls WHERE provider=? ORDER BY (url LIKE 'https://%') DESC,url",
+                    (provider,),
+                )
+            return list(dict.fromkeys(row["url"] for row in manual + packed))
 
     def source_url(self, provider: str) -> str | None:
         urls = self.source_urls(provider)
         return urls[0] if urls else None
 
-    def urls_for_amdb(self, anchor: int | str) -> dict:
-        from anime_mapping_db.anchors import AnchorResolver
+    def urls_for_amdb(
+        self, anchor: int | str, *, include_generated: bool = False
+    ) -> dict:
+        if not self.path.is_file():
+            return {}
+        with self.session():
+            from anime_mapping_db.anchors import AnchorResolver
 
-        result = {}
-        for provider, ids in AnchorResolver(self.path).ids_for(anchor).items():
-            for external in ids:
-                if urls := self.urls(provider, external):
-                    result.setdefault(provider, {})[external] = urls
-        return result
+            result = {}
+            for provider, ids in AnchorResolver(self.path).ids_for(anchor).items():
+                for external in ids:
+                    urls = self.urls(provider, external)
+                    if not urls and include_generated:
+                        urls = self.generated_urls(provider, external)
+                    if urls:
+                        result.setdefault(provider, {})[external] = urls
+            return result
 
     def ids_from_url(self, url: str) -> list[dict]:
         parts = split_public_url(url)
