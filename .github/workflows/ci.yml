@@ -131,4 +131,10 @@ jobs:
           a=TitleNameResolver(Path("original.db")); b=TitleNameResolver(Path("optimized.db"))
           assert a.names("mal","1")==b.names("mal","1")
           assert a.search("Naruto")==b.search("Naruto")
+          for label, resolver in (("before", a), ("after", b)):
+              start=time.perf_counter()
+              for _ in range(25):
+                  resolver.search("Naruto")
+                  resolver.names("mal","1")
+              print("NAME_LOOKUP",label,(time.perf_counter()-start)*1000/50,flush=True)
           PY

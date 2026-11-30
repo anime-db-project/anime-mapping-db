@@ -192,7 +192,7 @@ def write_kodik_dictionary(
                 sqlite3.connect(previous_db.resolve().as_uri() + "?mode=ro", uri=True)
             ) as prior:
                 if prior.execute(
-                    "SELECT 1 FROM sqlite_master WHERE name='identifier_labels' AND type='table'"
+                    "SELECT 1 FROM sqlite_master WHERE name='identifier_labels' AND type IN ('table','view')"
                 ).fetchone():
                     conn.executemany(
                         "INSERT OR IGNORE INTO identifier_labels VALUES (?, ?, ?, ?)",

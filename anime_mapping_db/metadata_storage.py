@@ -87,9 +87,7 @@ def compact_metadata(conn: sqlite3.Connection) -> None:
         dictionary = _dictionary(role)
         definition = ",".join(f"{column} TEXT NOT NULL" for column in columns)
         packed = ",".join(columns)
-        conn.execute(
-            f"CREATE TABLE {dictionary}(id INTEGER PRIMARY KEY,{definition})"
-        )
+        conn.execute(f"CREATE TABLE {dictionary}(id INTEGER PRIMARY KEY,{definition})")
         conn.execute(
             f"CREATE UNIQUE INDEX {dictionary}_encode ON {dictionary}({packed})"
         )
@@ -123,9 +121,7 @@ def compact_metadata(conn: sqlite3.Connection) -> None:
                 for column, field in zip(columns, source, strict=True)
             )
             encode.append(f"JOIN {dictionary} {alias} ON {condition}")
-            decode.append(
-                f"JOIN {dictionary} {alias} ON {alias}.id=packed.{role}_id"
-            )
+            decode.append(f"JOIN {dictionary} {alias} ON {alias}.id=packed.{role}_id")
             projection.extend(
                 f"{alias}.{column} AS {field}"
                 for column, field in zip(columns, source, strict=True)
@@ -146,8 +142,8 @@ def compact_metadata(conn: sqlite3.Connection) -> None:
                 "CREATE INDEX metadata_text_search "
                 "ON metadata_text_dictionary(normalized_name)"
             )
-        if "dataset" in roles:
-            conn.execute(f"CREATE INDEX {stored}_dataset ON {stored}(dataset_id)")
+        # Dataset-only scans are used by incremental rebuilds and statistics, not
+        # hot lookups. An extra B-tree here would copy the entire packed PK.
         decoded = f"SELECT {','.join(projection)} FROM {stored} packed " + " ".join(
             decode
         )
@@ -155,9 +151,7 @@ def compact_metadata(conn: sqlite3.Connection) -> None:
         packed_count = conn.execute(f"SELECT COUNT(*) FROM {stored}").fetchone()[0]
         if original_count != packed_count:
             raise RuntimeError(f"Metadata row count changed: {table}")
-        if conn.execute(
-            f"SELECT * FROM {table} EXCEPT {decoded} LIMIT 1"
-        ).fetchone():
+        if conn.execute(f"SELECT * FROM {table} EXCEPT {decoded} LIMIT 1").fetchone():
             raise RuntimeError(f"Metadata content changed: {table}")
         conn.execute(f"DROP TABLE {table}")
         conn.execute(f"CREATE VIEW {table} AS {decoded}")
