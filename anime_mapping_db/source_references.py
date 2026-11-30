@@ -24,7 +24,7 @@ def _copy_previous(
             ("identifier_labels", "namespace"),
         ):
             if conn.execute(
-                "SELECT 1 FROM prior_refs.sqlite_master WHERE type='table' AND name=?",
+                "SELECT 1 FROM prior_refs.sqlite_master WHERE type IN ('table','view') AND name=?",
                 (table,),
             ).fetchone():
                 conn.execute(
@@ -170,7 +170,7 @@ def _copy_kodik_tables(conn: sqlite3.Connection, previous_db: Path | None) -> No
     try:
         for table in ("kodik_translation_types", "kodik_material_ids"):
             if conn.execute(
-                "SELECT 1 FROM prior_kodik.sqlite_master WHERE type='table' AND name=?",
+                "SELECT 1 FROM prior_kodik.sqlite_master WHERE type IN ('table','view') AND name=?",
                 (table,),
             ).fetchone():
                 conn.execute(
@@ -192,7 +192,7 @@ def write_kodik_dictionary(
                 sqlite3.connect(previous_db.resolve().as_uri() + "?mode=ro", uri=True)
             ) as prior:
                 if prior.execute(
-                    "SELECT 1 FROM sqlite_master WHERE name='identifier_labels' AND type='table'"
+                    "SELECT 1 FROM sqlite_master WHERE name='identifier_labels' AND type IN ('table','view')"
                 ).fetchone():
                     conn.executemany(
                         "INSERT OR IGNORE INTO identifier_labels VALUES (?, ?, ?, ?)",

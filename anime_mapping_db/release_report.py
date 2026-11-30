@@ -33,8 +33,18 @@ def build_report(
             )
         )
         typed = {}
+        try:
+            typed["storage_bytes"] = dict(
+                conn.execute(
+                    "SELECT name,SUM(pgsize) FROM dbstat GROUP BY name "
+                    "ORDER BY SUM(pgsize) DESC"
+                )
+            )
+        except sqlite3.OperationalError:
+            # dbstat is optional in some SQLite builds.
+            pass
         if conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE name='source_references' AND type='table'"
+            "SELECT 1 FROM sqlite_master WHERE name='source_references' AND type IN ('table','view')"
         ).fetchone():
             typed["scoped_references"] = conn.execute(
                 "SELECT COUNT(*) FROM source_references"
@@ -46,7 +56,7 @@ def build_report(
                 )
             )
         if conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE name='identifier_aliases' AND type='table'"
+            "SELECT 1 FROM sqlite_master WHERE name='identifier_aliases' AND type IN ('table','view')"
         ).fetchone():
             typed["aliases"] = dict(
                 conn.execute(
@@ -54,10 +64,17 @@ def build_report(
                 )
             )
         if conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type='table'"
+            "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type IN ('table','view')"
         ).fetchone():
             typed["title_names"] = conn.execute(
                 "SELECT COUNT(*) FROM title_names"
+            ).fetchone()[0]
+            typed["distinct_name_texts"] = conn.execute(
+                "SELECT COUNT(DISTINCT name) FROM title_names"
+            ).fetchone()[0]
+            typed["distinct_name_claims_without_provenance"] = conn.execute(
+                "SELECT COUNT(*) FROM (SELECT DISTINCT "
+                "provider,external_id,language,kind,name FROM title_names)"
             ).fetchone()[0]
             typed["title_languages"] = dict(
                 conn.execute(
@@ -67,6 +84,9 @@ def build_report(
         if conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='identifier_status'"
         ).fetchone():
+            typed["registry_ids"] = conn.execute(
+                "SELECT COUNT(*) FROM identifier_registry"
+            ).fetchone()[0]
             typed["registry_coverage"] = [
                 {"provider": p, "status": status, "ids": count, "named_ids": named}
                 for p, status, count, named in conn.execute(
@@ -257,12 +277,24 @@ def render(report: dict) -> str:
         lines.append(f"Alias rows: {sum(typed.get('aliases', {}).values()):,}")
         if "title_names" in typed:
             lines.append(f"Title name claims: {typed['title_names']:,}")
+            if "distinct_name_texts" in typed:
+                lines.append(f"Distinct name texts: {typed['distinct_name_texts']:,}")
+            if "registry_ids" in typed:
+                lines.append(
+                    f"Distinct IDs in the full registry: {typed['registry_ids']:,}"
+                )
             lines.extend(["", "| Language | Name claims |", "| --- | ---: |"])
             for language, count in sorted(typed.get("title_languages", {}).items()):
                 lines.append(f"| {language} | {count:,} |")
         lines.extend(["", "| Namespace | Distinct reference IDs |", "| --- | ---: |"])
         for namespace, count in sorted(typed.get("reference_counts", {}).items()):
             lines.append(f"| {namespace} | {count:,} |")
+    if typed.get("storage_bytes"):
+        lines.extend(
+            ["", "## Largest SQLite objects", "", "| Object | MiB |", "| --- | ---: |"]
+        )
+        for name, size in list(typed["storage_bytes"].items())[:10]:
+            lines.append(f"| `{name}` | {size / 1048576:.2f} |")
     lines.extend(
         [
             "",

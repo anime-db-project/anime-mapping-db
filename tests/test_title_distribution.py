@@ -78,11 +78,38 @@ class TitleDistributionTests(unittest.TestCase):
                     conn.commit()
             compact_runtime_database(root / "build.db", root / "runtime.db")
             compact_evidence_database(root / "build-evidence.db", root / "evidence.db")
-            for db in (root / "runtime.db", root / "evidence.db"):
+            with closing(sqlite3.connect(root / "rebuilt-metadata.db")) as conn:
+                create_title_names(conn)
+                create_catalogue_tables(conn)
+                for importer, _ in inputs:
+                    write_title_names(
+                        conn, importer, importer, None, root / "runtime.db"
+                    )
+                    write_catalogue(conn, importer, importer, None, root / "runtime.db")
+                conn.commit()
+            for db in (
+                root / "runtime.db",
+                root / "evidence.db",
+                root / "rebuilt-metadata.db",
+            ):
                 lookup = TitleNameResolver(db)
                 self.assertEqual(len(lookup.names("anidb", "100")), 3)
                 self.assertEqual(lookup.search("Beispiel")[0]["external_id"], "tt12345")
                 with closing(sqlite3.connect(db)) as conn:
+                    if db.name == "rebuilt-metadata.db":
+                        continue
+                    self.assertEqual(
+                        conn.execute(
+                            "SELECT type FROM sqlite_master WHERE name='title_names'"
+                        ).fetchone()[0],
+                        "view",
+                    )
+                    self.assertEqual(
+                        conn.execute(
+                            "SELECT COUNT(*) FROM metadata_language_dictionary"
+                        ).fetchone()[0],
+                        5,
+                    )
                     self.assertEqual(
                         conn.execute(
                             "SELECT COUNT(*) FROM title_catalogue_ids"
