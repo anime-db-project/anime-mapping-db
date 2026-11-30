@@ -126,6 +126,12 @@ class TitleDistributionTests(unittest.TestCase):
                     )
                     self.assertEqual(
                         conn.execute(
+                            "SELECT COUNT(*) FROM metadata_catalogue_identity_sets"
+                        ).fetchone()[0],
+                        2,
+                    )
+                    self.assertEqual(
+                        conn.execute(
                             "SELECT COUNT(*) FROM title_catalogue_ids"
                         ).fetchone()[0],
                         2,

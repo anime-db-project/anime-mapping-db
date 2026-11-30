@@ -39,6 +39,22 @@ class ReadSessionTests(unittest.TestCase):
                 )
                 builder.finalize(built_at="2026-11-30T00:00:00+00:00")
             materialize_anchor_index(path)
+            from scripts.benchmark_lookup import benchmark
+
+            performance = benchmark(path, samples=3, rounds=2, seed=42)
+            self.assertEqual(performance["lookups"], performance["session"]["lookups"])
+            self.assertEqual(
+                performance["mean_targets"], performance["session"]["mean_targets"]
+            )
+            self.assertEqual(
+                set(performance["operations"]),
+                {"names", "search", "search_language", "anchor"},
+            )
+            for entry in performance["operations"].values():
+                self.assertEqual(entry["lookups"], entry["session"]["lookups"])
+                self.assertEqual(
+                    entry["mean_targets"], entry["session"]["mean_targets"]
+                )
             for resolver, lookup in (
                 (MappingResolver(path), lambda r: r.resolve({"mal": "1"})),
                 (TitleNameResolver(path), lambda r: r.search("Example")),

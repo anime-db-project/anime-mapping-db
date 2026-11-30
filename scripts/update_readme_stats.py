@@ -235,6 +235,88 @@ WORDS: dict[str, dict[str, str | list[str]]] = {
 }
 
 
+# Labels for the two measured connection modes, translated for all README files.
+SESSION_WORDS = {
+    "en": (
+        "Per call",
+        "Open session",
+        "Session setup and warmup excluded; identical results verified.",
+        "Operation",
+        "Median (ms)",
+        "Title names",
+        "Title search",
+        "Search by language",
+        "AMDB group",
+    ),
+    "ru": (
+        "На каждый запрос",
+        "Открытая сессия",
+        "Открытие сессии и прогрев исключены; совпадение результатов проверено.",
+        "Операция",
+        "Медиана (мс)",
+        "Названия",
+        "Поиск названий",
+        "Поиск по языку",
+        "Группа AMDB",
+    ),
+    "ja": (
+        "呼び出しごと",
+        "接続再利用",
+        "セッション開始とウォームアップを除外。結果の一致を確認済み。",
+        "操作",
+        "中央値 (ms)",
+        "作品名",
+        "作品名検索",
+        "言語別検索",
+        "AMDB グループ",
+    ),
+    "de": (
+        "Pro Abfrage",
+        "Offene Sitzung",
+        "Sitzungsaufbau und Aufwärmen ausgeschlossen; identische Ergebnisse geprüft.",
+        "Operation",
+        "Median (ms)",
+        "Titel",
+        "Titelsuche",
+        "Sprachfilter",
+        "AMDB-Gruppe",
+    ),
+    "es": (
+        "Por consulta",
+        "Sesión abierta",
+        "Se excluyen la apertura y el calentamiento; resultados idénticos verificados.",
+        "Operación",
+        "Mediana (ms)",
+        "Títulos",
+        "Búsqueda de títulos",
+        "Búsqueda por idioma",
+        "Grupo AMDB",
+    ),
+    "fr": (
+        "Par requête",
+        "Session ouverte",
+        "Ouverture et préchauffage exclus ; résultats identiques vérifiés.",
+        "Opération",
+        "Médiane (ms)",
+        "Titres",
+        "Recherche de titres",
+        "Recherche par langue",
+        "Groupe AMDB",
+    ),
+    "it": (
+        "Per query",
+        "Sessione aperta",
+        "Apertura e riscaldamento esclusi; risultati identici verificati.",
+        "Operazione",
+        "Mediana (ms)",
+        "Titoli",
+        "Ricerca titoli",
+        "Ricerca per lingua",
+        "Gruppo AMDB",
+    ),
+}
+
+
 def display_num(value: int) -> str:
     return f"{value:,}"
 
@@ -307,10 +389,54 @@ def render_stats(
             for k in ("median_ms", "mean_ms", "p95_ms", "p99_ms")
         ]
         vals.append(display_num(round(float(performance["lookups_per_second"]))))
-        lines.extend([f"| {t['metric']} | {t['value']} |", "| --- | ---: |"])
-        lines.extend(
-            f"| {name} | **{value}** |" for name, value in zip(label, vals, strict=True)
-        )
+        session = performance.get("session")
+        words = SESSION_WORDS[locale]
+        if session is None:
+            lines.extend([f"| {t['metric']} | {t['value']} |", "| --- | ---: |"])
+            lines.extend(
+                f"| {name} | **{value}** |"
+                for name, value in zip(label, vals, strict=True)
+            )
+        else:
+            session_vals = [
+                f"{float(session[k]):.3f} ms"
+                for k in ("median_ms", "mean_ms", "p95_ms", "p99_ms")
+            ]
+            session_vals.append(
+                display_num(round(float(session["lookups_per_second"])))
+            )
+            lines.extend(
+                [
+                    f"| {t['metric']} | {words[0]} | {words[1]} |",
+                    "| --- | ---: | ---: |",
+                ]
+            )
+            lines.extend(
+                f"| {name} | **{value}** | **{session_value}** |"
+                for name, value, session_value in zip(
+                    label, vals, session_vals, strict=True
+                )
+            )
+            lines.extend(["", words[2]])
+            operations = performance.get("operations", {})
+            if operations:
+                lines.extend(
+                    [
+                        "",
+                        f"| {words[3]} — {words[4]} | {words[0]} | {words[1]} |",
+                        "| --- | ---: | ---: |",
+                    ]
+                )
+                for key, name in zip(
+                    ("names", "search", "search_language", "anchor"),
+                    words[5:],
+                    strict=True,
+                ):
+                    if key in operations:
+                        entry = operations[key]
+                        lines.append(
+                            f"| {name} | **{entry['median_ms']:.3f} ms** | **{entry['session']['median_ms']:.3f} ms** |"
+                        )
         lines.extend(
             [
                 "",

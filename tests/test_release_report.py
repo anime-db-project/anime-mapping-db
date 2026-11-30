@@ -103,6 +103,12 @@ class ReleaseReportTests(unittest.TestCase):
                 "p99_ms": 1,
                 "lookups_per_second": 1000,
             }
+            performance["session"] = {
+                **performance,
+                "median_ms": 0.1,
+                "lookups_per_second": 10000,
+            }
+            performance["operations"] = {"names": {**performance, "operations": {}}}
             report = build_report(
                 manifest,
                 runtime,
@@ -122,4 +128,7 @@ class ReleaseReportTests(unittest.TestCase):
             self.assertEqual(report["group_size_distribution"], {2: 1})
             self.assertEqual(report["external_ids_delta"], 1)
             self.assertIn("| fixture | 2 | 2 |", render(report))
+            self.assertIn("| ID mapping | Open session | 2 | 0.1000 |", render(report))
+            self.assertIn("| Title names | Open session |", render(report))
+            self.assertEqual(report["performance"]["session"]["median_ms"], 0.1)
             self.assertIn("| unavailable fixture | unavailable |", render(report))

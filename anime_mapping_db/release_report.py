@@ -197,17 +197,24 @@ def build_report(
             for key, item in manifest["assets"].items()
         },
         "performance": {
-            key: performance[key]
-            for key in (
-                "environment",
-                "sampled_ids",
-                "rounds",
-                "median_ms",
-                "mean_ms",
-                "p95_ms",
-                "p99_ms",
-                "lookups_per_second",
-            )
+            **{
+                key: performance[key]
+                for key in (
+                    "environment",
+                    "sampled_ids",
+                    "rounds",
+                    "median_ms",
+                    "mean_ms",
+                    "p95_ms",
+                    "p99_ms",
+                    "lookups_per_second",
+                )
+            },
+            **{
+                key: performance[key]
+                for key in ("session", "operations", "timing_scope")
+                if key in performance
+            },
         },
     }
 
@@ -359,6 +366,39 @@ def render(report: dict) -> str:
             "Verify assets against SHA256SUMS.",
         ]
     )
+    if "session" in perf:
+        lines.extend(
+            [
+                "",
+                "## Reused read sessions",
+                "",
+                "Same requests in both modes; every result compared for equality. "
+                "Session setup and warmup excluded. Throughput is derived from measured call times.",
+                "",
+                "| Operation | Mode | Calls | Median (ms) | Mean (ms) | p95 (ms) | p99 (ms) | Calls/s |",
+                "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        labels = {
+            "names": "Title names",
+            "search": "Title search",
+            "search_language": "Language-filtered search",
+            "anchor": "AMDB group",
+        }
+        for name, entry in [("ID mapping", perf)] + [
+            (labels.get(key, key), value)
+            for key, value in perf.get("operations", {}).items()
+        ]:
+            for mode, values in (
+                ("Per call", entry),
+                ("Open session", entry["session"]),
+            ):
+                calls = values.get("lookups", entry["sampled_ids"] * entry["rounds"])
+                lines.append(
+                    f"| {name} | {mode} | {calls:,} | {values['median_ms']:.4f} | "
+                    f"{values['mean_ms']:.4f} | {values['p95_ms']:.4f} | "
+                    f"{values['p99_ms']:.4f} | {values['lookups_per_second']:,.0f} |"
+                )
     return "\n".join(lines) + "\n"
 
 

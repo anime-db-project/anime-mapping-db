@@ -161,3 +161,74 @@ def compact_metadata(conn: sqlite3.Connection) -> None:
     # the smaller normalized-name search index after exact conversion.
     if "title_names" in layouts:
         conn.execute("DROP INDEX metadata_text_dictionary_encode")
+
+
+def compact_catalogue_memberships(conn: sqlite3.Connection) -> None:
+    """Share identical source-dataset sets; preserve every catalogue claim."""
+    if not conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE name='title_catalogue_ids_packed' AND type='table'"
+    ).fetchone():
+        return
+    # Sorted integer sequences are canonical, independent of insertion order.
+    conn.execute(
+        "CREATE TEMP TABLE catalogue_grouped AS "
+        "SELECT identity_id,group_concat(dataset_id) AS signature FROM "
+        "(SELECT identity_id,dataset_id FROM title_catalogue_ids_packed "
+        "ORDER BY identity_id,dataset_id) GROUP BY identity_id"
+    )
+    conn.execute(
+        "CREATE TABLE metadata_catalogue_sets("
+        "id INTEGER PRIMARY KEY,signature TEXT NOT NULL UNIQUE)"
+    )
+    conn.execute(
+        "INSERT INTO metadata_catalogue_sets(signature) "
+        "SELECT DISTINCT signature FROM catalogue_grouped ORDER BY signature"
+    )
+    conn.execute(
+        "CREATE TABLE metadata_catalogue_members("
+        "set_id INTEGER NOT NULL REFERENCES metadata_catalogue_sets(id),"
+        "dataset_id INTEGER NOT NULL REFERENCES metadata_dataset_dictionary(id),"
+        "PRIMARY KEY(set_id,dataset_id)) WITHOUT ROWID"
+    )
+    conn.executemany(
+        "INSERT INTO metadata_catalogue_members VALUES (?,?)",
+        (
+            (set_id, int(dataset))
+            for set_id, signature in conn.execute(
+                "SELECT id,signature FROM metadata_catalogue_sets"
+            )
+            for dataset in signature.split(",")
+        ),
+    )
+    conn.execute(
+        "CREATE TABLE metadata_catalogue_identity_sets("
+        "identity_id INTEGER PRIMARY KEY REFERENCES metadata_identity_dictionary(id),"
+        "set_id INTEGER NOT NULL REFERENCES metadata_catalogue_sets(id))"
+    )
+    conn.execute(
+        "INSERT INTO metadata_catalogue_identity_sets "
+        "SELECT g.identity_id,s.id FROM catalogue_grouped g "
+        "JOIN metadata_catalogue_sets s ON s.signature=g.signature"
+    )
+    decoded = (
+        "SELECT p.identity_id,m.dataset_id FROM metadata_catalogue_identity_sets p "
+        "JOIN metadata_catalogue_members m ON m.set_id=p.set_id"
+    )
+    original = "SELECT identity_id,dataset_id FROM title_catalogue_ids_packed"
+    if (
+        conn.execute(f"SELECT COUNT(*) FROM ({original})").fetchone()
+        != conn.execute(f"SELECT COUNT(*) FROM ({decoded})").fetchone()
+        or conn.execute(f"{original} EXCEPT {decoded} LIMIT 1").fetchone()
+    ):
+        raise RuntimeError("Catalogue membership changed during compaction")
+    conn.execute("DROP VIEW title_catalogue_ids")
+    conn.execute("DROP TABLE title_catalogue_ids_packed")
+    conn.execute(
+        "CREATE VIEW title_catalogue_ids AS "
+        "SELECT i.provider,i.external_id,d.name AS dataset "
+        "FROM metadata_catalogue_identity_sets p "
+        "JOIN metadata_identity_dictionary i ON i.id=p.identity_id "
+        "JOIN metadata_catalogue_members m ON m.set_id=p.set_id "
+        "JOIN metadata_dataset_dictionary d ON d.id=m.dataset_id"
+    )
+    conn.execute("DROP TABLE catalogue_grouped")
