@@ -10,6 +10,7 @@ from anime_mapping_db.database import MappingRecord
 from anime_mapping_db.pipeline.snapshots import collect, compare, load_snapshot
 from anime_mapping_db.pipeline.updater import update_mapping_database
 from anime_mapping_db.storage.distribution import STORAGE_PROFILE
+from anime_mapping_db.config.title_languages import TITLE_LANGUAGE_PROFILE
 
 
 class SnapshotTests(unittest.TestCase):
@@ -66,6 +67,8 @@ class SnapshotTests(unittest.TestCase):
                 }
                 self.assertTrue(compare(snapshots, previous))
                 previous["storage"]["profile"] = STORAGE_PROFILE
+                self.assertTrue(compare(snapshots, previous))
+                previous["storage"]["title_language_profile"] = TITLE_LANGUAGE_PROFILE
                 self.assertFalse(compare(snapshots, previous))
                 self.assertIsNotNone(update_mapping_database(snapshot_dir=snapshots))
             with patch(
