@@ -24,7 +24,7 @@ def _copy_previous(
             ("identifier_labels", "namespace"),
         ):
             if conn.execute(
-                "SELECT 1 FROM prior_refs.sqlite_master WHERE type='table' AND name=?",
+                "SELECT 1 FROM prior_refs.sqlite_master WHERE type IN ('table','view') AND name=?",
                 (table,),
             ).fetchone():
                 conn.execute(
@@ -170,7 +170,7 @@ def _copy_kodik_tables(conn: sqlite3.Connection, previous_db: Path | None) -> No
     try:
         for table in ("kodik_translation_types", "kodik_material_ids"):
             if conn.execute(
-                "SELECT 1 FROM prior_kodik.sqlite_master WHERE type='table' AND name=?",
+                "SELECT 1 FROM prior_kodik.sqlite_master WHERE type IN ('table','view') AND name=?",
                 (table,),
             ).fetchone():
                 conn.execute(

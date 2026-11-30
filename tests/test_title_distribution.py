@@ -85,6 +85,18 @@ class TitleDistributionTests(unittest.TestCase):
                 with closing(sqlite3.connect(db)) as conn:
                     self.assertEqual(
                         conn.execute(
+                            "SELECT type FROM sqlite_master WHERE name='title_names'"
+                        ).fetchone()[0],
+                        "view",
+                    )
+                    self.assertEqual(
+                        conn.execute(
+                            "SELECT COUNT(*) FROM metadata_language_dictionary"
+                        ).fetchone()[0],
+                        5,
+                    )
+                    self.assertEqual(
+                        conn.execute(
                             "SELECT COUNT(*) FROM title_catalogue_ids"
                         ).fetchone()[0],
                         2,

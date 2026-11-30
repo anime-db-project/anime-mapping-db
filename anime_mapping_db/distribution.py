@@ -6,11 +6,12 @@ from contextlib import closing
 from pathlib import Path
 
 from anime_mapping_db.identifier_types import TABLES, create_identifier_tables
+from anime_mapping_db.metadata_storage import compact_metadata
 from anime_mapping_db.title_names import create_title_names
 from anime_mapping_db.title_catalogues import create_catalogue_tables
 from anime_mapping_db.source_references import create_kodik_tables
 
-STORAGE_PROFILE = "compact-v1"
+STORAGE_PROFILE = "compact-v2"
 
 
 def _verify(path: Path) -> None:
@@ -58,6 +59,7 @@ def compact_runtime_database(source: Path, destination: Path) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO metadata(key, value) VALUES('edge_lookup_layout', 'pk-plus-reverse-accepted')"
         )
+        compact_metadata(conn)
         conn.execute("ANALYZE")
         conn.commit()
         conn.execute("VACUUM")
@@ -184,7 +186,7 @@ def compact_evidence_database(source: Path, destination: Path) -> None:
                 "kodik_material_ids",
             ):
                 if conn.execute(
-                    "SELECT 1 FROM source_db.sqlite_master WHERE type='table' AND name=?",
+                    "SELECT 1 FROM source_db.sqlite_master WHERE type IN ('table','view') AND name=?",
                     (table,),
                 ).fetchone():
                     conn.execute(
@@ -223,6 +225,7 @@ def compact_evidence_database(source: Path, destination: Path) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO metadata(key, value) VALUES('edge_evidence_storage', 'record_nodes-view')"
         )
+        compact_metadata(conn)
         conn.execute("ANALYZE")
         conn.commit()
         conn.execute("VACUUM")

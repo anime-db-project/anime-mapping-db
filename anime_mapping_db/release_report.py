@@ -34,7 +34,7 @@ def build_report(
         )
         typed = {}
         if conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE name='source_references' AND type='table'"
+            "SELECT 1 FROM sqlite_master WHERE name='source_references' AND type IN ('table','view')"
         ).fetchone():
             typed["scoped_references"] = conn.execute(
                 "SELECT COUNT(*) FROM source_references"
@@ -46,7 +46,7 @@ def build_report(
                 )
             )
         if conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE name='identifier_aliases' AND type='table'"
+            "SELECT 1 FROM sqlite_master WHERE name='identifier_aliases' AND type IN ('table','view')"
         ).fetchone():
             typed["aliases"] = dict(
                 conn.execute(
@@ -54,7 +54,7 @@ def build_report(
                 )
             )
         if conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type='table'"
+            "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type IN ('table','view')"
         ).fetchone():
             typed["title_names"] = conn.execute(
                 "SELECT COUNT(*) FROM title_names"

@@ -448,6 +448,7 @@ def package_release(
             "profile": STORAGE_PROFILE,
             "runtime_edge_lookup": "pk-plus-reverse-accepted",
             "evidence_edge_storage": "record_nodes-view",
+            "metadata_storage": "dictionary-encoded-v1",
         },
         "text_export": {
             "schema_version": TEXT_EXPORT_SCHEMA_VERSION,

@@ -234,7 +234,7 @@ def write_title_names(
             sqlite3.connect(previous_db.resolve().as_uri() + "?mode=ro", uri=True)
         ) as prior:
             if prior.execute(
-                "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type='table'"
+                "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type IN ('table','view')"
             ).fetchone():
                 conn.executemany(
                     "INSERT OR IGNORE INTO title_names VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -293,7 +293,7 @@ class TitleNameResolver:
             sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
         ) as conn:
             if not conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type='table'"
+                "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type IN ('table','view')"
             ).fetchone():
                 return []
             conn.row_factory = sqlite3.Row
@@ -317,7 +317,7 @@ class TitleNameResolver:
             sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
         ) as conn:
             if not conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type='table'"
+                "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type IN ('table','view')"
             ).fetchone():
                 return []
             conn.row_factory = sqlite3.Row
@@ -345,7 +345,7 @@ class TitleNameResolver:
             sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
         ) as conn:
             if not conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type='table'"
+                "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type IN ('table','view')"
             ).fetchone():
                 return []
             conn.row_factory = sqlite3.Row

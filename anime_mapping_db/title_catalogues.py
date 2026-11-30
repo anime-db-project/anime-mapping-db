@@ -967,7 +967,7 @@ def write_catalogue(
             ) as prior:
                 for table in ("title_catalogue_ids", "title_catalogue_references"):
                     if prior.execute(
-                        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                        "SELECT 1 FROM sqlite_master WHERE type IN ('table','view') AND name=?",
                         (table,),
                     ).fetchone():
                         cols = 3 if table == "title_catalogue_ids" else 6
