@@ -33,7 +33,7 @@ WORDS: dict[str, dict[str, str | list[str]]] = {
             "Source datasets",
             "Accepted mapping edges",
             "Safe directed export routes",
-            "Directional conflicts",
+            "Ambiguous mapping routes",
             "Source records",
             "Evidence relationships",
             "Runtime SQLite size",
@@ -63,7 +63,7 @@ WORDS: dict[str, dict[str, str | list[str]]] = {
             "Наборы источников",
             "Подтверждённые связи ID",
             "Безопасные направленные маршруты",
-            "Направленные конфликты",
+            "Неоднозначные направления сопоставления",
             "Записи источников",
             "Evidence-связи",
             "Размер SQLite",
@@ -93,7 +93,7 @@ WORDS: dict[str, dict[str, str | list[str]]] = {
             "入力データセット",
             "確認済みの対応エッジ",
             "安全な方向付き出力経路",
-            "方向付き競合",
+            "曖昧な対応経路",
             "元レコード",
             "証拠関係",
             "SQLite サイズ",
@@ -123,7 +123,7 @@ WORDS: dict[str, dict[str, str | list[str]]] = {
             "Quelldatensätze",
             "Akzeptierte Mapping-Kanten",
             "Sichere gerichtete Routen",
-            "Gerichtete Konflikte",
+            "Mehrdeutige Zuordnungsrichtungen",
             "Quellrecords",
             "Evidenzbeziehungen",
             "SQLite-Größe",
@@ -153,7 +153,7 @@ WORDS: dict[str, dict[str, str | list[str]]] = {
             "Datasets de origen",
             "Relaciones aceptadas",
             "Rutas dirigidas seguras",
-            "Conflictos dirigidos",
+            "Rutas de correspondencia ambiguas",
             "Registros de origen",
             "Relaciones de evidencia",
             "Tamaño SQLite",
@@ -183,7 +183,7 @@ WORDS: dict[str, dict[str, str | list[str]]] = {
             "Jeux sources",
             "Liens acceptés",
             "Routes dirigées sûres",
-            "Conflits directionnels",
+            "Correspondances directionnelles ambiguës",
             "Enregistrements sources",
             "Relations de preuves",
             "Taille SQLite",
@@ -213,7 +213,7 @@ WORDS: dict[str, dict[str, str | list[str]]] = {
             "Dataset sorgenti",
             "Collegamenti accettati",
             "Percorsi diretti sicuri",
-            "Conflitti direzionali",
+            "Percorsi di corrispondenza ambigui",
             "Record sorgenti",
             "Relazioni di prova",
             "Dimensione SQLite",
@@ -317,6 +317,175 @@ SESSION_WORDS = {
 }
 
 
+AMBIGUITY_WORDS = {
+    "en": {
+        "note": "An ambiguous route means one source ID has multiple accepted candidates in a "
+        "target namespace, not that several unrelated titles are incorrectly mapped. "
+        "Different series/season boundaries, split seasons, specials, episode ranges and "
+        "compilations can legitimately cause such relations. Stale or inconsistent "
+        "upstream mappings are also possible. Ambiguous automatic lookups remain blocked; "
+        "the original evidence is retained.",
+        "heading": "Documented scope differences",
+        "affected": "Affected external IDs",
+        "duplicates": "Duplicate (provider, ID) node keys",
+        "errors": "Confirmed mapping errors: not established.",
+        "method": "Specific categories require explicit scope evidence for every candidate in one "
+        "dataset. They describe the structure of the mapping, not independently verified "
+        "correctness.",
+        "labels": {
+            "series_scope": "Series / different seasons",
+            "season_split": "Parts of one season",
+            "special_scope": "Special / other episode buckets",
+            "episode_scope": "Disjoint episode ranges",
+            "movie_scope": "Disjoint movie episode ranges",
+            "partial_scope": "Scope evidence present, reason not established",
+            "unknown_scope": "No supported scope evidence",
+        },
+    },
+    "ru": {
+        "note": "Неоднозначное направление означает, что одному ID источника соответствуют "
+        "несколько принятых кандидатов в другом пространстве ID, а не обязательно "
+        "ошибочное сопоставление разных аниме. Частые причины — разные границы сериалов и "
+        "сезонов, деление сезонов на части, спецвыпуски, диапазоны эпизодов и компиляции. "
+        "Возможны также устаревшие или противоречивые данные источников. Автоматический "
+        "выбор неоднозначных ID блокируется, исходные доказательства сохраняются.",
+        "heading": "Причины неоднозначности по данным источников",
+        "affected": "Затронутые внешние ID",
+        "duplicates": "Дубли ключей (провайдер, ID)",
+        "errors": "Число подтверждённых ошибок сопоставления не установлено.",
+        "method": "Для конкретной категории необходимы явные доказательства уровня каждого "
+        "кандидата в одном наборе данных. Категории описывают структуру сопоставления, "
+        "но не гарантируют его правильность.",
+        "labels": {
+            "series_scope": "Сериал / разные сезоны",
+            "season_split": "Части одного сезона",
+            "special_scope": "Специальные и другие группы эпизодов",
+            "episode_scope": "Непересекающиеся диапазоны эпизодов",
+            "movie_scope": "Непересекающиеся диапазоны эпизодов фильма",
+            "partial_scope": "Есть доказательства, причина не установлена",
+            "unknown_scope": "Нет поддерживаемых доказательств уровня",
+        },
+    },
+    "ja": {
+        "note": "曖昧な経路とは、ある ID に対して別の ID "
+        "空間に複数の採用済み候補があることを意味し、無関係な作品の誤対応を示すとは限りません。シリーズやシーズンの区分、分割シーズン、特別編、話数範囲、総集編の違いが原因となる場合があります。古い対応や入力データの不一致もあり得ます。曖昧な候補の自動選択は行わず、元の根拠を保持します。",
+        "heading": "根拠に基づく区分の違い",
+        "affected": "影響を受ける外部 ID",
+        "duplicates": "重複する (プロバイダー, ID) キー",
+        "errors": "確認済みの誤対応件数は未確定です。",
+        "method": "具体的な分類には、単一のデータセットで全候補の明示的な区分情報が必要です。分類は対応の構造を示すものであり、正しさを独立に検証したものではありません。",
+        "labels": {
+            "series_scope": "シリーズ・異なるシーズン",
+            "season_split": "同一シーズンの分割",
+            "special_scope": "特別編・その他の話数区分",
+            "episode_scope": "重複しない話数範囲",
+            "movie_scope": "映画の重複しない話数範囲",
+            "partial_scope": "根拠はあるが原因は未確定",
+            "unknown_scope": "対応する区分の根拠なし",
+        },
+    },
+    "de": {
+        "note": "Eine mehrdeutige Richtung bedeutet, dass eine Quell-ID mehrere akzeptierte "
+        "Kandidaten in einem Ziel-Namespace besitzt, nicht zwingend eine fehlerhafte "
+        "Zuordnung verschiedener Werke. Häufige Ursachen sind unterschiedliche Serien- und "
+        "Staffelgrenzen, geteilte Staffeln, Specials, Episodenbereiche und "
+        "Zusammenfassungen. Auch veraltete oder widersprüchliche Quelldaten sind möglich. "
+        "Eine automatische Auswahl bleibt gesperrt; die ursprünglichen Belege bleiben "
+        "erhalten.",
+        "heading": "Belegte Unterschiede der Zuordnungsebene",
+        "affected": "Betroffene externe IDs",
+        "duplicates": "Doppelte (Anbieter, ID)-Schlüssel",
+        "errors": "Die Zahl bestätigter Zuordnungsfehler ist nicht ermittelt.",
+        "method": "Eine konkrete Kategorie setzt explizite Belege für alle Kandidaten in einem "
+        "Datensatz voraus. Sie beschreibt die Struktur der Zuordnung, nicht deren "
+        "unabhängig geprüfte Richtigkeit.",
+        "labels": {
+            "series_scope": "Serie / verschiedene Staffeln",
+            "season_split": "Teile derselben Staffel",
+            "special_scope": "Specials / weitere Episodengruppen",
+            "episode_scope": "Disjunkte Episodenbereiche",
+            "movie_scope": "Disjunkte Film-Episodenbereiche",
+            "partial_scope": "Belege vorhanden, Ursache nicht geklärt",
+            "unknown_scope": "Keine unterstützten Belege zur Zuordnungsebene",
+        },
+    },
+    "es": {
+        "note": "Una ruta ambigua significa que un ID de origen tiene varios candidatos aceptados "
+        "en un espacio de destino, no necesariamente que se hayan relacionado obras "
+        "distintas por error. Son causas frecuentes los distintos límites de series y "
+        "temporadas, las temporadas divididas, los especiales, los rangos de episodios y "
+        "las recopilaciones. También puede haber datos de origen obsoletos o "
+        "contradictorios. Se bloquea la selección automática y se conservan las pruebas "
+        "originales.",
+        "heading": "Diferencias de alcance documentadas",
+        "affected": "IDs externos afectados",
+        "duplicates": "Claves (proveedor, ID) duplicadas",
+        "errors": "No se ha determinado el número de errores de correspondencia confirmados.",
+        "method": "Una categoría concreta requiere pruebas explícitas para todos los candidatos en "
+        "un conjunto de datos. Describe la estructura de la correspondencia, no su "
+        "exactitud verificada de forma independiente.",
+        "labels": {
+            "series_scope": "Serie / distintas temporadas",
+            "season_split": "Partes de una temporada",
+            "special_scope": "Especiales / otros grupos de episodios",
+            "episode_scope": "Rangos de episodios disjuntos",
+            "movie_scope": "Rangos de episodios de película disjuntos",
+            "partial_scope": "Hay pruebas, causa sin determinar",
+            "unknown_scope": "Sin pruebas de alcance compatibles",
+        },
+    },
+    "fr": {
+        "note": "Une route ambiguë signifie qu'un ID source possède plusieurs candidats acceptés "
+        "dans un espace cible, et non nécessairement que des œuvres distinctes sont "
+        "associées par erreur. Les découpages différents des séries et saisons, les "
+        "saisons divisées, les épisodes spéciaux, les plages d'épisodes et les "
+        "compilations sont des causes fréquentes. Des données sources obsolètes ou "
+        "contradictoires sont aussi possibles. La sélection automatique reste bloquée et "
+        "les preuves originales sont conservées.",
+        "heading": "Différences de périmètre documentées",
+        "affected": "ID externes concernés",
+        "duplicates": "Clés (fournisseur, ID) en double",
+        "errors": "Le nombre d'erreurs de correspondance confirmées n'a pas été établi.",
+        "method": "Une catégorie précise exige des preuves explicites pour tous les candidats dans "
+        "un même jeu de données. Elle décrit la structure de la correspondance, pas son "
+        "exactitude vérifiée indépendamment.",
+        "labels": {
+            "series_scope": "Série / saisons différentes",
+            "season_split": "Parties d'une même saison",
+            "special_scope": "Épisodes spéciaux / autres groupes",
+            "episode_scope": "Plages d'épisodes disjointes",
+            "movie_scope": "Plages d'épisodes de film disjointes",
+            "partial_scope": "Preuves présentes, cause non établie",
+            "unknown_scope": "Aucune preuve de périmètre prise en charge",
+        },
+    },
+    "it": {
+        "note": "Un percorso ambiguo indica che un ID sorgente ha più candidati accettati nello "
+        "spazio di destinazione, non necessariamente un'associazione errata tra opere "
+        "diverse. Cause frequenti sono i diversi confini di serie e stagioni, le stagioni "
+        "divise, gli speciali, gli intervalli di episodi e le raccolte. Sono possibili "
+        "anche dati sorgente obsoleti o contraddittori. La selezione automatica resta "
+        "bloccata e le prove originali sono conservate.",
+        "heading": "Differenze di ambito documentate",
+        "affected": "ID esterni interessati",
+        "duplicates": "Chiavi (fornitore, ID) duplicate",
+        "errors": "Il numero di errori di corrispondenza confermati non è stato determinato.",
+        "method": "Una categoria specifica richiede prove esplicite per tutti i candidati in un "
+        "unico dataset. Descrive la struttura della corrispondenza, non la sua "
+        "correttezza verificata in modo indipendente.",
+        "labels": {
+            "series_scope": "Serie / stagioni differenti",
+            "season_split": "Parti della stessa stagione",
+            "special_scope": "Speciali / altri gruppi di episodi",
+            "episode_scope": "Intervalli di episodi disgiunti",
+            "movie_scope": "Intervalli di episodi di film disgiunti",
+            "partial_scope": "Prove presenti, causa non determinata",
+            "unknown_scope": "Nessuna prova di ambito supportata",
+        },
+    },
+}
+
+
 def display_num(value: int) -> str:
     return f"{value:,}"
 
@@ -377,6 +546,42 @@ def render_stats(
         f"| {label} | **{value}** |"
         for label, value in zip(t["labels"], metrics, strict=True)
     )
+    a = AMBIGUITY_WORDS[locale]
+    lines.extend(["", a["note"]])
+    ambiguity = manifest.get("ambiguity")
+    if ambiguity:
+        if int(ambiguity["routes"]) != int(counts["conflicts"]):
+            raise ValueError(
+                "Ambiguity statistics do not match the release route count"
+            )
+        lines.extend(
+            [
+                "",
+                f"{a['affected']}: **{display_num(ambiguity['affected_identifiers'])}**. "
+                f"{a['duplicates']}: **{display_num(ambiguity['duplicate_node_ids'])}**. "
+                + a["errors"],
+            ]
+        )
+        if ambiguity.get("classification_available"):
+            categories = ambiguity["categories"]
+            if sum(categories.values()) != int(counts["conflicts"]):
+                raise ValueError(
+                    "Ambiguity categories do not sum to the release route count"
+                )
+            lines.extend(
+                [
+                    "",
+                    f"### {a['heading']}",
+                    "",
+                    f"| {t['metric']} | {t['value']} |",
+                    "| --- | ---: |",
+                ]
+            )
+            for key, label in a["labels"].items():
+                lines.append(
+                    f"| {label} | **{display_num(int(categories.get(key, 0)))}** |"
+                )
+            lines.extend(["", a["method"]])
     lines.extend(["", f"### {t['bench']}", ""])
     if performance is None:
         lines.append(str(t["pending"]))

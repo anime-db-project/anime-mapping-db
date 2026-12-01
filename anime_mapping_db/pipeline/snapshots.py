@@ -21,6 +21,8 @@ from anime_mapping_db.pipeline.release import source_fingerprint
 from anime_mapping_db.storage.distribution import STORAGE_PROFILE
 from anime_mapping_db.config.title_languages import TITLE_LANGUAGE_PROFILE
 from anime_mapping_db.title_urls import TITLE_URL_PROFILE
+from anime_mapping_db.scoped_links import SCOPED_LINK_PROFILE
+from anime_mapping_db.ambiguity import AMBIGUITY_PROFILE
 from anime_mapping_db.pipeline.updater import _download, _sha256_file, _utc_now
 
 
@@ -334,6 +336,8 @@ def compare(directory: Path, previous: dict, *, force: bool = False) -> bool:
         storage.get("profile") != STORAGE_PROFILE
         or storage.get("title_language_profile") != TITLE_LANGUAGE_PROFILE
         or storage.get("title_url_profile") != TITLE_URL_PROFILE
+        or storage.get("scoped_link_profile") != SCOPED_LINK_PROFILE
+        or storage.get("ambiguity_profile") != AMBIGUITY_PROFILE
     )
     return force or format_changed or current != previous.get("source_fingerprint")
 

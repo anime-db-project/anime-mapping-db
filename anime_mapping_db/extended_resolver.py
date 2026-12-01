@@ -6,9 +6,11 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from anime_mapping_db.ambiguity import AmbiguityResolver
 from anime_mapping_db.anchors import AnchorResolver, parse_anchor
 from anime_mapping_db.identifier_types import canonical_alias
 from anime_mapping_db.resolver import MappingResolver
+from anime_mapping_db.scoped_links import ScopedLinkResolver
 
 
 class ExtendedResolver:
@@ -26,6 +28,10 @@ class ExtendedResolver:
             "alias_candidates": [],
             "alias_status": "none",
             "objects": [],
+            "scoped_anchor_candidates": [],
+            "anchor_scoped_references": [],
+            "typed_tmdb_candidates": [],
+            "ambiguity_routes": [],
         }
         if not provider or not external_id or not self.path.is_file():
             return result
@@ -216,4 +222,24 @@ class ExtendedResolver:
                 obj.update(identity_member=False, references=[])
                 objects[p, i] = obj
             result["objects"] = [objects[key] for key in sorted(objects)]
+        ambiguity = AmbiguityResolver(self.path)
+        with ambiguity.session():
+            for p, i in sorted(seeds):
+                result["ambiguity_routes"].extend(
+                    {"source_provider": p, "source_id": i, **route}
+                    for route in ambiguity.routes_for(p, i)
+                )
+        scoped = ScopedLinkResolver(self.path)
+        with scoped.session():
+            result["scoped_anchor_candidates"] = scoped.anchors_for(
+                provider, external_id
+            )
+            if result["anchor"]:
+                result["anchor_scoped_references"] = scoped.references_for(
+                    result["anchor"]
+                )
+            if provider == "tmdb":
+                result["typed_tmdb_candidates"] = scoped.typed_tmdb_candidates(
+                    external_id
+                )
         return result

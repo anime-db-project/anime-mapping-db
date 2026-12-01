@@ -406,6 +406,9 @@ def materialize_anchor_index(
             "INSERT OR REPLACE INTO metadata(key, value) VALUES (?, ?)",
             metadata.items(),
         )
+        from anime_mapping_db.scoped_links import materialize_scoped_links
+
+        materialize_scoped_links(conn)
         conn.execute("ANALYZE")
         conn.commit()
         integrity = conn.execute("PRAGMA integrity_check").fetchone()

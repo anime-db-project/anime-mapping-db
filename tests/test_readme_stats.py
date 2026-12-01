@@ -113,6 +113,34 @@ class ReadmeStatisticsTests(unittest.TestCase):
             self.assertIn("**20,000**", text)
             self.assertIn(SESSION_WORDS[lang][5], text)
 
+    def test_ambiguity_statistics_in_all_translations(self) -> None:
+        from scripts.update_readme_stats import AMBIGUITY_WORDS
+
+        self.manifest["ambiguity"] = {
+            "routes": 2,
+            "affected_identifiers": 1,
+            "duplicate_node_ids": 0,
+            "classification_available": True,
+            "confirmed_error_count": None,
+            "categories": {"series_scope": 1, "unknown_scope": 1},
+        }
+        self.assertEqual(
+            len(refresh_readmes(self.root, self.manifest, self.db, self.performance)), 7
+        )
+        for lang in LANGUAGES:
+            path = self.root / (
+                "README.md" if lang == "en" else f"docs/README.{lang}.md"
+            )
+            text = path.read_text(encoding="utf-8")
+            words = AMBIGUITY_WORDS[lang]
+            self.assertIn(words["note"], text)
+            self.assertIn(words["errors"], text)
+            self.assertIn(f"| {words['labels']['series_scope']} | **1** |", text)
+            self.assertIn(f"| {words['labels']['unknown_scope']} | **1** |", text)
+        self.manifest["ambiguity"]["categories"]["series_scope"] = 2
+        with self.assertRaises(ValueError):
+            refresh_readmes(self.root, self.manifest, self.db, self.performance)
+
     def test_new_release_updates_every_translation(self) -> None:
         refresh_readmes(self.root, self.manifest, self.db, self.performance)
         updated = dict(self.manifest)

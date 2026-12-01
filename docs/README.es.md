@@ -26,11 +26,13 @@ Esta versión contiene **35,001 grupos de identidades AMDB indexados**. Es una m
 | Datasets de origen | **37** |
 | Relaciones aceptadas | **1,338,304** |
 | Rutas dirigidas seguras | **2,608,382** |
-| Conflictos dirigidos | **22,885** |
+| Rutas de correspondencia ambiguas | **22,885** |
 | Registros de origen | **911,974** |
 | Relaciones de evidencia | **2,461,586** |
 | Tamaño SQLite | **255.9 MiB** |
 | SQLite comprimido | **58.3 MiB** |
+
+Una ruta ambigua significa que un ID de origen tiene varios candidatos aceptados en un espacio de destino, no necesariamente que se hayan relacionado obras distintas por error. Son causas frecuentes los distintos límites de series y temporadas, las temporadas divididas, los especiales, los rangos de episodios y las recopilaciones. También puede haber datos de origen obsoletos o contradictorios. Se bloquea la selección automática y se conservan las pruebas originales.
 
 ### Velocidad de consulta local
 

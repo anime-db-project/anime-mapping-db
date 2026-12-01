@@ -26,11 +26,13 @@ This release contains **35,001 indexed AMDB identity groups**. This measures ind
 | Source datasets | **37** |
 | Accepted mapping edges | **1,338,304** |
 | Safe directed export routes | **2,608,382** |
-| Directional conflicts | **22,885** |
+| Ambiguous mapping routes | **22,885** |
 | Source records | **911,974** |
 | Evidence relationships | **2,461,586** |
 | Runtime SQLite size | **255.9 MiB** |
 | Compressed SQLite size | **58.3 MiB** |
+
+An ambiguous route means one source ID has multiple accepted candidates in a target namespace, not that several unrelated titles are incorrectly mapped. Different series/season boundaries, split seasons, specials, episode ranges and compilations can legitimately cause such relations. Stale or inconsistent upstream mappings are also possible. Ambiguous automatic lookups remain blocked; the original evidence is retained.
 
 ### Local lookup performance
 
@@ -307,11 +309,15 @@ zstd -dc mappings.tsv.zst | head -n 5
 
 If using both databases, pin compatible release versions and verify checksums/manifest metadata before joining records.
 
-## Confidence and conflicts
+## Confidence and ambiguous mappings
 
 Evidence-aware confidence combines the strongest source weight, distinct evidence groups and corroborating records. A strong enough single source or two independent evidence groups can establish an accepted edge. Lower-confidence relationships remain candidates and are not exposed as safe direct routes.
 
-Conflicts are directional: `A → provider B` may be ambiguous while an independently safe reverse lookup remains valid. Manual overrides can accept or reject a specific mapping and are stored with audit history. An override should be reviewed carefully because downstream applications may reuse the same cross-ID edge.
+Ambiguous mapping routes are directional: `A → provider B` may be ambiguous while an independently safe reverse lookup remains valid. Manual overrides can accept or reject a specific mapping and are stored with audit history. An override should be reviewed carefully because downstream applications may reuse the same cross-ID edge.
+
+The existing SQL table `conflicts` and manifest count `conflicts` remain compatible. The count measures source-ID → target-namespace directions with multiple accepted candidates, not erroneous titles. The runtime view `ambiguous_mapping_routes` adds a documented scope category; `typed_ambiguity_relations` exposes per-candidate scope and closed episode-range sets from AniBridge, Anime-Lists and Animap, with snapshot provenance in `ambiguity_source_snapshots`. Range sets do not encode an exact episode-to-episode alignment. Unsupported/open-ended episode expressions are not guessed. `partial_scope` means scope evidence exists but no supported classification is established; `unknown_scope` means no supported scope evidence. Specific categories require all candidates in a single dataset and distinguish disjoint season buckets or disjoint episode ranges. These are associations, never new identity edges. No duplicate title, stale mapping, compilation or confirmed error is inferred from names, weights or candidate counts.
+
+Use `AmbiguityResolver(db).routes_for(provider, id)` to retrieve explanations, or the `ambiguity_routes` field of `resolve-json`. Ordinary mapping lookup and AMDB grouping are unchanged. The release manifest reports the breakdown in `ambiguity`; the generated statistics show only published values.
 
 ```text
 confidence = min(100,
@@ -488,3 +494,30 @@ claims and falls back to curated generation (disable it with
 explicit opt-in for AMDB-wide generated fallbacks. No generated link adds a
 mapping edge, identity, or observed URL claim. The config hash is part of the
 release URL profile, so manual edits invalidate the release fingerprint.
+
+### Scoped AMDB associations and conservative graph enrichment
+
+`ScopedLinkResolver(db).anchors_for(provider, id)` and
+`references_for(amdb_id)` expose explicit related title IDs, source lineages,
+scope and candidate cardinality without claiming equivalence. A result can be
+`single_source`, `corroborated` or `ambiguous`; the latter is preserved in
+both lookup directions. The `identity_member` flag distinguishes graph members.
+`resolve-json` exposes the same separate fields, including possible typed TMDB
+matches. Numeric equality of TMDB movie and TV IDs is never sufficient to
+assign a type. `MappingResolver.resolve_alias(namespace, id)` is an opt-in
+lookup for an unambiguous canonical alias; normal direct lookup is unchanged.
+
+Existing Wikidata bulk snapshots retain explicit external ID claims alongside
+the QID. New Kinopoisk/IMDb movie IDs can enter the graph only if the same QID
+has a matching TMDB movie and at least two existing core IDs in one group,
+another native source corroborates the exact pair, and all candidate and graph
+routes are globally unambiguous. Existing nodes and AMDB partitions are never
+reassigned by this enrichment. A failed partition comparison aborts the build.
+
+Shikimori's existing permission-gated GraphQL collector requests explicit
+World-Art and Kinopoisk card links with the other ID/name fields. World-Art
+promotion requires the exact animation card from Shikimori and corroboration
+by a Kodik material referencing the same group, without conflicting IDs.
+Legacy snapshots without these fields retain scoped references only. Repeated
+translations are not independent evidence. Existing source quotas and
+authorization rules are unchanged. No new crawler or paid API is required.

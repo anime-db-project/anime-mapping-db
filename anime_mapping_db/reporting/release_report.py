@@ -8,6 +8,8 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from anime_mapping_db.ambiguity import ambiguity_summary
+
 
 def _connect(path: Path) -> sqlite3.Connection:
     return sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
@@ -33,6 +35,7 @@ def build_report(
             )
         )
         typed = {}
+        ambiguity = ambiguity_summary(conn)
         if conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='title_urls'"
         ).fetchone():
@@ -136,6 +139,30 @@ def build_report(
                 )
             )
         if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='scoped_anchor_links'"
+        ).fetchone():
+            typed["scoped_anchor_coverage"] = [
+                {
+                    "provider": p,
+                    "status": status,
+                    "ids": ids,
+                    "pairs": pairs,
+                    "anchors": anchors,
+                }
+                for p, status, ids, pairs, anchors in conn.execute(
+                    "SELECT provider,status,COUNT(DISTINCT external_id),COUNT(*),COUNT(DISTINCT anchor_id) "
+                    "FROM scoped_anchor_links GROUP BY provider,status ORDER BY provider,status"
+                )
+            ]
+            typed["scoped_anchor_claims"] = conn.execute(
+                "SELECT COUNT(*) FROM scoped_anchor_link_claims"
+            ).fetchone()[0]
+            typed["scoped_anchor_lineages"] = dict(
+                conn.execute(
+                    "SELECT lineage,COUNT(*) FROM scoped_anchor_link_claims GROUP BY lineage"
+                )
+            )
+        if conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='identifier_status'"
         ).fetchone():
             typed["registry_ids"] = conn.execute(
@@ -165,6 +192,18 @@ def build_report(
             ]
     with closing(_connect(evidence)) as conn:
         # Count each provider ID only once per dataset. Staging DB uses edge_evidence.
+        from anime_mapping_db.scoped_links import MOVIE_GROUP, WORLDART_GROUP
+
+        if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='evidence_groups'"
+        ).fetchone():
+            typed["scope_promoted_records"] = dict(
+                conn.execute(
+                    "SELECT g.name,COUNT(*) FROM records r JOIN evidence_groups g "
+                    "ON g.id=r.evidence_group_id WHERE g.name IN (?,?) GROUP BY g.name",
+                    (MOVIE_GROUP, WORLDART_GROUP),
+                )
+            )
         by_source: dict[str, dict[str, int]] = {}
         for name, provider, count in conn.execute(
             """
@@ -209,6 +248,7 @@ def build_report(
             }
         )
     return {
+        "ambiguity": ambiguity,
         "release_tag": manifest["release_tag"],
         "typed_identifiers": typed,
         "collection_checked_at": (collection or {}).get("checked_at"),
@@ -296,7 +336,7 @@ def render(report: dict) -> str:
     for key, label in (
         ("datasets", "Source datasets"),
         ("accepted_edges", "Accepted edges"),
-        ("conflicts", "Directional conflicts"),
+        ("conflicts", "Ambiguous mapping routes"),
         ("records", "Source records"),
         ("evidence", "Evidence relationships"),
     ):
@@ -309,6 +349,67 @@ def render(report: dict) -> str:
             f"{_delta(report['safe_directed_routes_delta'])} |",
             f"| Total external IDs | {report['total_external_ids']:,} | "
             f"{_delta(report['external_ids_delta'])} |",
+        ]
+    )
+    lines.extend(
+        [
+            "",
+            "## Understanding ambiguous mappings",
+            "",
+            "An ambiguous route means one source ID has multiple accepted candidate IDs in a target namespace. "
+            "It is not a count of incorrect titles or duplicate identifiers. Different series/season boundaries, "
+            "split seasons, special episodes and compilations can all produce legitimate one-to-many relations. "
+            "Stale or inconsistent upstream mappings are also possible. Automatic lookup remains blocked "
+            "for ambiguous directions; evidence is preserved.",
+        ]
+    )
+    ambiguity = report.get("ambiguity")
+    if ambiguity:
+        lines.extend(
+            [
+                "",
+                f"Affected external identifiers: **{ambiguity['affected_identifiers']:,}**. "
+                f"Duplicate (provider, ID) node keys: **{ambiguity['duplicate_node_ids']:,}**. "
+                "The number of confirmed upstream mapping errors has not been established.",
+            ]
+        )
+        if ambiguity.get("classification_available"):
+            labels = {
+                "series_scope": "Series / different season buckets",
+                "season_split": "Different parts of one season",
+                "special_scope": "Special / other episode buckets",
+                "episode_scope": "Disjoint episode ranges",
+                "movie_scope": "Disjoint movie episode ranges",
+                "partial_scope": "Scope evidence present, reason not established",
+                "unknown_scope": "No supported scope evidence",
+            }
+            lines.extend(
+                ["", "| Documented scope category | Routes |", "| --- | ---: |"]
+            )
+            for key, count in ambiguity["categories"].items():
+                lines.append(f"| {labels.get(key, key)} | {count:,} |")
+            lines.extend(
+                [
+                    "",
+                    f"Scope claims: {ambiguity['claims']:,}. "
+                    "A specific category requires explicit evidence for every candidate from one source; "
+                    "classification describes scope, not independently verified correctness. "
+                    "Categories are mutually exclusive summaries. No unverified duplicate, outdated or incorrect mapping is labelled as such.",
+                    "",
+                    "Scope evidence sources: "
+                    + (", ".join(ambiguity["sources"]) or "none")
+                    + ".",
+                    "",
+                    "| Most frequent ambiguous directions | Routes |",
+                    "| --- | ---: |",
+                ]
+            )
+            for row in ambiguity["top_directions"]:
+                lines.append(
+                    f"| {row['source']} → {row['target']} | {row['routes']:,} |"
+                )
+    lines.extend(
+        [
             "",
             "## AMDB group size distribution",
             "",
@@ -350,6 +451,43 @@ def render(report: dict) -> str:
         lines.extend(["", "| Namespace | Distinct reference IDs |", "| --- | ---: |"])
         for namespace, count in sorted(typed.get("reference_counts", {}).items()):
             lines.append(f"| {namespace} | {count:,} |")
+    if "registry_coverage" in typed:
+        lines.extend(
+            [
+                "",
+                "### Complete identifier inventory",
+                "",
+                "| Namespace | Registry IDs | Mapped | IDs with ambiguous routes | Other statuses |",
+                "| --- | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        inventory = {}
+        for row in typed["registry_coverage"]:
+            inventory.setdefault(row["provider"], {})[row["status"]] = row["ids"]
+        for provider, counts in sorted(inventory.items()):
+            total = sum(counts.values())
+            mapped = counts.get("mapped", 0)
+            conflicting = counts.get("conflicting", 0)
+            lines.append(
+                f"| {provider} | {total:,} | {mapped:,} | {conflicting:,} | {total - mapped - conflicting:,} |"
+            )
+    if "scoped_anchor_coverage" in typed:
+        lines.extend(
+            [
+                "",
+                "## Scoped AMDB lookup coverage",
+                "",
+                f"Scoped anchor claims: {typed['scoped_anchor_claims']:,}. "
+                "These are associations, not equivalence edges. Corroboration counts distinct source lineages, not independent votes from translations.",
+                "",
+                "| Namespace | Status | Distinct IDs | Anchor pairs |",
+                "| --- | --- | ---: | ---: |",
+            ]
+        )
+        for row in typed["scoped_anchor_coverage"]:
+            lines.append(
+                f"| {row['provider']} | {row['status']} | {row['ids']:,} | {row['pairs']:,} |"
+            )
     if "title_url_claims" in typed:
         lines.extend(
             [

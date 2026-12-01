@@ -170,6 +170,18 @@ def project_shikimori(item: dict) -> dict:
     )
     row = _row("shikimori", item.get("id"), names, {"mal": item.get("malId")})
     add_observed(row, "shikimori", row["id"], item.get("url"), "url")
+    refs = {}
+    kinds = {"world_art": "worldart", "kinopoisk": "kinopoisk"}
+    for link in item.get("externalLinks") or []:
+        if not isinstance(link, dict):
+            continue
+        provider = kinds.get(link.get("kind"))
+        pair = parse_card_id(link.get("url"))
+        if provider and pair and pair[0] == provider:
+            refs.setdefault(provider, set()).add(pair[1])
+            add_observed(row, provider, pair[1], link["url"], "externalLinks.url")
+    if refs:
+        row["external_references"] = {p: sorted(values) for p, values in refs.items()}
     return row
 
 
@@ -303,7 +315,7 @@ def fetch_api(
             query = (
                 "query{animes(page:"
                 + str(page)
-                + ",limit:50,order:id){id malId name russian english japanese licenseNameRu synonyms url}}"
+                + ",limit:50,order:id){id malId name russian english japanese licenseNameRu synonyms url externalLinks{kind url}}}"
             )
             payload = paced.post(url, json={"query": query}).json()
             if payload.get("errors"):
@@ -1019,7 +1031,26 @@ def write_catalogue(
                     values = [*values, row[key]]
                 for raw in values:
                     if value := _id(key, raw):
-                        yield provider, str(row["id"]), key, value, scope, dataset
+                        yield (
+                            provider,
+                            str(row["id"]),
+                            key,
+                            value,
+                            (
+                                "title_reference"
+                                if provider == "shikimori"
+                                and key == "worldart"
+                                and any(
+                                    isinstance(claim, dict)
+                                    and claim.get("field") == "externalLinks.url"
+                                    and parse_card_id(claim.get("url"))
+                                    == ("worldart", value)
+                                    for claim in row.get("title_urls", [])
+                                )
+                                else scope
+                            ),
+                            dataset,
+                        )
 
     conn.executemany(
         "INSERT OR IGNORE INTO title_catalogue_references VALUES (?, ?, ?, ?, ?, ?)",

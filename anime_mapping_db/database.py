@@ -295,6 +295,24 @@ class MappingDatabaseBuilder:
         self.evidence_conn.commit()
         return record_count
 
+    def append_dataset_records(
+        self, name: str, records: Iterable[MappingRecord]
+    ) -> int:
+        """Append revalidated derived claims to their original snapshot dataset."""
+        row = self.evidence_conn.execute(
+            "SELECT id FROM datasets WHERE name=?", (name,)
+        ).fetchone()
+        if row is None:
+            raise ValueError(f"Unknown evidence dataset: {name}")
+        dataset_id = int(row[0])
+        count = sum(self._insert_record(dataset_id, record) for record in records)
+        self.evidence_conn.execute(
+            "UPDATE datasets SET record_count=(SELECT COUNT(*) FROM records WHERE dataset_id=?) WHERE id=?",
+            (dataset_id, dataset_id),
+        )
+        self.evidence_conn.commit()
+        return count
+
     def _insert_record(self, dataset_id: int, record: MappingRecord) -> bool:
         clean_nodes: list[tuple[str, str, int]] = []
         seen: set[tuple[str, str]] = set()
@@ -435,12 +453,14 @@ class MappingDatabaseBuilder:
                     SELECT ee.a_node AS node_id
                     FROM source_db.edge_evidence AS ee
                     JOIN source_db.records AS r ON r.id=ee.record_id
-                    WHERE r.dataset_id=?
+                    JOIN source_db.evidence_groups AS g ON g.id=r.evidence_group_id
+                    WHERE r.dataset_id=? AND g.name NOT IN ('wikidata-movie-corroborated','shikimori-worldart-corroborated')
                     UNION
                     SELECT ee.b_node AS node_id
                     FROM source_db.edge_evidence AS ee
                     JOIN source_db.records AS r ON r.id=ee.record_id
-                    WHERE r.dataset_id=?
+                    JOIN source_db.evidence_groups AS g ON g.id=r.evidence_group_id
+                    WHERE r.dataset_id=? AND g.name NOT IN ('wikidata-movie-corroborated','shikimori-worldart-corroborated')
                 ) AS used ON used.node_id=n.id
                 ORDER BY n.id
                 """,
@@ -453,7 +473,7 @@ class MappingDatabaseBuilder:
                 FROM source_db.records AS sr
                 JOIN source_db.evidence_groups AS sg ON sg.id=sr.evidence_group_id
                 JOIN evidence_groups AS dg ON dg.name=sg.name
-                WHERE sr.dataset_id=?
+                WHERE sr.dataset_id=? AND sg.name NOT IN ('wikidata-movie-corroborated','shikimori-worldart-corroborated')
                 ORDER BY sr.id
                 """,
                 (destination_dataset_id, source_dataset_id),
@@ -479,14 +499,24 @@ class MappingDatabaseBuilder:
                   ON da.provider=sa.provider AND da.external_id=sa.external_id
                 JOIN nodes AS db
                   ON db.provider=sb.provider AND db.external_id=sb.external_id
-                WHERE sr.dataset_id=?
+                WHERE sr.dataset_id=? AND sg.name NOT IN ('wikidata-movie-corroborated','shikimori-worldart-corroborated')
                 """,
                 (destination_dataset_id, source_dataset_id),
+            )
+            copied = int(
+                self.evidence_conn.execute(
+                    "SELECT COUNT(*) FROM records WHERE dataset_id=?",
+                    (destination_dataset_id,),
+                ).fetchone()[0]
+            )
+            self.evidence_conn.execute(
+                "UPDATE datasets SET record_count=? WHERE id=?",
+                (copied, destination_dataset_id),
             )
             self.evidence_conn.commit()
             self._node_cache.clear()
             self._group_cache.clear()
-            return int(record_count or 0)
+            return copied
         except sqlite3.OperationalError:
             self.evidence_conn.rollback()
             return 0

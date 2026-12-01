@@ -14,12 +14,20 @@ from contextlib import closing
 import httpx
 
 from anime_mapping_db.anchors import materialize_anchor_index
+from anime_mapping_db.ambiguity import build_ambiguity_index
 from anime_mapping_db.collectors.allanime import download_allanime
 from anime_mapping_db.collectors.animeon import download_animeon
 from anime_mapping_db.title_names import create_title_names, write_title_names
 from anime_mapping_db.title_urls import create_url_tables, write_title_urls
 from anime_mapping_db.manual_urls import load_manual_urls
 from anime_mapping_db.storage.registry import finalize_registry, retain_evidence_ids
+from anime_mapping_db.scoped_links import (
+    WIKIDATA_DATASET,
+    SHIKIMORI_DATASET,
+    enrichment_records,
+    verify_movie_enrichment,
+    write_wikidata_references,
+)
 from anime_mapping_db.identifier_types import create_identifier_tables
 from anime_mapping_db.collectors.title_catalogues import (
     create_catalogue_tables,
@@ -769,6 +777,12 @@ def update_mapping_database(
                         item[0] if item else None,
                         prior if snapshot_dir is None else None,
                     )
+                wikidata_item = staged.get(WIKIDATA_DATASET)
+                write_wikidata_references(
+                    conn,
+                    wikidata_item[0] if wikidata_item else None,
+                    prior if snapshot_dir is None else None,
+                )
                 retain_evidence_ids(conn, builder.evidence_conn)
                 finalize_registry(conn, runtime=conn is builder.conn)
                 conn.execute(
@@ -784,6 +798,45 @@ def update_mapping_database(
                     (checked_at,),
                 )
                 conn.commit()
+
+            wikidata_item = staged.get(WIKIDATA_DATASET)
+            promotions, proof = enrichment_records(
+                builder.conn,
+                wikidata_item[0] if wikidata_item else None,
+                shikimori_collected=bool(
+                    builder.evidence_conn.execute(
+                        "SELECT 1 FROM datasets WHERE name=?", (SHIKIMORI_DATASET,)
+                    ).fetchone()
+                ),
+                wikidata_available=bool(
+                    builder.evidence_conn.execute(
+                        "SELECT 1 FROM datasets WHERE name=?", (WIKIDATA_DATASET,)
+                    ).fetchone()
+                ),
+            )
+            if promotions:
+                for dataset, records in promotions.items():
+                    count = builder.append_dataset_records(dataset, records)
+                    logging.info(
+                        "Scoped title enrichment: %s — %d evidence records",
+                        dataset,
+                        count,
+                    )
+                stats = builder.finalize(built_at=checked_at)
+                verify_movie_enrichment(builder.conn, proof)
+                retain_evidence_ids(builder.conn, builder.evidence_conn)
+                finalize_registry(builder.conn, runtime=True)
+                builder.conn.commit()
+
+            # Scope claims explain existing blocked routes; they must never
+            # change accepted edges, conflicts, overrides or AMDB assignments.
+            ambiguity = build_ambiguity_index(
+                builder.conn,
+                staged,
+                dict(builder.evidence_conn.execute("SELECT name,sha256 FROM datasets")),
+                db_path if snapshot_dir is None else None,
+            )
+            logging.info("Ambiguous mapping routes: %s", ambiguity)
 
         if stats.datasets < len(required_loaded):
             raise RuntimeError(

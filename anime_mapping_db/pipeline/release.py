@@ -11,8 +11,10 @@ from pathlib import Path
 
 import zstandard as zstd
 
+from anime_mapping_db.ambiguity import AMBIGUITY_PROFILE, ambiguity_summary
 from anime_mapping_db.config.title_languages import TITLE_LANGUAGE_PROFILE
 from anime_mapping_db.title_urls import TITLE_URL_PROFILE
+from anime_mapping_db.scoped_links import SCOPED_LINK_PROFILE
 from anime_mapping_db.database import SCHEMA_VERSION
 from anime_mapping_db.storage.distribution import (
     STORAGE_PROFILE,
@@ -437,6 +439,11 @@ def package_release(
             "overrides",
         )
     }
+    with closing(
+        sqlite3.connect(runtime_asset.resolve().as_uri() + "?mode=ro", uri=True)
+    ) as conn:
+        ambiguity = ambiguity_summary(conn)
+
     manifest: dict[str, object] = {
         "repository": REPOSITORY,
         "release_tag": release_tag,
@@ -445,6 +452,7 @@ def package_release(
         "last_source_check_at": runtime_meta.get("last_source_check_at", ""),
         "source_fingerprint": source_fingerprint(sources),
         "counts": counts,
+        "ambiguity": ambiguity,
         "providers": _providers(runtime_asset),
         "storage": {
             "profile": STORAGE_PROFILE,
@@ -453,6 +461,10 @@ def package_release(
             "metadata_storage": "dictionary-encoded-v4",
             "title_language_profile": TITLE_LANGUAGE_PROFILE,
             "title_url_profile": TITLE_URL_PROFILE,
+            "scoped_link_profile": SCOPED_LINK_PROFILE,
+            "ambiguity_profile": AMBIGUITY_PROFILE
+            if ambiguity and ambiguity["classification_available"]
+            else None,
         },
         "text_export": {
             "schema_version": TEXT_EXPORT_SCHEMA_VERSION,
