@@ -17,45 +17,61 @@ A reproducible, provenance-aware database of cross-service anime title identifie
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## Database at a glance
 
-This release contains **35,001 indexed AMDB identity groups**. This measures indexed identity groups, **not a verified count of distinct anime works**.
+This release contains **35,006 indexed AMDB identity groups**. This measures indexed identity groups, **not a verified count of distinct anime works**.
 
 | Metric | Value |
 | --- | ---: |
-| Indexed AMDB identity groups | **35,001** |
-| Provider ID namespaces | **70** |
-| Source datasets | **37** |
-| Accepted mapping edges | **1,338,304** |
-| Safe directed export routes | **2,608,382** |
-| Ambiguous mapping routes | **22,885** |
-| Source records | **911,974** |
-| Evidence relationships | **2,461,586** |
-| Runtime SQLite size | **255.9 MiB** |
-| Compressed SQLite size | **58.3 MiB** |
+| Indexed AMDB identity groups | **35,006** |
+| Provider ID namespaces | **72** |
+| Source datasets | **39** |
+| Accepted mapping edges | **1,352,644** |
+| Safe directed export routes | **2,637,051** |
+| Ambiguous mapping routes | **22,890** |
+| Source records | **926,318** |
+| Evidence relationships | **2,475,930** |
+| Runtime SQLite size | **283.3 MiB** |
+| Compressed SQLite size | **65.3 MiB** |
 
 An ambiguous route means one source ID has multiple accepted candidates in a target namespace, not that several unrelated titles are incorrectly mapped. Different series/season boundaries, split seasons, specials, episode ranges and compilations can legitimately cause such relations. Stale or inconsistent upstream mappings are also possible. Ambiguous automatic lookups remain blocked; the original evidence is retained.
+
+Affected external IDs: **12,178**. Duplicate (provider, ID) node keys: **0**. Confirmed mapping errors: not established.
+
+### Documented scope differences
+
+| Metric | Value |
+| --- | ---: |
+| Series / different seasons | **7,966** |
+| Parts of one season | **214** |
+| Special / other episode buckets | **726** |
+| Disjoint episode ranges | **104** |
+| Disjoint movie episode ranges | **0** |
+| Scope evidence present, reason not established | **6,699** |
+| No supported scope evidence | **7,181** |
+
+Specific categories require explicit scope evidence for every candidate in one dataset. They describe the structure of the mapping, not independently verified correctness.
 
 ### Local lookup performance
 
 | Metric | Per call | Open session |
 | --- | ---: | ---: |
-| Median lookup | **0.852 ms** | **0.094 ms** |
-| Mean lookup | **0.861 ms** | **0.101 ms** |
-| p95 lookup | **0.912 ms** | **0.137 ms** |
-| p99 lookup | **0.988 ms** | **0.188 ms** |
-| Sequential queries per second | **1,162** | **9,935** |
+| Median lookup | **1.073 ms** | **0.093 ms** |
+| Mean lookup | **1.081 ms** | **0.099 ms** |
+| p95 lookup | **1.139 ms** | **0.141 ms** |
+| p99 lookup | **1.187 ms** | **0.173 ms** |
+| Sequential queries per second | **925** | **10,121** |
 
 Session setup and warmup excluded; identical results verified.
 
 | Operation — Median (ms) | Per call | Open session |
 | --- | ---: | ---: |
-| Title names | **0.749 ms** | **0.059 ms** |
-| Title search | **0.727 ms** | **0.057 ms** |
-| Search by language | **0.736 ms** | **0.063 ms** |
-| AMDB group | **0.715 ms** | **0.057 ms** |
+| Title names | **0.976 ms** | **0.057 ms** |
+| Title search | **0.952 ms** | **0.054 ms** |
+| Search by language | **0.962 ms** | **0.060 ms** |
+| AMDB group | **0.942 ms** | **0.054 ms** |
 
 Warm-cache, sequential, read-only MappingResolver calls against the released SQLite on Linux / Python 3.12 / SQLite 3.46.1. 300 IDs × 2 rounds. Not network/API latency.
 
-Release snapshot: **2026-11-30**, [v2026.11.30.60](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.30.60). [Current release manifest](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+Release snapshot: **2026-12-01**, [v2026.12.01.61](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.01.61). [Current release manifest](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 

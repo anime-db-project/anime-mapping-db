@@ -17,45 +17,61 @@ Database riproducibile di corrispondenze fra ID anime di servizi diversi, con tr
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## Il database in numeri
 
-Questa versione contiene **35,001 gruppi di identità AMDB indicizzati**. È una misura del database, **non un conteggio verificato di titoli anime unici**.
+Questa versione contiene **35,006 gruppi di identità AMDB indicizzati**. È una misura del database, **non un conteggio verificato di titoli anime unici**.
 
 | Indicatore | Valore |
 | --- | ---: |
-| Gruppi di identità AMDB indicizzati | **35,001** |
-| Namespace di ID | **70** |
-| Dataset sorgenti | **37** |
-| Collegamenti accettati | **1,338,304** |
-| Percorsi diretti sicuri | **2,608,382** |
-| Percorsi di corrispondenza ambigui | **22,885** |
-| Record sorgenti | **911,974** |
-| Relazioni di prova | **2,461,586** |
-| Dimensione SQLite | **255.9 MiB** |
-| SQLite compresso | **58.3 MiB** |
+| Gruppi di identità AMDB indicizzati | **35,006** |
+| Namespace di ID | **72** |
+| Dataset sorgenti | **39** |
+| Collegamenti accettati | **1,352,644** |
+| Percorsi diretti sicuri | **2,637,051** |
+| Percorsi di corrispondenza ambigui | **22,890** |
+| Record sorgenti | **926,318** |
+| Relazioni di prova | **2,475,930** |
+| Dimensione SQLite | **283.3 MiB** |
+| SQLite compresso | **65.3 MiB** |
 
 Un percorso ambiguo indica che un ID sorgente ha più candidati accettati nello spazio di destinazione, non necessariamente un'associazione errata tra opere diverse. Cause frequenti sono i diversi confini di serie e stagioni, le stagioni divise, gli speciali, gli intervalli di episodi e le raccolte. Sono possibili anche dati sorgente obsoleti o contraddittori. La selezione automatica resta bloccata e le prove originali sono conservate.
+
+ID esterni interessati: **12,178**. Chiavi (fornitore, ID) duplicate: **0**. Il numero di errori di corrispondenza confermati non è stato determinato.
+
+### Differenze di ambito documentate
+
+| Indicatore | Valore |
+| --- | ---: |
+| Serie / stagioni differenti | **7,966** |
+| Parti della stessa stagione | **214** |
+| Speciali / altri gruppi di episodi | **726** |
+| Intervalli di episodi disgiunti | **104** |
+| Intervalli di episodi di film disgiunti | **0** |
+| Prove presenti, causa non determinata | **6,699** |
+| Nessuna prova di ambito supportata | **7,181** |
+
+Una categoria specifica richiede prove esplicite per tutti i candidati in un unico dataset. Descrive la struttura della corrispondenza, non la sua correttezza verificata in modo indipendente.
 
 ### Prestazioni di ricerca locale
 
 | Indicatore | Per query | Sessione aperta |
 | --- | ---: | ---: |
-| Mediana | **0.852 ms** | **0.094 ms** |
-| Media | **0.861 ms** | **0.101 ms** |
-| p95 | **0.912 ms** | **0.137 ms** |
-| p99 | **0.988 ms** | **0.188 ms** |
-| Query sequenziali/s | **1,162** | **9,935** |
+| Mediana | **1.073 ms** | **0.093 ms** |
+| Media | **1.081 ms** | **0.099 ms** |
+| p95 | **1.139 ms** | **0.141 ms** |
+| p99 | **1.187 ms** | **0.173 ms** |
+| Query sequenziali/s | **925** | **10,121** |
 
 Apertura e riscaldamento esclusi; risultati identici verificati.
 
 | Operazione — Mediana (ms) | Per query | Sessione aperta |
 | --- | ---: | ---: |
-| Titoli | **0.749 ms** | **0.059 ms** |
-| Ricerca titoli | **0.727 ms** | **0.057 ms** |
-| Ricerca per lingua | **0.736 ms** | **0.063 ms** |
-| Gruppo AMDB | **0.715 ms** | **0.057 ms** |
+| Titoli | **0.976 ms** | **0.057 ms** |
+| Ricerca titoli | **0.952 ms** | **0.054 ms** |
+| Ricerca per lingua | **0.962 ms** | **0.060 ms** |
+| Gruppo AMDB | **0.942 ms** | **0.054 ms** |
 
 Query sequenziali MappingResolver con cache calda sul DB della release, Linux / Python 3.12 / SQLite 3.46.1. 300 ID × 2 round; non misura la latenza delle API.
 
-Snapshot della release: **2026-11-30**, [v2026.11.30.60](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.11.30.60). [Manifest attuale](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+Snapshot della release: **2026-12-01**, [v2026.12.01.61](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.01.61). [Manifest attuale](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
