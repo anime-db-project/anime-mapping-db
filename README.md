@@ -464,3 +464,27 @@ does not assert that a homepage at its root was independently checked.
 link; neither implies live page availability or title equivalence.
 Player/embed/API URLs, credentials, fragments and unapproved query parameters
 are excluded. No additional requests to existing native providers are made.
+
+### Curated and automatically discovered source URLs
+
+The small packaged registry
+[`anime_mapping_db/config/source_urls.json`](anime_mapping_db/config/source_urls.json)
+records reviewed public origins and title path templates independently of the
+automatic collectors. A provider may have an origin but no safe title route.
+Candidate origins are retained for review, not returned as public links.
+
+The released `manual_source_urls` and `manual_url_templates` views retain the
+curated evidence. `source_url_catalogue` and `url_template_catalogue` label
+identical manual and automatic claims as `hybrid`. Existing `title_urls`
+contains only observed or upstream formatter claims. Automatic inferred paths
+are never blindly applied to unobserved IDs; e.g. a repeated title-specific slug
+is not a universal template.
+
+`URLResolver.urls(provider, id)` returns original claims;
+`generated_urls(provider, id)` constructs a separately labelled fallback for a
+known, unambiguous ID matching a curated template. `url_for` prefers original
+claims and falls back to curated generation (disable it with
+`allow_generated=False`). `urls_for_amdb(..., include_generated=True)` is an
+explicit opt-in for AMDB-wide generated fallbacks. No generated link adds a
+mapping edge, identity, or observed URL claim. The config hash is part of the
+release URL profile, so manual edits invalidate the release fingerprint.

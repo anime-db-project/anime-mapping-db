@@ -1,0 +1,1219 @@
+{
+  "version": 1,
+  "providers": {
+    "allcinema": {
+      "origins": [
+        {
+          "url": "https://www.allcinema.net",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://www.wikidata.org/wiki/Property_talk:P2465"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.allcinema.net",
+          "path": "/cinema/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "https://www.wikidata.org/wiki/Property_talk:P2465"
+        }
+      ]
+    },
+    "amazon_prime_video_asin": {
+      "origins": [
+        {
+          "url": "https://www.amazon.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.amazon.com",
+          "path": "/gp/video/detail/{id}",
+          "id_pattern": "[A-Za-z0-9]+",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "anidb": {
+      "origins": [
+        {
+          "url": "https://anidb.net",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://anidb.net",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "anikore": {
+      "origins": [
+        {
+          "url": "https://www.anikore.jp",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.anikore.jp",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "aniliberty": {
+      "origins": [
+        {
+          "url": "https://aniliberty.top",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Numeric release ID does not establish a public slug"
+    },
+    "aniliberty_slug": {
+      "origins": [
+        {
+          "url": "https://aniliberty.top",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://aniliberty.top/anime/releases/one-piece"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://aniliberty.top",
+          "path": "/anime/releases/{id}",
+          "id_pattern": "[A-Za-z0-9_-]+",
+          "evidence": "https://aniliberty.top/anime/releases/one-piece"
+        }
+      ]
+    },
+    "anilist": {
+      "origins": [
+        {
+          "url": "https://anilist.co",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://anilist.co",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "anime365": {
+      "origins": [
+        {
+          "url": "https://anime365.ru",
+          "kind": "candidate",
+          "preferred": false,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Card route not verified for all stored numeric IDs"
+    },
+    "animecharacters": {
+      "origins": [
+        {
+          "url": "https://www.animecharactersdatabase.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.animecharactersdatabase.com",
+          "path": "/source.php?id={id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "animeclick": {
+      "origins": [
+        {
+          "url": "https://www.animeclick.it",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.animeclick.it",
+          "path": "/anime/{id}/_",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "animecountdown": {
+      "origins": [
+        {
+          "url": "https://animecountdown.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://animecountdown.com",
+          "path": "/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "animefillerlist": {
+      "origins": [
+        {
+          "url": "https://www.animefillerlist.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.animefillerlist.com",
+          "path": "/shows/{id}",
+          "id_pattern": "[A-Za-z0-9_-]+",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "animemorial": {
+      "origins": [],
+      "templates": [],
+      "note": "No verified public origin in current evidence"
+    },
+    "animenfo": {
+      "origins": [],
+      "templates": [],
+      "note": "Historical composite IDs; no current verified origin"
+    },
+    "animeon": {
+      "origins": [
+        {
+          "url": "https://animeon.cloud",
+          "kind": "candidate",
+          "preferred": false,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Native object ID is not a public slug; public origin needs confirmation"
+    },
+    "animeon_franchise": {
+      "origins": [
+        {
+          "url": "https://animeon.cloud",
+          "kind": "candidate",
+          "preferred": false,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Franchise ID is not a title card"
+    },
+    "animeon_slug": {
+      "origins": [
+        {
+          "url": "https://animeon.cloud",
+          "kind": "candidate",
+          "preferred": false,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Public card route not independently verified"
+    },
+    "animeplanet": {
+      "origins": [
+        {
+          "url": "https://www.anime-planet.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        },
+        {
+          "url": "https://anime-planet.com",
+          "kind": "official",
+          "preferred": false,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.anime-planet.com",
+          "path": "/anime/{id}",
+          "id_pattern": "[A-Za-z0-9_-]+",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        },
+        {
+          "origin": "https://anime-planet.com",
+          "path": "/anime/{id}",
+          "id_pattern": "[A-Za-z0-9_-]+",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "animetaizen": {
+      "origins": [
+        {
+          "url": "https://db.animedb.jp",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://db.animedb.jp",
+          "path": "/index.php/searchdata/?mode=view&id={id}",
+          "id_pattern": "[0-9]+",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "animethemes": {
+      "origins": [
+        {
+          "url": "https://animethemes.moe",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Numeric ID does not establish the public slug"
+    },
+    "animethemes_slug": {
+      "origins": [
+        {
+          "url": "https://animethemes.moe",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Public slug route requires independent verification"
+    },
+    "anisearch": {
+      "origins": [
+        {
+          "url": "https://www.anisearch.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        },
+        {
+          "url": "https://anisearch.com",
+          "kind": "official",
+          "preferred": false,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.anisearch.com",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        },
+        {
+          "origin": "https://anisearch.com",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "anison": {
+      "origins": [],
+      "templates": [],
+      "note": "No verified public origin in current evidence"
+    },
+    "ann": {
+      "origins": [
+        {
+          "url": "https://www.animenewsnetwork.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        },
+        {
+          "url": "https://animenewsnetwork.com",
+          "kind": "official",
+          "preferred": false,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.animenewsnetwork.com",
+          "path": "/encyclopedia/anime.php?id={id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        },
+        {
+          "origin": "https://animenewsnetwork.com",
+          "path": "/encyclopedia/anime.php?id={id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "annict": {
+      "origins": [
+        {
+          "url": "https://annict.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://annict.com/works/7162"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://annict.com",
+          "path": "/works/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "https://annict.com/works/7162"
+        }
+      ]
+    },
+    "bahamut": {
+      "origins": [
+        {
+          "url": "https://ani.gamer.com.tw",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://ani.gamer.com.tw",
+          "path": "/animeRef.php?sn={id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "bangumi": {
+      "origins": [
+        {
+          "url": "https://bgm.tv",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://bgm.tv",
+          "path": "/subject/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "bilibili": {
+      "origins": [
+        {
+          "url": "https://www.bilibili.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Native IDs may already contain bangumi/media; do not generate from inconsistent formats"
+    },
+    "crunchyroll": {
+      "origins": [
+        {
+          "url": "https://crunchyroll.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://crunchyroll.com",
+          "path": "/series/{id}",
+          "id_pattern": "[A-Za-z0-9]+",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "crunchyroll_season": {
+      "origins": [
+        {
+          "url": "https://crunchyroll.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Season ID is not a series card ID"
+    },
+    "disneyplus_movie": {
+      "origins": [
+        {
+          "url": "https://www.disneyplus.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Formatter observed but route not verified for every ID"
+    },
+    "disneyplus_series": {
+      "origins": [
+        {
+          "url": "https://www.disneyplus.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Formatter observed but route not verified for every ID"
+    },
+    "docchi": {
+      "origins": [
+        {
+          "url": "https://docchi.pl",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://docchi.pl/production/as/0-saiji-start-dash-monogatari"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://docchi.pl",
+          "path": "/production/as/{id}",
+          "id_pattern": "[A-Za-z0-9_-]+",
+          "evidence": "https://docchi.pl/production/as/0-saiji-start-dash-monogatari"
+        }
+      ]
+    },
+    "douban": {
+      "origins": [
+        {
+          "url": "https://movie.douban.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://www.wikidata.org/wiki/Property_talk:P4529"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://movie.douban.com",
+          "path": "/subject/{id}/",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "https://www.wikidata.org/wiki/Property_talk:P4529"
+        }
+      ]
+    },
+    "funimation": {
+      "origins": [],
+      "templates": [],
+      "note": "Retired service; current working public origin not established"
+    },
+    "hidive": {
+      "origins": [
+        {
+          "url": "https://www.hidive.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "IDs may include paths; current card route not verified"
+    },
+    "hikka": {
+      "origins": [
+        {
+          "url": "https://hikka.io",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://hikka.io/anime/sono-bisque-doll-wa-koi-wo-suru-zoku-hen-789ae8"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://hikka.io",
+          "path": "/anime/{id}",
+          "id_pattern": "[A-Za-z0-9_-]+",
+          "evidence": "https://hikka.io/anime/sono-bisque-doll-wa-koi-wo-suru-zoku-hen-789ae8"
+        }
+      ]
+    },
+    "hulu_movie": {
+      "origins": [
+        {
+          "url": "https://www.hulu.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.hulu.com",
+          "path": "/movie/{id}",
+          "id_pattern": "[0-9a-fA-F-]{36}",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "hulu_series": {
+      "origins": [
+        {
+          "url": "https://www.hulu.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.hulu.com",
+          "path": "/series/{id}",
+          "id_pattern": "[0-9a-fA-F-]{36}",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "imdb": {
+      "origins": [
+        {
+          "url": "https://www.imdb.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://www.imdb.com/title/tt12343534/"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.imdb.com",
+          "path": "/title/{id}/",
+          "id_pattern": "tt[0-9]+",
+          "evidence": "https://www.imdb.com/title/tt12343534/"
+        }
+      ]
+    },
+    "kaize": {
+      "origins": [
+        {
+          "url": "https://kaize.io",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://kaize.io/anime/sousou-no-frieren"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://kaize.io",
+          "path": "/anime/{id}",
+          "id_pattern": "[A-Za-z0-9_-]+",
+          "evidence": "https://kaize.io/anime/sousou-no-frieren"
+        }
+      ]
+    },
+    "kaize_id": {
+      "origins": [
+        {
+          "url": "https://kaize.io",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Numeric ID does not establish public slug"
+    },
+    "kinopoisk": {
+      "origins": [
+        {
+          "url": "https://www.kinopoisk.ru",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Film vs series path is not encoded by this namespace"
+    },
+    "kitsu": {
+      "origins": [
+        {
+          "url": "https://kitsu.app",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://kitsu.app",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "kodik": {
+      "origins": [],
+      "templates": [],
+      "note": "Scoped material IDs; player links are not public title cards"
+    },
+    "kodik_translation": {
+      "origins": [],
+      "templates": [],
+      "note": "Translation ID is not a title card"
+    },
+    "lain": {
+      "origins": [],
+      "templates": [],
+      "note": "Stored compound paths; origin not independently verified"
+    },
+    "letterboxd_lid": {
+      "origins": [
+        {
+          "url": "https://letterboxd.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        },
+        {
+          "url": "https://boxd.it",
+          "kind": "alternative",
+          "preferred": false,
+          "evidence": "https://api-docs.letterboxd.com/"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://boxd.it",
+          "path": "/{id}",
+          "id_pattern": "[A-Za-z0-9]+",
+          "evidence": "https://api-docs.letterboxd.com/"
+        }
+      ]
+    },
+    "letterboxd_slug": {
+      "origins": [
+        {
+          "url": "https://letterboxd.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://letterboxd.com",
+          "path": "/film/{id}/",
+          "id_pattern": "[A-Za-z0-9_-]+",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "letterboxd_uid": {
+      "origins": [
+        {
+          "url": "https://letterboxd.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Numeric ID is not a slug"
+    },
+    "livechart": {
+      "origins": [
+        {
+          "url": "https://www.livechart.me",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        },
+        {
+          "url": "https://livechart.me",
+          "kind": "official",
+          "preferred": false,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.livechart.me",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        },
+        {
+          "origin": "https://livechart.me",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "mal": {
+      "origins": [
+        {
+          "url": "https://myanimelist.net",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://myanimelist.net",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "marumeganel": {
+      "origins": [],
+      "templates": [],
+      "note": "Stored compound paths; origin not independently verified"
+    },
+    "mediaarts": {
+      "origins": [
+        {
+          "url": "https://mediaarts-db.artmuseums.go.jp",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://mediaarts-db.artmuseums.go.jp",
+          "path": "/id/{id}",
+          "id_pattern": "[A-Za-z0-9_-]+",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "nanime": {
+      "origins": [
+        {
+          "url": "https://anime.nicovideo.jp",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://anime.nicovideo.jp",
+          "path": "/detail/{id}/",
+          "id_pattern": "[A-Za-z0-9_-]+",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "nautiljon": {
+      "origins": [
+        {
+          "url": "https://www.nautiljon.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Slug has special URL encoding; route not independently verified"
+    },
+    "nautiljon_id": {
+      "origins": [
+        {
+          "url": "https://www.nautiljon.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Numeric ID does not establish public slug"
+    },
+    "netflix": {
+      "origins": [
+        {
+          "url": "https://www.netflix.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.netflix.com",
+          "path": "/title/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "netflix_season": {
+      "origins": [
+        {
+          "url": "https://www.netflix.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Season ID is not a series title ID"
+    },
+    "niconico": {
+      "origins": [
+        {
+          "url": "https://ch.nicovideo.jp",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        },
+        {
+          "url": "https://www.nicovideo.jp",
+          "kind": "alternative",
+          "preferred": false,
+          "evidence": "https://www.wikidata.org/wiki/Property_talk:P11176"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.nicovideo.jp",
+          "path": "/{id}",
+          "id_pattern": "ch[1-9][0-9]*",
+          "evidence": "https://www.wikidata.org/wiki/Property_talk:P11176"
+        }
+      ]
+    },
+    "notify": {
+      "origins": [
+        {
+          "url": "https://notify.moe",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://notify.moe",
+          "path": "/anime/{id}",
+          "id_pattern": "[A-Za-z0-9_-]+",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "otakotaku": {
+      "origins": [
+        {
+          "url": "https://otakotaku.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Card route not independently verified"
+    },
+    "primevideo_title": {
+      "origins": [
+        {
+          "url": "https://www.primevideo.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.primevideo.com",
+          "path": "/detail/{id}",
+          "id_pattern": "[A-Za-z0-9]+",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "shikimori": {
+      "origins": [
+        {
+          "url": "https://shikimori.one",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Existing strict Shikimori card parser; numeric ID route"
+        },
+        {
+          "url": "https://shikimori.io",
+          "kind": "alternative",
+          "preferred": false,
+          "evidence": "Released v2026.11.30.60: observed origin"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://shikimori.one",
+          "path": "/animes/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Existing strict Shikimori card parser; numeric ID route"
+        }
+      ]
+    },
+    "shoboi": {
+      "origins": [
+        {
+          "url": "https://cal.syoboi.jp",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://cal.syoboi.jp/tid/670"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://cal.syoboi.jp",
+          "path": "/tid/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "https://cal.syoboi.jp/tid/670"
+        }
+      ]
+    },
+    "silveryasha": {
+      "origins": [],
+      "templates": [],
+      "note": "No verified public origin in current evidence"
+    },
+    "simkl": {
+      "origins": [
+        {
+          "url": "https://simkl.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://simkl.com",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "sovetromantica": {
+      "origins": [
+        {
+          "url": "https://sovetromantica.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Numeric card route not independently verified"
+    },
+    "tmdb": {
+      "origins": [
+        {
+          "url": "https://www.themoviedb.org",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "TMDB movie and TV catalogue, type is not established by this namespace"
+        }
+      ],
+      "templates": [],
+      "note": "Untyped ID: do not infer movie or TV"
+    },
+    "tmdb_movie": {
+      "origins": [
+        {
+          "url": "https://www.themoviedb.org",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.themoviedb.org",
+          "path": "/movie/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "tmdb_tv": {
+      "origins": [
+        {
+          "url": "https://www.themoviedb.org",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://www.themoviedb.org",
+          "path": "/tv/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "trakt": {
+      "origins": [
+        {
+          "url": "https://trakt.tv",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Movie versus show and slug cannot be inferred"
+    },
+    "tv_animation_museum": {
+      "origins": [],
+      "templates": [],
+      "note": "No verified public origin in current evidence"
+    },
+    "tvdb": {
+      "origins": [
+        {
+          "url": "https://thetvdb.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://thetvdb.com",
+          "path": "/dereferrer/series/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "tvdb_movie": {
+      "origins": [
+        {
+          "url": "https://thetvdb.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://thetvdb.com",
+          "path": "/dereferrer/movie/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "wikidata": {
+      "origins": [
+        {
+          "url": "http://www.wikidata.org",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "http://www.wikidata.org",
+          "path": "/entity/{id}",
+          "id_pattern": "Q[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "worldart": {
+      "origins": [
+        {
+          "url": "http://www.world-art.ru",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "http://www.world-art.ru",
+          "path": "/animation/animation.php?id={id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ]
+    },
+    "yummyani": {
+      "origins": [
+        {
+          "url": "https://yani.tv",
+          "kind": "candidate",
+          "preferred": false,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Public card route not independently verified"
+    },
+    "yummyani_id": {
+      "origins": [
+        {
+          "url": "https://yani.tv",
+          "kind": "candidate",
+          "preferred": false,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Numeric ID is not a public slug"
+    }
+  }
+}

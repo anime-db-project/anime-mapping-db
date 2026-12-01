@@ -49,6 +49,44 @@ def build_report(
                     "FROM title_url_parts GROUP BY provider ORDER BY provider"
                 )
             ]
+        if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='manual_title_templates'"
+        ).fetchone():
+            import re
+
+            typed["source_url_basis_counts"] = dict(
+                conn.execute(
+                    "SELECT basis,COUNT(*) FROM source_url_catalogue GROUP BY basis"
+                )
+            )
+            typed["template_basis_counts"] = dict(
+                conn.execute(
+                    "SELECT basis,COUNT(*) FROM url_template_catalogue GROUP BY basis"
+                )
+            )
+            typed["manual_domain_count"] = conn.execute(
+                "SELECT COUNT(DISTINCT domain_id) FROM manual_provider_origins WHERE kind<>'candidate'"
+            ).fetchone()[0]
+            typed["manual_template_count"] = conn.execute(
+                "SELECT COUNT(*) FROM manual_url_templates"
+            ).fetchone()[0]
+            patterns = {}
+            for provider, pattern in conn.execute(
+                "SELECT DISTINCT provider,id_pattern FROM manual_url_templates"
+            ):
+                patterns.setdefault(provider, []).append(re.compile(pattern))
+            # Potential graph coverage, not verification of the generated page.
+            typed["potential_graph_url_ids"] = {
+                provider: sum(
+                    any(
+                        pattern.fullmatch(external_id) for pattern in patterns[provider]
+                    )
+                    for (external_id,) in conn.execute(
+                        "SELECT external_id FROM nodes WHERE provider=?", (provider,)
+                    )
+                )
+                for provider in sorted(patterns)
+            }
         try:
             typed["storage_bytes"] = dict(
                 conn.execute(
@@ -319,7 +357,7 @@ def render(report: dict) -> str:
                 "## Title and source URLs",
                 "",
                 f"URL claims: {typed['title_url_claims']:,}; shared templates: {typed['url_templates']:,}.",
-                "Source URLs are observed origins, not API endpoints. Templates never create mapping edges.",
+                "Observed title URL claims remain separate from curated origins. Templates never create mapping edges.",
                 "",
                 "| Namespace | IDs with links | URL claims | Domains |",
                 "| --- | ---: | ---: | ---: |",
@@ -328,6 +366,28 @@ def render(report: dict) -> str:
         for entry in typed["url_coverage"]:
             lines.append(
                 f"| {entry['provider']} | {entry['ids']:,} | {entry['urls']:,} | {entry['domains']:,} |"
+            )
+        if "source_url_basis_counts" in typed:
+            lines.extend(["", "### Curated and automatically discovered URLs", ""])
+            lines.append(
+                f"Curated domains: {typed['manual_domain_count']:,}; curated templates: {typed['manual_template_count']:,}."
+            )
+            for field, label in (
+                ("source_url_basis_counts", "Source origins"),
+                ("template_basis_counts", "Templates"),
+            ):
+                counts = typed[field]
+                lines.append(
+                    f"{label}: "
+                    + ", ".join(
+                        f"{key} {counts.get(key, 0):,}"
+                        for key in ("manual", "automatic", "hybrid")
+                    )
+                    + "."
+                )
+            lines.append(
+                f"Potential graph IDs matching curated templates: {sum(typed['potential_graph_url_ids'].values()):,}. "
+                "This includes IDs with observed links; generated URLs are not verified observations."
             )
     if typed.get("storage_bytes"):
         lines.extend(
