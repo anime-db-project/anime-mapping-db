@@ -72,6 +72,10 @@ class SnapshotTests(unittest.TestCase):
                 previous["storage"]["title_language_profile"] = TITLE_LANGUAGE_PROFILE
                 self.assertTrue(compare(snapshots, previous))
                 previous["storage"]["title_url_profile"] = TITLE_URL_PROFILE
+                self.assertTrue(compare(snapshots, previous))
+                from anime_mapping_db.scoped_links import SCOPED_LINK_PROFILE
+
+                previous["storage"]["scoped_link_profile"] = SCOPED_LINK_PROFILE
                 self.assertFalse(compare(snapshots, previous))
                 self.assertIsNotNone(update_mapping_database(snapshot_dir=snapshots))
             with patch(

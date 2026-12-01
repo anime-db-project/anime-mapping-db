@@ -136,6 +136,30 @@ def build_report(
                 )
             )
         if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='scoped_anchor_links'"
+        ).fetchone():
+            typed["scoped_anchor_coverage"] = [
+                {
+                    "provider": p,
+                    "status": status,
+                    "ids": ids,
+                    "pairs": pairs,
+                    "anchors": anchors,
+                }
+                for p, status, ids, pairs, anchors in conn.execute(
+                    "SELECT provider,status,COUNT(DISTINCT external_id),COUNT(*),COUNT(DISTINCT anchor_id) "
+                    "FROM scoped_anchor_links GROUP BY provider,status ORDER BY provider,status"
+                )
+            ]
+            typed["scoped_anchor_claims"] = conn.execute(
+                "SELECT COUNT(*) FROM scoped_anchor_link_claims"
+            ).fetchone()[0]
+            typed["scoped_anchor_lineages"] = dict(
+                conn.execute(
+                    "SELECT lineage,COUNT(*) FROM scoped_anchor_link_claims GROUP BY lineage"
+                )
+            )
+        if conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='identifier_status'"
         ).fetchone():
             typed["registry_ids"] = conn.execute(
@@ -165,6 +189,18 @@ def build_report(
             ]
     with closing(_connect(evidence)) as conn:
         # Count each provider ID only once per dataset. Staging DB uses edge_evidence.
+        from anime_mapping_db.scoped_links import MOVIE_GROUP, WORLDART_GROUP
+
+        if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='evidence_groups'"
+        ).fetchone():
+            typed["scope_promoted_records"] = dict(
+                conn.execute(
+                    "SELECT g.name,COUNT(*) FROM records r JOIN evidence_groups g "
+                    "ON g.id=r.evidence_group_id WHERE g.name IN (?,?) GROUP BY g.name",
+                    (MOVIE_GROUP, WORLDART_GROUP),
+                )
+            )
         by_source: dict[str, dict[str, int]] = {}
         for name, provider, count in conn.execute(
             """
@@ -350,6 +386,43 @@ def render(report: dict) -> str:
         lines.extend(["", "| Namespace | Distinct reference IDs |", "| --- | ---: |"])
         for namespace, count in sorted(typed.get("reference_counts", {}).items()):
             lines.append(f"| {namespace} | {count:,} |")
+    if "registry_coverage" in typed:
+        lines.extend(
+            [
+                "",
+                "### Complete identifier inventory",
+                "",
+                "| Namespace | Registry IDs | Mapped | Conflicting | Other statuses |",
+                "| --- | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        inventory = {}
+        for row in typed["registry_coverage"]:
+            inventory.setdefault(row["provider"], {})[row["status"]] = row["ids"]
+        for provider, counts in sorted(inventory.items()):
+            total = sum(counts.values())
+            mapped = counts.get("mapped", 0)
+            conflicting = counts.get("conflicting", 0)
+            lines.append(
+                f"| {provider} | {total:,} | {mapped:,} | {conflicting:,} | {total - mapped - conflicting:,} |"
+            )
+    if "scoped_anchor_coverage" in typed:
+        lines.extend(
+            [
+                "",
+                "## Scoped AMDB lookup coverage",
+                "",
+                f"Scoped anchor claims: {typed['scoped_anchor_claims']:,}. "
+                "These are associations, not equivalence edges. Corroboration counts distinct source lineages, not independent votes from translations.",
+                "",
+                "| Namespace | Status | Distinct IDs | Anchor pairs |",
+                "| --- | --- | ---: | ---: |",
+            ]
+        )
+        for row in typed["scoped_anchor_coverage"]:
+            lines.append(
+                f"| {row['provider']} | {row['status']} | {row['ids']:,} | {row['pairs']:,} |"
+            )
     if "title_url_claims" in typed:
         lines.extend(
             [

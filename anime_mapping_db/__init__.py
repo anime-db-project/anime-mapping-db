@@ -21,6 +21,7 @@ from anime_mapping_db.extended_resolver import ExtendedResolver
 from anime_mapping_db.resolver import MappingResolver
 from anime_mapping_db.title_names import TitleNameResolver
 from anime_mapping_db.title_urls import URLResolver
+from anime_mapping_db.scoped_links import ScopedLinkResolver
 
 __all__ = [
     "ANCHOR_NAMESPACE",
@@ -38,6 +39,7 @@ __all__ = [
     "TypedReference",
     "TitleNameResolver",
     "URLResolver",
+    "ScopedLinkResolver",
     "format_anchor",
     "materialize_anchor_index",
     "parse_anchor",

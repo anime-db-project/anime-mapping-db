@@ -9,6 +9,7 @@ from pathlib import Path
 from anime_mapping_db.anchors import AnchorResolver, parse_anchor
 from anime_mapping_db.identifier_types import canonical_alias
 from anime_mapping_db.resolver import MappingResolver
+from anime_mapping_db.scoped_links import ScopedLinkResolver
 
 
 class ExtendedResolver:
@@ -26,6 +27,9 @@ class ExtendedResolver:
             "alias_candidates": [],
             "alias_status": "none",
             "objects": [],
+            "scoped_anchor_candidates": [],
+            "anchor_scoped_references": [],
+            "typed_tmdb_candidates": [],
         }
         if not provider or not external_id or not self.path.is_file():
             return result
@@ -216,4 +220,17 @@ class ExtendedResolver:
                 obj.update(identity_member=False, references=[])
                 objects[p, i] = obj
             result["objects"] = [objects[key] for key in sorted(objects)]
+        scoped = ScopedLinkResolver(self.path)
+        with scoped.session():
+            result["scoped_anchor_candidates"] = scoped.anchors_for(
+                provider, external_id
+            )
+            if result["anchor"]:
+                result["anchor_scoped_references"] = scoped.references_for(
+                    result["anchor"]
+                )
+            if provider == "tmdb":
+                result["typed_tmdb_candidates"] = scoped.typed_tmdb_candidates(
+                    external_id
+                )
         return result

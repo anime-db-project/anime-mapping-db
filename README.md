@@ -488,3 +488,30 @@ claims and falls back to curated generation (disable it with
 explicit opt-in for AMDB-wide generated fallbacks. No generated link adds a
 mapping edge, identity, or observed URL claim. The config hash is part of the
 release URL profile, so manual edits invalidate the release fingerprint.
+
+### Scoped AMDB associations and conservative graph enrichment
+
+`ScopedLinkResolver(db).anchors_for(provider, id)` and
+`references_for(amdb_id)` expose explicit related title IDs, source lineages,
+scope and candidate cardinality without claiming equivalence. A result can be
+`single_source`, `corroborated` or `ambiguous`; the latter is preserved in
+both lookup directions. The `identity_member` flag distinguishes graph members.
+`resolve-json` exposes the same separate fields, including possible typed TMDB
+matches. Numeric equality of TMDB movie and TV IDs is never sufficient to
+assign a type. `MappingResolver.resolve_alias(namespace, id)` is an opt-in
+lookup for an unambiguous canonical alias; normal direct lookup is unchanged.
+
+Existing Wikidata bulk snapshots retain explicit external ID claims alongside
+the QID. New Kinopoisk/IMDb movie IDs can enter the graph only if the same QID
+has a matching TMDB movie and at least two existing core IDs in one group,
+another native source corroborates the exact pair, and all candidate and graph
+routes are globally unambiguous. Existing nodes and AMDB partitions are never
+reassigned by this enrichment. A failed partition comparison aborts the build.
+
+Shikimori's existing permission-gated GraphQL collector requests explicit
+World-Art and Kinopoisk card links with the other ID/name fields. World-Art
+promotion requires the exact animation card from Shikimori and corroboration
+by a Kodik material referencing the same group, without conflicting IDs.
+Legacy snapshots without these fields retain scoped references only. Repeated
+translations are not independent evidence. Existing source quotas and
+authorization rules are unchanged. No new crawler or paid API is required.
