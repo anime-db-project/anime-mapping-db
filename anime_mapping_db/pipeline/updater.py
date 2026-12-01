@@ -14,6 +14,7 @@ from contextlib import closing
 import httpx
 
 from anime_mapping_db.anchors import materialize_anchor_index
+from anime_mapping_db.ambiguity import build_ambiguity_index
 from anime_mapping_db.collectors.allanime import download_allanime
 from anime_mapping_db.collectors.animeon import download_animeon
 from anime_mapping_db.title_names import create_title_names, write_title_names
@@ -826,6 +827,16 @@ def update_mapping_database(
                 retain_evidence_ids(builder.conn, builder.evidence_conn)
                 finalize_registry(builder.conn, runtime=True)
                 builder.conn.commit()
+
+            # Scope claims explain existing blocked routes; they must never
+            # change accepted edges, conflicts, overrides or AMDB assignments.
+            ambiguity = build_ambiguity_index(
+                builder.conn,
+                staged,
+                dict(builder.evidence_conn.execute("SELECT name,sha256 FROM datasets")),
+                db_path if snapshot_dir is None else None,
+            )
+            logging.info("Ambiguous mapping routes: %s", ambiguity)
 
         if stats.datasets < len(required_loaded):
             raise RuntimeError(

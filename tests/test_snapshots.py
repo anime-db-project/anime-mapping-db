@@ -76,6 +76,10 @@ class SnapshotTests(unittest.TestCase):
                 from anime_mapping_db.scoped_links import SCOPED_LINK_PROFILE
 
                 previous["storage"]["scoped_link_profile"] = SCOPED_LINK_PROFILE
+                self.assertTrue(compare(snapshots, previous))
+                from anime_mapping_db.ambiguity import AMBIGUITY_PROFILE
+
+                previous["storage"]["ambiguity_profile"] = AMBIGUITY_PROFILE
                 self.assertFalse(compare(snapshots, previous))
                 self.assertIsNotNone(update_mapping_database(snapshot_dir=snapshots))
             with patch(
@@ -87,6 +91,62 @@ class SnapshotTests(unittest.TestCase):
             (snapshots / entry["file"]).write_text("corrupt", encoding="utf-8")
             with self.assertRaises(ValueError):
                 load_snapshot(snapshots, (spec,))
+
+    def test_ambiguity_evidence_offline_pipeline(self):
+        from anime_mapping_db.ambiguity import AmbiguityResolver
+        from anime_mapping_db.importers.direct import import_anibridge
+
+        spec = MappingSourceSpec(
+            "anibridge/anibridge-mappings",
+            "https://example.invalid/bridge.json",
+            "anibridge",
+            True,
+            "fixture",
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            snapshots = root / "snapshots"
+            db = root / "runtime.db"
+
+            def download(_spec, target):
+                target.write_text(
+                    '{"tvdb_show:100:s1":{"mal:10":{"1-12":"1-12"}},'
+                    '"tvdb_show:100:s2":{"mal:11":{"1-12":"1-12"}}}',
+                    encoding="utf-8",
+                )
+                return "unused"
+
+            importers = {"anibridge": import_anibridge}
+            with (
+                patch(
+                    "anime_mapping_db.pipeline.snapshots._download",
+                    side_effect=download,
+                ),
+                patch("anime_mapping_db.importers.IMPORTERS", importers),
+            ):
+                collect(snapshots, (spec,))
+            with (
+                patch("anime_mapping_db.pipeline.snapshots.SOURCE_SPECS", (spec,)),
+                patch("anime_mapping_db.pipeline.updater.SOURCE_SPECS", (spec,)),
+                patch("anime_mapping_db.pipeline.updater.IMPORTERS", importers),
+                patch(
+                    "anime_mapping_db.pipeline.updater.mappings_db_path",
+                    return_value=db,
+                ),
+                patch(
+                    "anime_mapping_db.pipeline.updater.mappings_evidence_db_path",
+                    return_value=root / "evidence.db",
+                ),
+                patch(
+                    "anime_mapping_db.pipeline.updater._download",
+                    side_effect=AssertionError("network"),
+                ),
+            ):
+                self.assertIsNotNone(update_mapping_database(snapshot_dir=snapshots))
+            routes = AmbiguityResolver(db).routes_for("tvdb", "100")
+            self.assertEqual(len(routes), 1)
+            self.assertEqual(routes[0]["category"], "series_scope")
+            self.assertEqual(routes[0]["covered_candidates"], 2)
 
     def test_wikidata_legacy_snapshot_retained(self):
         from dataclasses import replace

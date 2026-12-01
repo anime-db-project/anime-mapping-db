@@ -26,11 +26,13 @@ Questa versione contiene **35,001 gruppi di identità AMDB indicizzati**. È una
 | Dataset sorgenti | **37** |
 | Collegamenti accettati | **1,338,304** |
 | Percorsi diretti sicuri | **2,608,382** |
-| Conflitti direzionali | **22,885** |
+| Percorsi di corrispondenza ambigui | **22,885** |
 | Record sorgenti | **911,974** |
 | Relazioni di prova | **2,461,586** |
 | Dimensione SQLite | **255.9 MiB** |
 | SQLite compresso | **58.3 MiB** |
+
+Un percorso ambiguo indica che un ID sorgente ha più candidati accettati nello spazio di destinazione, non necessariamente un'associazione errata tra opere diverse. Cause frequenti sono i diversi confini di serie e stagioni, le stagioni divise, gli speciali, gli intervalli di episodi e le raccolte. Sono possibili anche dati sorgente obsoleti o contraddittori. La selezione automatica resta bloccata e le prove originali sono conservate.
 
 ### Prestazioni di ricerca locale
 

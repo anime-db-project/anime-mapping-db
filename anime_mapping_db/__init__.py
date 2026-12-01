@@ -1,5 +1,6 @@
 """Build and consume the anime-db-project cross-database mapping dataset."""
 
+from anime_mapping_db.ambiguity import AmbiguityResolver
 from anime_mapping_db.anchors import (
     ANCHOR_NAMESPACE,
     ANCHOR_SCHEMA_VERSION,
@@ -24,6 +25,7 @@ from anime_mapping_db.title_urls import URLResolver
 from anime_mapping_db.scoped_links import ScopedLinkResolver
 
 __all__ = [
+    "AmbiguityResolver",
     "ANCHOR_NAMESPACE",
     "ANCHOR_SCHEMA_VERSION",
     "SCHEMA_VERSION",

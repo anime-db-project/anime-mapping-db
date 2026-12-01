@@ -8,6 +8,8 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from anime_mapping_db.ambiguity import ambiguity_summary
+
 
 def _connect(path: Path) -> sqlite3.Connection:
     return sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
@@ -33,6 +35,7 @@ def build_report(
             )
         )
         typed = {}
+        ambiguity = ambiguity_summary(conn)
         if conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='title_urls'"
         ).fetchone():
@@ -245,6 +248,7 @@ def build_report(
             }
         )
     return {
+        "ambiguity": ambiguity,
         "release_tag": manifest["release_tag"],
         "typed_identifiers": typed,
         "collection_checked_at": (collection or {}).get("checked_at"),
@@ -332,7 +336,7 @@ def render(report: dict) -> str:
     for key, label in (
         ("datasets", "Source datasets"),
         ("accepted_edges", "Accepted edges"),
-        ("conflicts", "Directional conflicts"),
+        ("conflicts", "Ambiguous mapping routes"),
         ("records", "Source records"),
         ("evidence", "Evidence relationships"),
     ):
@@ -345,6 +349,67 @@ def render(report: dict) -> str:
             f"{_delta(report['safe_directed_routes_delta'])} |",
             f"| Total external IDs | {report['total_external_ids']:,} | "
             f"{_delta(report['external_ids_delta'])} |",
+        ]
+    )
+    lines.extend(
+        [
+            "",
+            "## Understanding ambiguous mappings",
+            "",
+            "An ambiguous route means one source ID has multiple accepted candidate IDs in a target namespace. "
+            "It is not a count of incorrect titles or duplicate identifiers. Different series/season boundaries, "
+            "split seasons, special episodes and compilations can all produce legitimate one-to-many relations. "
+            "Stale or inconsistent upstream mappings are also possible. Automatic lookup remains blocked "
+            "for ambiguous directions; evidence is preserved.",
+        ]
+    )
+    ambiguity = report.get("ambiguity")
+    if ambiguity:
+        lines.extend(
+            [
+                "",
+                f"Affected external identifiers: **{ambiguity['affected_identifiers']:,}**. "
+                f"Duplicate (provider, ID) node keys: **{ambiguity['duplicate_node_ids']:,}**. "
+                "The number of confirmed upstream mapping errors has not been established.",
+            ]
+        )
+        if ambiguity.get("classification_available"):
+            labels = {
+                "series_scope": "Series / different season buckets",
+                "season_split": "Different parts of one season",
+                "special_scope": "Special / other episode buckets",
+                "episode_scope": "Disjoint episode ranges",
+                "movie_scope": "Disjoint movie episode ranges",
+                "partial_scope": "Scope evidence present, reason not established",
+                "unknown_scope": "No supported scope evidence",
+            }
+            lines.extend(
+                ["", "| Documented scope category | Routes |", "| --- | ---: |"]
+            )
+            for key, count in ambiguity["categories"].items():
+                lines.append(f"| {labels.get(key, key)} | {count:,} |")
+            lines.extend(
+                [
+                    "",
+                    f"Scope claims: {ambiguity['claims']:,}. "
+                    "A specific category requires explicit evidence for every candidate from one source; "
+                    "classification describes scope, not independently verified correctness. "
+                    "Categories are mutually exclusive summaries. No unverified duplicate, outdated or incorrect mapping is labelled as such.",
+                    "",
+                    "Scope evidence sources: "
+                    + (", ".join(ambiguity["sources"]) or "none")
+                    + ".",
+                    "",
+                    "| Most frequent ambiguous directions | Routes |",
+                    "| --- | ---: |",
+                ]
+            )
+            for row in ambiguity["top_directions"]:
+                lines.append(
+                    f"| {row['source']} → {row['target']} | {row['routes']:,} |"
+                )
+    lines.extend(
+        [
             "",
             "## AMDB group size distribution",
             "",
@@ -392,7 +457,7 @@ def render(report: dict) -> str:
                 "",
                 "### Complete identifier inventory",
                 "",
-                "| Namespace | Registry IDs | Mapped | Conflicting | Other statuses |",
+                "| Namespace | Registry IDs | Mapped | IDs with ambiguous routes | Other statuses |",
                 "| --- | ---: | ---: | ---: | ---: |",
             ]
         )

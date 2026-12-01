@@ -26,11 +26,13 @@ Cette version contient **35,001 groupes d'identités AMDB indexés**. Il s'agit 
 | Jeux sources | **37** |
 | Liens acceptés | **1,338,304** |
 | Routes dirigées sûres | **2,608,382** |
-| Conflits directionnels | **22,885** |
+| Correspondances directionnelles ambiguës | **22,885** |
 | Enregistrements sources | **911,974** |
 | Relations de preuves | **2,461,586** |
 | Taille SQLite | **255.9 MiB** |
 | SQLite compressée | **58.3 MiB** |
+
+Une route ambiguë signifie qu'un ID source possède plusieurs candidats acceptés dans un espace cible, et non nécessairement que des œuvres distinctes sont associées par erreur. Les découpages différents des séries et saisons, les saisons divisées, les épisodes spéciaux, les plages d'épisodes et les compilations sont des causes fréquentes. Des données sources obsolètes ou contradictoires sont aussi possibles. La sélection automatique reste bloquée et les preuves originales sont conservées.
 
 ### Performance des recherches locales
 

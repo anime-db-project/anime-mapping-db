@@ -26,11 +26,13 @@ Dieses Release enthält **35,001 indexierte AMDB-Identitätsgruppen**. Das ist e
 | Quelldatensätze | **37** |
 | Akzeptierte Mapping-Kanten | **1,338,304** |
 | Sichere gerichtete Routen | **2,608,382** |
-| Gerichtete Konflikte | **22,885** |
+| Mehrdeutige Zuordnungsrichtungen | **22,885** |
 | Quellrecords | **911,974** |
 | Evidenzbeziehungen | **2,461,586** |
 | SQLite-Größe | **255.9 MiB** |
 | Komprimierte SQLite-Größe | **58.3 MiB** |
+
+Eine mehrdeutige Richtung bedeutet, dass eine Quell-ID mehrere akzeptierte Kandidaten in einem Ziel-Namespace besitzt, nicht zwingend eine fehlerhafte Zuordnung verschiedener Werke. Häufige Ursachen sind unterschiedliche Serien- und Staffelgrenzen, geteilte Staffeln, Specials, Episodenbereiche und Zusammenfassungen. Auch veraltete oder widersprüchliche Quelldaten sind möglich. Eine automatische Auswahl bleibt gesperrt; die ursprünglichen Belege bleiben erhalten.
 
 ### Lokale Abfrageleistung
 
