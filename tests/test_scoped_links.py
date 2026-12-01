@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 import tempfile
 from pathlib import Path
 from unittest import TestCase
@@ -210,7 +211,7 @@ class ScopeTests(TestCase):
         )
         path = self.root / "shiki.json"
         path.write_text(json.dumps([row]))
-        with sqlite3.connect(self.db) as c:
+        with closing(sqlite3.connect(self.db)) as c, c:
             create_title_names(c)
             create_catalogue_tables(c)
             write_catalogue(c, "titles_shikimori", SHIKIMORI_DATASET, path)
@@ -234,7 +235,7 @@ class ScopeTests(TestCase):
             ],
             "1",
         )
-        with sqlite3.connect(self.db) as c:
+        with closing(sqlite3.connect(self.db)) as c, c:
             c.execute(
                 "INSERT INTO identifier_aliases VALUES(?,?,?,?,?,?)",
                 ("animeon_slug", "example", "shikimori", "2", "historical", "fixture"),

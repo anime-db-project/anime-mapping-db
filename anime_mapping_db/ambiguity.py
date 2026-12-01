@@ -16,8 +16,6 @@ from contextlib import closing
 from itertools import combinations
 from pathlib import Path
 
-import ijson
-
 from anime_mapping_db.storage.read_session import ReadSessionMixin
 
 AMBIGUITY_PROFILE = "explicit-scope-v1"
@@ -132,6 +130,8 @@ def _range_set(values):
 
 
 def _bridge(path):
+    import ijson
+
     with path.open("rb") as f:
         for raw, targets in ijson.kvitems(f, ""):
             a = _descriptor(raw)
@@ -175,6 +175,8 @@ def _xml(path):
 
 
 def _animap(path):
+    import ijson
+
     with path.open("rb") as f:
         for item in ijson.items(f, "anime.item"):
             if not isinstance(item, dict) or not (
