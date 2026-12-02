@@ -166,6 +166,13 @@ class ReleasePackagingTests(unittest.TestCase):
             self.assertEqual(sha256_file(restored), sha256_file(output / "mappings.db"))
             self.assertNotEqual(sha256_file(restored), sha256_file(runtime))
             self.assertEqual(manifest["storage"]["profile"], "compact-v6")
+            self.assertEqual(manifest["storage"]["sqlite_compression"]["level"], 15)
+            self.assertEqual(
+                manifest["storage"]["sqlite_compression"]["window_log"], 25
+            )
+            self.assertTrue(
+                manifest["storage"]["sqlite_compression"]["long_distance_matching"]
+            )
 
             # The compact evidence asset keeps the old read contract while
             # storing pair evidence through normalized record memberships.

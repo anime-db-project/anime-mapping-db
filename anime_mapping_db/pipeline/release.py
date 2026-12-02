@@ -103,8 +103,24 @@ def source_fingerprint(sources: list[dict[str, object]]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
-def _compress(source: Path, destination: Path, *, level: int = 9) -> None:
-    compressor = zstd.ZstdCompressor(level=level, threads=-1)
+SQLITE_ZSTD_LEVEL = 15
+SQLITE_ZSTD_WINDOW_LOG = 25
+SQLITE_ZSTD_THREADS = 2
+
+
+def _compress(
+    source: Path, destination: Path, *, level: int = SQLITE_ZSTD_LEVEL
+) -> None:
+    # v61 paired compression test: the 32 MiB LDM window saves a further
+    # ~4.36 MiB over level 9 on compact-v6, within a bounded RAM/CPU budget.
+    # This applies to SQLite assets only; streaming TSV/JSONL stays at level 9.
+    parameters = zstd.ZstdCompressionParameters.from_level(
+        level,
+        window_log=SQLITE_ZSTD_WINDOW_LOG,
+        enable_ldm=True,
+        threads=SQLITE_ZSTD_THREADS,
+    )
+    compressor = zstd.ZstdCompressor(compression_params=parameters)
     with source.open("rb") as src, destination.open("wb") as dst:
         compressor.copy_stream(src, dst, size=source.stat().st_size)
 
@@ -512,6 +528,13 @@ def package_release(
             "runtime_edge_lookup": "metric-dictionary-plus-reverse",
             "evidence_edge_storage": "record_nodes-view",
             "metadata_storage": "dictionary-encoded-v5",
+            "sqlite_compression": {
+                "format": "zstd",
+                "level": SQLITE_ZSTD_LEVEL,
+                "window_log": SQLITE_ZSTD_WINDOW_LOG,
+                "long_distance_matching": True,
+                "threads": SQLITE_ZSTD_THREADS,
+            },
             "title_language_profile": TITLE_LANGUAGE_PROFILE,
             "title_url_profile": TITLE_URL_PROFILE,
             "scoped_link_profile": SCOPED_LINK_PROFILE,
