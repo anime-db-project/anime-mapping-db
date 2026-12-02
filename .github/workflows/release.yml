@@ -325,6 +325,16 @@ jobs:
             --title "$tag" \
             --notes-file release-notes.md
 
+      - name: Retain ten latest mapping releases
+        if: steps.preflight.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/prune_releases.py --repo "$GITHUB_REPOSITORY" --apply --published-tag "$RELEASE_TAG" --manifest release/manifest.json | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Refresh seven README translations from published release
         if: steps.preflight.outputs.build == 'true'
         env:
