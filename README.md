@@ -120,7 +120,7 @@ During rebuilds, existing anchors are retained for matching or enriched entities
 New direct title collectors are permission-gated: `MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1` only with actual authorization for collection and redistribution. MAL additionally needs `MAPPINGS_MAL_CLIENT_ID` as a secret. All are implemented, fixture-tested; full live verification is not claimed. Names remain source-attributed in `title_names`; `title_languages` and `title_source_languages` expose observed language coverage, and `title_catalogue_ids` retains IDs even when the graph cannot match them. `title_catalogue_references` preserves explicit provider references separately from equivalence. No dependency on anime-db. Only ID/name/alias fields are retained. Collection and release are manual.
 
 
-The builder combines 28 configured inputs, including direct mapping datasets and strictly validated supplemental catalogs. Supplemental records cannot establish new anime identities without independent anchor confirmation; exact inputs and their licensing are tracked in the release manifest.
+The builder combines configured inputs, including direct mapping datasets and strictly validated supplemental catalogs. Supplemental records cannot establish new anime identities without independent anchor confirmation; exact inputs and their licensing are tracked in the release manifest.
 
 - [animap.id](https://animap.id/docs/map) — single-request mapping export, checked every 48 hours; missing catalogue IDs only, with two existing direct anchors.
 - [athanasso/anime-offline-database](https://github.com/athanasso/anime-offline-database) — weekly ODbL-1.0 export; derived mappings, no independent vote.
@@ -147,7 +147,7 @@ The builder combines 28 configured inputs, including direct mapping datasets and
 - [MALSync](https://github.com/MALSync/MALSync) — explicit MAL season overrides for Crunchyroll and Netflix; separate season namespaces, no episode offsets. The daily collector also audits all upstream anime adapters and saves `malsync-inventory` separately from release inputs; test expectations are never mapping evidence.
 - [Anime365](https://github.com/ragedrugg/anime365) — native numeric series IDs with explicit MAL references, discovered through the MALSync adapter.
 - [Docchi](https://docchi.pl/) / [AnimeLib](https://animelib.org/) — native catalogue IDs; ADKami remains under audit.
-- [YummyAnime / Yani](https://api.yani.tv/swagger) — optional metadata collector, configured by default, requires permission and token (`MAPPINGS_ENABLE_YUMMYANI=1`, `MAPPINGS_YUMMYANI_APPLICATION_TOKEN`). Scheduled collection and release are temporarily paused during the MALSync expansion; manual workflows remain available. Native paginated sources use minimum intervals of 48 hours (Anime365/AnimeLib) or 72 hours (YummyAnime); configure with `MAPPINGS_ANIME365_INTERVAL_HOURS`, `MAPPINGS_ANIMELIB_INTERVAL_HOURS`, `MAPPINGS_YUMMYANI_INTERVAL_HOURS`. Deferred sources retain their previous snapshots. Manual `force_all_sources` ignores intervals, not rate limits or authorization. `MAPPINGS_YUMMYANI_PERMISSION_CONFIRMED=1`.
+- [YummyAnime / Yani](https://api.yani.tv/swagger) — optional metadata collector, configured by default, requires permission and token (`MAPPINGS_ENABLE_YUMMYANI=1`, `MAPPINGS_YUMMYANI_APPLICATION_TOKEN`). Scheduled collection and release are enabled; manual workflows remain available. Native paginated sources use minimum intervals of 48 hours (Anime365/AnimeLib) or 72 hours (YummyAnime); configure with `MAPPINGS_ANIME365_INTERVAL_HOURS`, `MAPPINGS_ANIMELIB_INTERVAL_HOURS`, `MAPPINGS_YUMMYANI_INTERVAL_HOURS`. Deferred sources retain their previous snapshots. Manual `force_all_sources` ignores intervals, not rate limits or authorization. `MAPPINGS_YUMMYANI_PERMISSION_CONFIRMED=1`.
 - [Annict](https://annict.com/en/terms/api) — Annict works API — explicit MAL cross-references, refresh every 168 hours. Configured by default; no network collection without the read-only `MAPPINGS_ANNICT_ACCESS_TOKEN` secret and provider permission (`MAPPINGS_ANNICT_PERMISSION_CONFIRMED=1`).
 - Kodik — authorized paginated material catalogue and independent `/translations/v2` directory (separate from title identity mappings). Uses `MAPPINGS_KODIK_API_TOKEN` and `MAPPINGS_KODIK_PERMISSION_CONFIRMED=1`; without either the collectors skip without network access.
 
@@ -287,7 +287,7 @@ Use the project's Python resolver after installing the repository (`python -m pi
 from anime_mapping_db.resolver import MappingResolver
 
 resolver = MappingResolver("mappings.db")
-if resolver.available():
+if resolver.available:
     matches = resolver.resolve({"mal": "1"})
     print(matches)  # Verified, direct and conflict-safe provider IDs
 ```
@@ -446,6 +446,16 @@ with TitleNameResolver(path).session() as resolver:
 with AnchorResolver(path).session() as resolver:
     members = resolver.ids_for("amdb:1")
 ```
+
+Optional distribution profiles can be generated from the matching full runtime and decompressed compact evidence release:
+
+    python -m anime_mapping_db package-profiles --runtime mappings.db --evidence mappings-evidence.db --output profiles
+
+Core retains the direct ID resolver, anchors, ambiguity and aliases, not title names or URL/catalogue metadata. Evidence Graph retains standalone graph evidence with a checksum binding to the corresponding Full runtime; omitted logical catalogue/metadata rows are verified against Full before packaging. The original full assets and existing APIs remain available. These are locally generated optional profiles, not additional default release assets.
+
+Anchor schema v2 preserves historical merge/split events (`AnchorResolver.lineage_for(anchor)`) and a high-water mark to prevent ID recycling. Legacy redirects are imported as historical merge events; splits are not equivalence redirects. A writer lock protects local overrides while rebuilding; a busy writer must be retried after the update. A shared build ID identifies matching runtime/evidence generations.
+
+For batches, use `MappingResolver.resolve_many(identities)` to retain strict scalar semantics while reusing one connection. Read sessions use a configurable mmap window (`MAPPINGS_READ_MMAP_BYTES`, default 268435456; 0 disables it). Ordinary one-shot calls do not configure mmap. Close sessions before replacing the database.
 
 Sessions reuse the SQLite page and statement caches in the current thread, close on normal or exceptional exit, and do not change the matching rules. Keep a session scoped to a batch; reopen it after atomically replacing a database file. Do not hold a session across asynchronous task boundaries.
 

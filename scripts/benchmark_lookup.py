@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import random
 import platform
@@ -137,12 +138,15 @@ def benchmark(db: Path, samples: int, rounds: int, seed: int) -> dict:
             anchors,
             rounds,
         )
+    with db.open("rb") as handle:
+        db_hash = hashlib.file_digest(handle, "sha256").hexdigest()
     return {
         "kind": "mapping-resolver-warm-sequential-v2",
         "environment": f"{platform.system()} / Python {sys.version_info.major}.{sys.version_info.minor} / SQLite {sqlite3.sqlite_version}",
         "cache_mode": "warm",
         "timing_scope": "lookup-call-only; session opening and warmup excluded",
-        "database": str(db),
+        "database": db.name,
+        "database_sha256": db_hash,
         "database_bytes": db.stat().st_size,
         **mapping,
         "operations": operations,

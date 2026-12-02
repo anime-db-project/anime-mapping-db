@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import sqlite3
+import shutil
 from collections import defaultdict
 from contextlib import closing, contextmanager
 from pathlib import Path
@@ -24,6 +25,7 @@ from anime_mapping_db.storage.distribution import (
 
 REPOSITORY = "anime-db-project/anime-mapping-db"
 TEXT_EXPORT_SCHEMA_VERSION = 1
+BUILD_SEMANTICS_PROFILE = "audit-reliability-v1"
 TEXT_EXPORT_FIELDS = (
     "source_provider",
     "source_id",
@@ -368,6 +370,41 @@ def package_release(
     if evidence_meta.get("schema_version") != runtime_meta.get("schema_version"):
         raise RuntimeError("Runtime and evidence schema versions differ")
 
+    if not runtime_meta.get("build_id") or runtime_meta[
+        "build_id"
+    ] != evidence_meta.get("build_id"):
+        raise RuntimeError(
+            "Runtime and evidence build IDs differ or are absent; rebuild the pair"
+        )
+
+    with closing(
+        sqlite3.connect(evidence_path.resolve().as_uri() + "?mode=ro", uri=True)
+    ) as conn:
+        if conn.execute(
+            "SELECT 1 FROM records GROUP BY dataset_id,record_key,evidence_group_id HAVING COUNT(*)>1 LIMIT 1"
+        ).fetchone():
+            raise RuntimeError("Duplicate evidence record keys")
+        if conn.execute(
+            "SELECT 1 FROM datasets d WHERE record_count != (SELECT COUNT(*) FROM records r WHERE r.dataset_id=d.id) LIMIT 1"
+        ).fetchone():
+            raise RuntimeError(
+                "Evidence dataset record counts differ from stored records"
+            )
+    with closing(
+        sqlite3.connect(runtime_path.resolve().as_uri() + "?mode=ro", uri=True)
+    ) as conn:
+        if conn.execute("SELECT 1 FROM edges WHERE a_node>=b_node LIMIT 1").fetchone():
+            raise RuntimeError("Noncanonical runtime edge orientation")
+        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master")}
+        if (
+            "entity_nodes" in tables
+            and conn.execute(
+                "SELECT 1 FROM entity_nodes en JOIN nodes n ON n.id=en.node_id "
+                "GROUP BY en.entity_id,n.provider HAVING COUNT(*)>1 LIMIT 1"
+            ).fetchone()
+        ):
+            raise RuntimeError("Duplicate namespace in AMDB group")
+
     output_dir.mkdir(parents=True, exist_ok=True)
     for child in output_dir.iterdir():
         if child.is_file():
@@ -427,6 +464,20 @@ def package_release(
             "rows": text_route_count,
         },
     }
+    notice_assets = []
+    notice_dir = Path(__file__).resolve().parents[2]
+    for name in ("DATA_LICENSE.md", "THIRD_PARTY_NOTICES.md"):
+        notice = notice_dir / name
+        if notice.is_file():
+            destination = output_dir / name
+            shutil.copyfile(notice, destination)
+            notice_assets.append(destination)
+            assets[name.removesuffix(".md").lower()] = {
+                "name": name,
+                "size": destination.stat().st_size,
+                "sha256": sha256_file(destination),
+            }
+
     counts = {
         key: int(runtime_meta.get(key, 0))
         for key in (
@@ -449,6 +500,7 @@ def package_release(
         "release_tag": release_tag,
         "schema_version": SCHEMA_VERSION,
         "built_at": runtime_meta.get("built_at", ""),
+        "build_id": runtime_meta["build_id"],
         "last_source_check_at": runtime_meta.get("last_source_check_at", ""),
         "source_fingerprint": source_fingerprint(sources),
         "counts": counts,
@@ -456,6 +508,7 @@ def package_release(
         "providers": _providers(runtime_asset),
         "storage": {
             "profile": STORAGE_PROFILE,
+            "build_semantics_profile": BUILD_SEMANTICS_PROFILE,
             "runtime_edge_lookup": "pk-plus-reverse-accepted",
             "evidence_edge_storage": "record_nodes-view",
             "metadata_storage": "dictionary-encoded-v4",
@@ -474,6 +527,10 @@ def package_release(
         },
         "assets": assets,
         "sources": sources,
+        "license_notices": [
+            f"https://github.com/{REPOSITORY}/blob/{release_tag}/{name}"
+            for name in ("DATA_LICENSE.md", "THIRD_PARTY_NOTICES.md")
+        ],
     }
     manifest_path = output_dir / "manifest.json"
     manifest_path.write_text(
@@ -488,6 +545,7 @@ def package_release(
         tsv_zst,
         jsonl_zst,
         manifest_path,
+        *notice_assets,
     ]
     checksums = "".join(
         f"{sha256_file(path)}  {path.name}\n" for path in checksum_paths

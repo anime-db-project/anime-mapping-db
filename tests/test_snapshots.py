@@ -80,6 +80,9 @@ class SnapshotTests(unittest.TestCase):
                 from anime_mapping_db.ambiguity import AMBIGUITY_PROFILE
 
                 previous["storage"]["ambiguity_profile"] = AMBIGUITY_PROFILE
+                from anime_mapping_db.pipeline.release import BUILD_SEMANTICS_PROFILE
+
+                previous["storage"]["build_semantics_profile"] = BUILD_SEMANTICS_PROFILE
                 self.assertFalse(compare(snapshots, previous))
                 self.assertIsNotNone(update_mapping_database(snapshot_dir=snapshots))
             with patch(

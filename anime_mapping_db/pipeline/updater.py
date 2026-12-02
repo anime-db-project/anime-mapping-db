@@ -73,6 +73,11 @@ from anime_mapping_db.database import (
 )
 from anime_mapping_db.importers import IMPORTERS, SUPPLEMENTAL_IMPORTERS
 from anime_mapping_db.resolver import copy_mapping_overrides
+from anime_mapping_db.storage.publication import (
+    acquire_lock,
+    publish_pair,
+    recover_pair,
+)
 
 from anime_mapping_db.collectors.crawler_policy import retry_after, user_agent
 
@@ -201,6 +206,11 @@ def _download(
                         delay,
                     )
                     time.sleep(delay)
+                except httpx.TransportError as exc:
+                    last_error = exc
+                    if attempt == 2:
+                        break
+                    time.sleep(2.0 * (attempt + 1))
                 except Exception as exc:
                     last_error = exc
                     break
@@ -287,20 +297,6 @@ def _is_stale(path: Path) -> bool:
     return not state or any(_source_due(spec, state) for spec in SOURCE_SPECS)
 
 
-def _acquire_lock(lock_path: Path) -> int | None:
-    lock_path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        return os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-    except FileExistsError:
-        try:
-            if time.time() - lock_path.stat().st_mtime > 6 * 3600:
-                lock_path.unlink(missing_ok=True)
-                return os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        except OSError:
-            pass
-        return None
-
-
 def _touch_checked_sources(path: Path, names: set[str], checked_at: str) -> None:
     if not names or not path.is_file():
         return
@@ -342,6 +338,21 @@ def update_mapping_database(
         force = True
     db_path = mappings_db_path()
     evidence_path = mappings_evidence_db_path()
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    evidence_path.parent.mkdir(parents=True, exist_ok=True)
+    lock_path = db_path.with_suffix(db_path.suffix + ".lock")
+    lock_fd = acquire_lock(lock_path)
+    if lock_fd is None:
+        logging.info("Mapping update skipped: another writer holds %s", lock_path)
+        return None
+    try:
+        recover_pair(db_path, evidence_path)
+        return _update_locked(db_path, evidence_path, force, snapshot_dir)
+    finally:
+        os.close(lock_fd)
+
+
+def _update_locked(db_path, evidence_path, force, snapshot_dir):
     state = _dataset_state(evidence_path)
     due_specs = (
         list(SOURCE_SPECS)
@@ -351,15 +362,6 @@ def update_mapping_database(
     runtime_rebuild_only = not db_path.is_file() and bool(state)
     if not due_specs and not runtime_rebuild_only:
         return None
-
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    evidence_path.parent.mkdir(parents=True, exist_ok=True)
-    lock_path = db_path.with_suffix(db_path.suffix + ".lock")
-    lock_fd = _acquire_lock(lock_path)
-    if lock_fd is None:
-        logging.info("Mapping update skipped: another updater holds %s", lock_path)
-        return None
-    os.close(lock_fd)
 
     new_path = db_path.with_suffix(db_path.suffix + ".new")
     evidence_new_path = evidence_path.with_suffix(evidence_path.suffix + ".new")
@@ -870,11 +872,7 @@ def update_mapping_database(
             if evidence_path.exists():
                 shutil.copy2(evidence_path, evidence_previous_path)
 
-        # Runtime first: if the second replace ever fails, the bot still has the
-        # newly built self-contained lookup database. The next updater can recover
-        # provenance from the older evidence DB without breaking lookups.
-        os.replace(new_path, db_path)
-        os.replace(evidence_new_path, evidence_path)
+        publish_pair(db_path, evidence_path, new_path, evidence_new_path)
         logging.info(
             "Mapping databases updated: changed=%s datasets=%d records=%d evidence=%d edges=%d accepted=%d conflicts=%d overrides=%d runtime_bytes=%d evidence_bytes=%d",
             ",".join(sorted(changed_sources))
@@ -900,7 +898,6 @@ def update_mapping_database(
                 work_dir.rmdir()
         except OSError:
             pass
-        lock_path.unlink(missing_ok=True)
 
 
 def update_if_stale() -> MappingBuildStats | None:

@@ -117,7 +117,7 @@ Bei Neubauten bleiben Anker für unveränderte oder erweiterte Einheiten erhalte
 Massenerfassung und Veröffentlichung erfordern eine entsprechende Freigabe (`MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1`). MAL benötigt das Secret `MAPPINGS_MAL_CLIENT_ID`. AniList untersagt Massenerfassung ohne Genehmigung. Neue Adapter sind durch Modultests geprüft, nicht durch eine vollständige Live-Erfassung. `title_names`, `title_catalogue_ids`, `title_catalogue_references`, `title_languages` und `title_source_languages` speichern Titel, IDs, Alternativtitel und Sprachabdeckung unabhängig von anime-db. Erfassung und Releases werden manuell gestartet.
 
 
-Der Builder kombiniert 28 Eingaben aus direkten Mapping-Datensätzen und streng geprüften ergänzenden Katalogen. Ergänzungen dürfen ohne unabhängige Bestätigung keine neue Titelidentität begründen. Quellen und Lizenzen stehen im Release-Manifest.
+Der Builder kombiniert konfigurierte Eingaben aus direkten Mapping-Datensätzen und streng geprüften ergänzenden Katalogen. Ergänzungen dürfen ohne unabhängige Bestätigung keine neue Titelidentität begründen. Quellen und Lizenzen stehen im Release-Manifest.
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)
 - [Kometa-Team/Anime-IDs](https://github.com/Kometa-Team/Anime-IDs)
@@ -238,7 +238,7 @@ Für `MappingResolver` zuerst das Python-Paket installieren (`python -m pip inst
 from anime_mapping_db.resolver import MappingResolver
 
 resolver = MappingResolver("mappings.db")
-if resolver.available():
+if resolver.available:
     matches = resolver.resolve({"mal": "1"})
     print(matches)  # Verified, direct and conflict-safe provider IDs
 ```

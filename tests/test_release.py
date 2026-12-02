@@ -86,6 +86,8 @@ class ReleasePackagingTests(unittest.TestCase):
                 "mappings.jsonl.zst",
                 "manifest.json",
                 "SHA256SUMS",
+                "DATA_LICENSE.md",
+                "THIRD_PARTY_NOTICES.md",
             }
             self.assertEqual({path.name for path in output.iterdir()}, expected)
             parsed = json.loads((output / "manifest.json").read_text(encoding="utf-8"))

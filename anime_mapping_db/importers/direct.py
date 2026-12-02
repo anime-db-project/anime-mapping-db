@@ -4,6 +4,7 @@ import json
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from urllib.parse import urlsplit
 from typing import Any, Iterable, Iterator
 
 import ijson
@@ -209,8 +210,25 @@ def _ids_from_source_urls(urls: Iterable[Any]) -> dict[str, tuple[str, ...]]:
         url = str(raw_url or "").strip()
         if not url:
             continue
+        try:
+            parts = urlsplit(url)
+        except ValueError:
+            continue
+        if (
+            parts.scheme not in {"http", "https"}
+            or not parts.hostname
+            or parts.username
+            or parts.password
+        ):
+            continue
+        host = parts.hostname.lower().removeprefix("www.")
+        # Match only the real hostname and exact title route, never substrings
+        # of another site's URL or a query parameter containing a URL.
+        candidate = host + parts.path.rstrip("/")
+        if host in {"anidb.net", "animenewsnetwork.com"} and parts.query:
+            candidate += "?" + parts.query
         for provider, pattern in _URL_PATTERNS:
-            match = pattern.search(url)
+            match = pattern.fullmatch(candidate)
             if match:
                 collected.setdefault(provider, []).append(match.group(1))
                 break

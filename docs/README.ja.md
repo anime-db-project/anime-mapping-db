@@ -117,7 +117,7 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
 大量収集と公開には適切な許可（`MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1`）が必要です。MAL には Secret `MAPPINGS_MAL_CLIENT_ID` が必要です。AniList は許可のない大量収集を禁止しています。新しいアダプターは単体テスト済みですが、実際の全件収集は未検証です。`title_names`、`title_catalogue_ids`、`title_catalogue_references`、`title_languages`、`title_source_languages` は anime-db に依存せず、タイトル、ID、別名、言語の範囲を管理します。収集とリリースは手動で実行します。
 
 
-ビルダーは直接対応表と検証済み補助カタログを含む 28 種類の入力を統合します。補助データだけで新しい作品同一性を作ることはありません。入力と利用条件はリリースのマニフェストに記録されます。
+ビルダーは直接対応表と検証済み補助カタログを含む 設定された入力を統合します。補助データだけで新しい作品同一性を作ることはありません。入力と利用条件はリリースのマニフェストに記録されます。
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)
 - [Kometa-Team/Anime-IDs](https://github.com/Kometa-Team/Anime-IDs)
@@ -238,7 +238,7 @@ curl -fL -o mappings.db \
 from anime_mapping_db.resolver import MappingResolver
 
 resolver = MappingResolver("mappings.db")
-if resolver.available():
+if resolver.available:
     matches = resolver.resolve({"mal": "1"})
     print(matches)  # Verified, direct and conflict-safe provider IDs
 ```

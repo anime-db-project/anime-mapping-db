@@ -649,7 +649,11 @@ def main() -> None:
     parser.add_argument("--collection", type=Path)
     args = parser.parse_args()
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
-    previous = json.loads(args.previous.read_text(encoding="utf-8"))
+    previous = (
+        json.loads(args.previous.read_text(encoding="utf-8"))
+        if args.previous.exists()
+        else {}
+    )
     performance = json.loads(args.performance.read_text(encoding="utf-8"))
     collection = (
         json.loads(args.collection.read_text(encoding="utf-8"))

@@ -8,7 +8,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from anime_mapping_db.storage.read_session import ReadSessionMixin
-from typing import Mapping
+from anime_mapping_db.storage.publication import writer_lock
+from typing import Iterable, Mapping
 from contextlib import closing
 
 from anime_mapping_db.config import mappings_db_path
@@ -215,7 +216,7 @@ def set_mapping_override(
     db_path = _database_path(path)
     if not db_path.is_file():
         raise FileNotFoundError(f"mapping database does not exist: {db_path}")
-    with closing(sqlite3.connect(db_path, timeout=5.0)) as conn:
+    with writer_lock(db_path), closing(sqlite3.connect(db_path, timeout=5.0)) as conn:
         _ensure_override_audit_schema(conn)
         conn.execute(
             """
@@ -283,7 +284,7 @@ def delete_mapping_override(
     db_path = _database_path(path)
     if not db_path.is_file():
         return False
-    with closing(sqlite3.connect(db_path, timeout=5.0)) as conn:
+    with writer_lock(db_path), closing(sqlite3.connect(db_path, timeout=5.0)) as conn:
         _ensure_override_audit_schema(conn)
         existing = conn.execute(
             """
@@ -404,6 +405,15 @@ class MappingResolver(ReadSessionMixin):
         conn.execute("PRAGMA query_only=ON")
         conn.execute("PRAGMA temp_store=FILE")
         return conn
+
+    def resolve_many(
+        self, identities: Iterable[Mapping[str, str]]
+    ) -> list[dict[str, str]]:
+        """Resolve a batch with the same strict semantics and one read session."""
+        if not self.available:
+            return [{} for _ in identities]
+        with self.session():
+            return [self.resolve(identity) for identity in identities]
 
     def resolve(self, identity: Mapping[str, str]) -> dict[str, str]:
         normalized = {

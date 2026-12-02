@@ -12,7 +12,7 @@ import re
 import sqlite3
 import xml.etree.ElementTree as ET
 from collections import defaultdict
-from contextlib import closing
+from contextlib import closing, contextmanager
 from itertools import combinations
 from pathlib import Path
 
@@ -314,7 +314,25 @@ def build_ambiguity_index(conn, staged, source_hashes, previous: Path | None = N
     Retain prior claims only for unchanged source hashes and still-existing
     ambiguous pairs. The graph, overrides, and AMDB assignments are untouched.
     """
-    conn.executescript("""
+    with _atomic_index(conn):
+        return _build_ambiguity_index(conn, staged, source_hashes, previous)
+
+
+@contextmanager
+def _atomic_index(conn):
+    conn.execute("SAVEPOINT ambiguity_rebuild")
+    try:
+        yield
+    except BaseException:
+        conn.execute("ROLLBACK TO ambiguity_rebuild")
+        conn.execute("RELEASE ambiguity_rebuild")
+        raise
+    else:
+        conn.execute("RELEASE ambiguity_rebuild")
+
+
+def _build_ambiguity_index(conn, staged, source_hashes, previous):
+    ddl = """
         DROP VIEW IF EXISTS ambiguous_mapping_routes;
         DROP VIEW IF EXISTS typed_ambiguity_relations;
         DROP TABLE IF EXISTS ambiguity_classifications;
@@ -368,7 +386,10 @@ def build_ambiguity_index(conn, staged, source_hashes, previous: Path | None = N
                 a.proof_dataset,COALESCE(a.covered_candidates,0) AS covered_candidates
             FROM conflicts c JOIN nodes n ON n.id=c.source_node
             LEFT JOIN ambiguity_classifications a USING(source_node,target_provider);
-    """)
+    """
+    for statement in ddl.split(";"):
+        if statement.strip():
+            conn.execute(statement)
     nodes = {
         (p, v): n
         for n, p, v in conn.execute("SELECT id,provider,external_id FROM nodes")
@@ -467,7 +488,6 @@ def build_ambiguity_index(conn, staged, source_hashes, previous: Path | None = N
     )
     conn.execute("ANALYZE ambiguity_scope_claims")
     conn.execute("ANALYZE ambiguity_classifications")
-    conn.commit()
     return ambiguity_summary(conn)
 
 

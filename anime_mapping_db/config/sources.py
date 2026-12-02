@@ -547,6 +547,6 @@ def source_preflight(spec: MappingSourceSpec) -> str | None:
         return "missing_source_url"
     if spec.credential_env and not os.environ.get(spec.credential_env, "").strip():
         return "missing_api_key"
-    if spec.permission_env and not _env_bool(spec.permission_env, False):
+    if spec.permission_env and os.environ.get(spec.permission_env) != "1":
         return "permission_not_confirmed"
     return None

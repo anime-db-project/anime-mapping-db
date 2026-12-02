@@ -423,7 +423,7 @@ def verify_movie_enrichment(conn, state):
 
 def materialize_scoped_links(conn):
     """Small, indexed read-only association layer; no graph mutations."""
-    conn.executescript("""
+    ddl = """
         DROP VIEW IF EXISTS scoped_anchor_links;
         DROP TABLE IF EXISTS scoped_anchor_link_claims;
         CREATE TABLE scoped_anchor_link_claims(
@@ -467,7 +467,10 @@ def materialize_scoped_links(conn):
                  END AS status
           FROM pairs p JOIN ids i USING(provider,external_id)
           JOIN anchors a USING(provider,anchor_id);
-    """)
+    """
+    for statement in ddl.split(";"):
+        if statement.strip():
+            conn.execute(statement)
     groups = {
         (provider, external): anchor
         for provider, external, anchor in conn.execute("""
@@ -485,7 +488,6 @@ def materialize_scoped_links(conn):
             for lineage, scope in sorted(votes)
         ),
     )
-    conn.commit()
 
 
 class ScopedLinkResolver(ReadSessionMixin):

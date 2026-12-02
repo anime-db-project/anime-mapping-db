@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import sqlite3
 from collections import Counter, defaultdict
 from contextlib import closing
@@ -10,7 +12,7 @@ from anime_mapping_db.storage.read_session import ReadSessionMixin
 from typing import Iterable, Mapping
 
 ANCHOR_NAMESPACE = "amdb"
-ANCHOR_SCHEMA_VERSION = 1
+ANCHOR_SCHEMA_VERSION = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,8 +73,36 @@ def _has_anchor_schema(conn: sqlite3.Connection) -> bool:
     return {"entities", "entity_nodes", "anchor_redirects"}.issubset(_tables(conn))
 
 
-def _existing_stats(conn: sqlite3.Connection) -> AnchorBuildStats | None:
-    if not _has_anchor_schema(conn):
+def _partition_fingerprint(conn: sqlite3.Connection) -> str:
+    """Hash the exact inputs to the deterministic partition, not just row counts."""
+    digest = hashlib.sha256()
+    queries = [
+        "SELECT id,provider,external_id FROM nodes ORDER BY id",
+        "SELECT a_node,b_node,confidence,evidence_group_count,max_weight FROM edges "
+        "WHERE status='accepted' ORDER BY a_node,b_node",
+        "SELECT source_node,target_provider FROM conflicts ORDER BY 1,2",
+    ]
+    if "mapping_overrides" in _tables(conn):
+        queries.append(
+            "SELECT source_provider,source_id,target_provider,target_id,action "
+            "FROM mapping_overrides ORDER BY 1,2,3,4"
+        )
+    for query in queries:
+        digest.update(query.encode())
+        for row in conn.execute(query):
+            digest.update(
+                json.dumps(
+                    tuple(row), ensure_ascii=False, separators=(",", ":")
+                ).encode()
+            )
+            digest.update(b"\n")
+    return digest.hexdigest()
+
+
+def _existing_stats(
+    conn: sqlite3.Connection, fingerprint: str
+) -> AnchorBuildStats | None:
+    if not _has_anchor_schema(conn) or "anchor_lineage" not in _tables(conn):
         return None
     try:
         entities = int(conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0])
@@ -87,6 +117,11 @@ def _existing_stats(conn: sqlite3.Connection) -> AnchorBuildStats | None:
     except sqlite3.DatabaseError:
         return None
     if schema is None or str(schema[0]) != str(ANCHOR_SCHEMA_VERSION):
+        return None
+    stored = conn.execute(
+        "SELECT value FROM metadata WHERE key='anchor_partition_fingerprint'"
+    ).fetchone()
+    if stored != (fingerprint,):
         return None
     if nodes != graph_nodes:
         return None
@@ -103,17 +138,19 @@ def _existing_stats(conn: sqlite3.Connection) -> AnchorBuildStats | None:
 
 def _load_anchor_state(
     path: Path | None,
-) -> tuple[dict[tuple[str, str], int], dict[int, int], int]:
+) -> tuple[
+    dict[tuple[str, str], int], dict[int, int], int, set[tuple[int, int, str, str]]
+]:
     if path is None:
-        return {}, {}, 0
+        return {}, {}, 0, set()
     path = Path(path)
     if not path.is_file():
-        return {}, {}, 0
+        return {}, {}, 0, set()
     uri = f"file:{path.resolve().as_posix()}?mode=ro"
     try:
         with closing(sqlite3.connect(uri, uri=True, timeout=10.0)) as conn:
             if not _has_anchor_schema(conn):
-                return {}, {}, 0
+                return {}, {}, 0, set()
             node_to_anchor = {
                 (str(provider), str(external_id)): int(anchor_id)
                 for provider, external_id, anchor_id in conn.execute(
@@ -131,12 +168,33 @@ def _load_anchor_state(
                     "SELECT old_anchor_id, anchor_id FROM anchor_redirects"
                 )
             }
+            if "anchor_lineage" in _tables(conn):
+                lineage = set(
+                    conn.execute(
+                        "SELECT old_anchor_id,new_anchor_id,kind,generation FROM anchor_lineage"
+                    )
+                )
+            else:
+                lineage = {
+                    (old, new, "merge", "legacy") for old, new in redirects.items()
+                }
+            highwater = conn.execute(
+                "SELECT value FROM metadata WHERE key='anchor_high_watermark'"
+            ).fetchone()
             maximum = max(
-                [0, *node_to_anchor.values(), *redirects.keys(), *redirects.values()]
+                [
+                    int(highwater[0]) if highwater else 0,
+                    *node_to_anchor.values(),
+                    *redirects.keys(),
+                    *redirects.values(),
+                    *(max(old, new) for old, new, _, _ in lineage),
+                ]
             )
-            return node_to_anchor, redirects, maximum
-    except sqlite3.DatabaseError:
-        return {}, {}, 0
+            return node_to_anchor, redirects, maximum, lineage
+    except sqlite3.DatabaseError as exc:
+        raise RuntimeError(
+            f"Cannot recover previous AMDB anchor state from {path.name}"
+        ) from exc
 
 
 def _union_find_components(conn: sqlite3.Connection) -> list[list[int]]:
@@ -225,7 +283,7 @@ def _union_find_components(conn: sqlite3.Connection) -> list[list[int]]:
             continue
         union(left, right)
 
-    for left, right in accepted_overrides:
+    for left, right in sorted(accepted_overrides):
         union(left, right)
 
     grouped: dict[int, list[int]] = defaultdict(list)
@@ -278,11 +336,15 @@ def materialize_anchor_index(
     if not runtime_path.is_file():
         raise FileNotFoundError(runtime_path)
 
-    previous_nodes, previous_redirects, previous_max = _load_anchor_state(previous_path)
+    previous_nodes, previous_redirects, previous_max, lineage = _load_anchor_state(
+        previous_path if previous_path is not None else runtime_path
+    )
     with closing(sqlite3.connect(runtime_path, timeout=30.0)) as conn:
         conn.execute("PRAGMA foreign_keys=ON")
+        conn.execute("BEGIN IMMEDIATE")
+        fingerprint = _partition_fingerprint(conn)
         if not force:
-            existing = _existing_stats(conn)
+            existing = _existing_stats(conn, fingerprint)
             if existing is not None:
                 return existing
 
@@ -330,6 +392,7 @@ def materialize_anchor_index(
                 reused += 1
                 for merged_anchor in reusable[1:]:
                     redirects[merged_anchor] = anchor_id
+                    lineage.add((merged_anchor, anchor_id, "merge", fingerprint))
                     merged += 1
             else:
                 anchor_id = next_anchor
@@ -338,6 +401,9 @@ def materialize_anchor_index(
                 if counts:
                     split_components += 1
             assignments.append(anchor_id)
+            for old_anchor in counts:
+                if old_anchor != anchor_id and winners.get(old_anchor) != signature:
+                    lineage.add((old_anchor, anchor_id, "split", fingerprint))
 
         active_anchors = set(assignments)
         normalized_redirects: dict[int, int] = {}
@@ -346,9 +412,9 @@ def materialize_anchor_index(
             if old_anchor != target and target in active_anchors:
                 normalized_redirects[old_anchor] = target
 
-        conn.executescript(
-            """
+        ddl = """
             DROP TABLE IF EXISTS entity_nodes;
+            DROP TABLE IF EXISTS anchor_lineage;
             DROP TABLE IF EXISTS anchor_redirects;
             DROP TABLE IF EXISTS entities;
 
@@ -374,8 +440,19 @@ def materialize_anchor_index(
 
             CREATE INDEX anchor_redirects_target_idx
                 ON anchor_redirects(anchor_id, old_anchor_id);
+            CREATE TABLE anchor_lineage(
+                old_anchor_id INTEGER NOT NULL,
+                new_anchor_id INTEGER NOT NULL,
+                kind TEXT NOT NULL CHECK(kind IN ('merge','split')),
+                generation TEXT NOT NULL,
+                PRIMARY KEY(old_anchor_id,new_anchor_id,kind,generation),
+                CHECK(old_anchor_id<>new_anchor_id)
+            ) WITHOUT ROWID;
+            CREATE INDEX anchor_lineage_reverse ON anchor_lineage(new_anchor_id,old_anchor_id);
             """
-        )
+        for statement in ddl.split(";"):
+            if statement.strip():
+                conn.execute(statement)
 
         for entity_id, ((_signature, nodes), anchor_id) in enumerate(
             zip(components, assignments, strict=True), start=1
@@ -394,8 +471,11 @@ def materialize_anchor_index(
             sorted(normalized_redirects.items()),
         )
 
+        conn.executemany("INSERT INTO anchor_lineage VALUES(?,?,?,?)", sorted(lineage))
         metadata = {
+            "anchor_high_watermark": str(max(previous_max, next_anchor - 1)),
             "anchor_schema_version": str(ANCHOR_SCHEMA_VERSION),
+            "anchor_partition_fingerprint": fingerprint,
             "anchor_namespace": ANCHOR_NAMESPACE,
             "anchor_format": f"{ANCHOR_NAMESPACE}:<integer>",
             "anchor_entities": str(len(components)),
@@ -410,12 +490,12 @@ def materialize_anchor_index(
 
         materialize_scoped_links(conn)
         conn.execute("ANALYZE")
-        conn.commit()
         integrity = conn.execute("PRAGMA integrity_check").fetchone()
         if integrity is None or str(integrity[0]) != "ok":
             raise RuntimeError(
                 f"anchor materialization integrity check failed: {integrity!r}"
             )
+        conn.commit()
 
     return AnchorBuildStats(
         entities=len(components),
@@ -473,6 +553,28 @@ class AnchorResolver(ReadSessionMixin):
                 return None
             entity_id, anchor_id = next(iter(found))
             return AnchorIdentity(entity_id=entity_id, anchor_id=anchor_id)
+
+    def lineage_for(self, anchor: int | str) -> list[dict]:
+        anchor_id = parse_anchor(anchor)
+        if not self.path.is_file():
+            return []
+        with self._read_connection() as conn:
+            if "anchor_lineage" not in _tables(conn):
+                return []
+            rows = conn.execute(
+                "SELECT old_anchor_id,new_anchor_id,kind,generation FROM anchor_lineage "
+                "WHERE old_anchor_id=? OR new_anchor_id=? ORDER BY kind,old_anchor_id,new_anchor_id,generation",
+                (anchor_id, anchor_id),
+            )
+            return [
+                {
+                    "old_anchor": format_anchor(old),
+                    "new_anchor": format_anchor(new),
+                    "kind": kind,
+                    "generation": generation,
+                }
+                for old, new, kind, generation in rows
+            ]
 
     def ids_for(self, anchor: int | str) -> dict[str, tuple[str, ...]]:
         anchor_id = parse_anchor(anchor)

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
@@ -332,7 +333,7 @@ class MappingDatabaseBuilder:
 
         group_id = self._group_id(record.evidence_group)
         weight = max(0, min(int(record.weight), 100))
-        self.evidence_conn.execute(
+        inserted_record = self.evidence_conn.execute(
             """
             INSERT OR IGNORE INTO records(
                 dataset_id, record_key, evidence_group_id, weight
@@ -350,6 +351,27 @@ class MappingDatabaseBuilder:
         if row is None:
             raise RuntimeError("Could not allocate mapping evidence record")
         record_id = int(row[0])
+        if inserted_record.rowcount == 0:
+            previous_weight = self.evidence_conn.execute(
+                "SELECT weight FROM records WHERE id=?", (record_id,)
+            ).fetchone()[0]
+            actual_pairs = set(
+                self.evidence_conn.execute(
+                    "SELECT a_node,b_node FROM edge_evidence WHERE record_id=?",
+                    (record_id,),
+                )
+            )
+            expected_pairs = {
+                tuple(sorted((left_node, right_node)))
+                for left_index, (left_provider, _, left_node) in enumerate(clean_nodes)
+                for right_provider, _, right_node in clean_nodes[left_index + 1 :]
+                if left_provider != right_provider
+            }
+            if previous_weight != weight or actual_pairs != expected_pairs:
+                raise ValueError(
+                    f"Conflicting duplicate evidence key: {record.record_key!r}"
+                )
+            return False
 
         inserted = False
         for left_index, (left_provider, _left_external_id, left_node) in enumerate(
@@ -592,6 +614,7 @@ class MappingDatabaseBuilder:
 
         runtime_values = {
             "built_at": built_at,
+            "build_id": uuid.uuid4().hex,
             "schema_version": str(SCHEMA_VERSION),
             "database_role": "runtime",
             "datasets": str(stats.datasets),
