@@ -96,6 +96,10 @@ def _copy_profile(
             )
             if missing := required - schema.keys():
                 raise RuntimeError(f"Missing profile inputs: {sorted(missing)}")
+            if aliases and schema["edges"][0] == "view":
+                tables = tuple(t for t in tables if t != "edges")
+                tables = (*tables, "edge_metric_dictionary", "edges_packed")
+                views = (*views, "edges")
             copied = []
             # Preserve the source table's DDL and all its explicit indexes.
             for table in tables:

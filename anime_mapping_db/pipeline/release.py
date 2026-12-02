@@ -509,9 +509,9 @@ def package_release(
         "storage": {
             "profile": STORAGE_PROFILE,
             "build_semantics_profile": BUILD_SEMANTICS_PROFILE,
-            "runtime_edge_lookup": "pk-plus-reverse-accepted",
+            "runtime_edge_lookup": "metric-dictionary-plus-reverse",
             "evidence_edge_storage": "record_nodes-view",
-            "metadata_storage": "dictionary-encoded-v4",
+            "metadata_storage": "dictionary-encoded-v5",
             "title_language_profile": TITLE_LANGUAGE_PROFILE,
             "title_url_profile": TITLE_URL_PROFILE,
             "scoped_link_profile": SCOPED_LINK_PROFILE,
