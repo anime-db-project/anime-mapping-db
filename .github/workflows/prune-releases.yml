@@ -1,0 +1,33 @@
+name: Prune old mapping releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Delete old mapping releases (false previews only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: anime-mapping-db-release
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Plan or apply retention
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPLY: ${{ inputs.apply }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ "$APPLY" == "true" ]]; then args+=(--apply); fi
+          python3 scripts/prune_releases.py --repo "$GITHUB_REPOSITORY" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
