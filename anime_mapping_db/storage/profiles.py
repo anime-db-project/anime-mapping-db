@@ -73,7 +73,7 @@ def _copy_profile(
         raise ValueError("A profile requires an existing source and a new destination")
     target.parent.mkdir(parents=True, exist_ok=True)
     try:
-        with closing(sqlite3.connect(target)) as conn:
+        with closing(sqlite3.connect(target.resolve().as_uri(), uri=True)) as conn:
             conn.execute("PRAGMA foreign_keys=ON")
             conn.execute(
                 "ATTACH DATABASE ? AS original",
