@@ -17,9 +17,12 @@ from anime_mapping_db.config.title_languages import TITLE_LANGUAGE_PROFILE
 from anime_mapping_db.title_urls import TITLE_URL_PROFILE
 from anime_mapping_db.scoped_links import SCOPED_LINK_PROFILE
 from anime_mapping_db.database import SCHEMA_VERSION
+from anime_mapping_db.storage.paired_evidence import (
+    EVIDENCE_LAYOUT,
+    create_paired_evidence,
+)
 from anime_mapping_db.storage.distribution import (
     STORAGE_PROFILE,
-    compact_evidence_database,
     compact_runtime_database,
 )
 
@@ -434,7 +437,8 @@ def package_release(
     jsonl_zst = output_dir / "mappings.jsonl.zst"
 
     compact_runtime_database(runtime_path, runtime_asset)
-    compact_evidence_database(evidence_path, compact_evidence)
+    compact_evidence.unlink(missing_ok=True)
+    create_paired_evidence(evidence_path, runtime_asset, compact_evidence)
     try:
         _compress(runtime_asset, runtime_zst)
         _compress(compact_evidence, evidence_zst)
@@ -526,7 +530,8 @@ def package_release(
             "profile": STORAGE_PROFILE,
             "build_semantics_profile": BUILD_SEMANTICS_PROFILE,
             "runtime_edge_lookup": "metric-dictionary-plus-reverse",
-            "evidence_edge_storage": "record_nodes-view",
+            "evidence_edge_storage": "paired-record-nodes",
+            "evidence_layout": EVIDENCE_LAYOUT,
             "metadata_storage": "dictionary-encoded-v5",
             "sqlite_compression": {
                 "format": "zstd",

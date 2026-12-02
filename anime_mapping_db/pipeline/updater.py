@@ -542,7 +542,9 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
                 elif snapshot_dir is not None:
                     return 0
                 elif evidence_path.is_file() and spec.name in state:
-                    record_count = builder.copy_dataset_from(evidence_path, spec.name)
+                    record_count = builder.copy_dataset_from(
+                        evidence_path, spec.name, source_runtime_path=db_path
+                    )
                     if record_count:
                         logging.info(
                             "Mapping source carried forward without network check: %s — %d records",
@@ -684,7 +686,9 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
                     # Safe only when the base graph is unchanged. If it changed and the
                     # supplemental source is unavailable, omit old enrichment rather than
                     # preserve mappings whose anchors can no longer be revalidated.
-                    record_count = builder.copy_dataset_from(evidence_path, spec.name)
+                    record_count = builder.copy_dataset_from(
+                        evidence_path, spec.name, source_runtime_path=db_path
+                    )
                 elif spec.name in failed_optional:
                     record_count = 0
 
@@ -708,98 +712,91 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
             )
             if animeon_spec is not None:
                 item = staged.get(animeon_spec.name)
-                for conn, prior in (
-                    (builder.conn, db_path),
-                    (builder.evidence_conn, evidence_path),
-                ):
-                    write_animeon_references(
-                        conn,
-                        item[0] if item else None,
-                        prior if snapshot_dir is None else None,
-                    )
+                conn, prior = builder.conn, db_path
+                write_animeon_references(
+                    conn,
+                    item[0] if item else None,
+                    prior if snapshot_dir is None else None,
+                )
+
             kodik_spec = next(
                 (spec for spec in SOURCE_SPECS if spec.importer == "kodik_materials"),
                 None,
             )
             if kodik_spec is not None:
                 item = staged.get(kodik_spec.name)
-                for conn, prior in (
-                    (builder.conn, db_path),
-                    (builder.evidence_conn, evidence_path),
-                ):
-                    write_kodik_references(
-                        conn,
-                        item[0] if item else None,
-                        prior if snapshot_dir is None else None,
-                    )
-            for conn, prior in (
-                (builder.conn, db_path),
-                (builder.evidence_conn, evidence_path),
-            ):
-                create_title_names(conn)
-                create_url_tables(conn)
-                load_manual_urls(conn)
-                create_catalogue_tables(conn)
-                create_identifier_tables(conn)
-                create_kodik_tables(conn)
-                for spec in SOURCE_SPECS:
-                    item = staged.get(spec.name)
-                    if spec.importer == "kodik_translations":
-                        write_kodik_dictionary(
-                            conn,
-                            item[0] if item else None,
-                            prior if snapshot_dir is None else None,
-                        )
-                    if spec.importer == "aniliberty":
-                        write_aniliberty_aliases(
-                            conn,
-                            item[0] if item else None,
-                            prior if snapshot_dir is None else None,
-                        )
-                for spec in SOURCE_SPECS:
-                    item = staged.get(spec.name)
-                    write_catalogue(
-                        conn,
-                        spec.importer,
-                        spec.name,
-                        item[0] if item else None,
-                        prior if snapshot_dir is None else None,
-                    )
-                    write_title_names(
-                        conn,
-                        spec.importer,
-                        spec.name,
-                        item[0] if item else None,
-                        prior if snapshot_dir is None else None,
-                    )
-                    write_title_urls(
-                        conn,
-                        spec.importer,
-                        spec.name,
-                        item[0] if item else None,
-                        prior if snapshot_dir is None else None,
-                    )
-                wikidata_item = staged.get(WIKIDATA_DATASET)
-                write_wikidata_references(
+                conn, prior = builder.conn, db_path
+                write_kodik_references(
                     conn,
-                    wikidata_item[0] if wikidata_item else None,
+                    item[0] if item else None,
                     prior if snapshot_dir is None else None,
                 )
-                retain_evidence_ids(conn, builder.evidence_conn)
-                finalize_registry(conn, runtime=conn is builder.conn)
-                conn.execute(
-                    "INSERT OR REPLACE INTO metadata(key, value) VALUES('optional_failures', ?)",
-                    (json.dumps(failed_optional, ensure_ascii=False, sort_keys=True),),
+
+            conn, prior = builder.conn, db_path
+            create_title_names(conn)
+            create_url_tables(conn)
+            load_manual_urls(conn)
+            create_catalogue_tables(conn)
+            create_identifier_tables(conn)
+            create_kodik_tables(conn)
+            for spec in SOURCE_SPECS:
+                item = staged.get(spec.name)
+                if spec.importer == "kodik_translations":
+                    write_kodik_dictionary(
+                        conn,
+                        item[0] if item else None,
+                        prior if snapshot_dir is None else None,
+                    )
+                if spec.importer == "aniliberty":
+                    write_aniliberty_aliases(
+                        conn,
+                        item[0] if item else None,
+                        prior if snapshot_dir is None else None,
+                    )
+            for spec in SOURCE_SPECS:
+                item = staged.get(spec.name)
+                write_catalogue(
+                    conn,
+                    spec.importer,
+                    spec.name,
+                    item[0] if item else None,
+                    prior if snapshot_dir is None else None,
                 )
-                conn.execute(
-                    "INSERT OR REPLACE INTO metadata(key, value) VALUES('overrides', ?)",
-                    (str(override_count),),
+                write_title_names(
+                    conn,
+                    spec.importer,
+                    spec.name,
+                    item[0] if item else None,
+                    prior if snapshot_dir is None else None,
                 )
-                conn.execute(
-                    "INSERT OR REPLACE INTO metadata(key, value) VALUES('last_source_check_at', ?)",
-                    (checked_at,),
+                write_title_urls(
+                    conn,
+                    spec.importer,
+                    spec.name,
+                    item[0] if item else None,
+                    prior if snapshot_dir is None else None,
                 )
-                conn.commit()
+            wikidata_item = staged.get(WIKIDATA_DATASET)
+            write_wikidata_references(
+                conn,
+                wikidata_item[0] if wikidata_item else None,
+                prior if snapshot_dir is None else None,
+            )
+            retain_evidence_ids(conn, builder.evidence_conn)
+            finalize_registry(conn, runtime=conn is builder.conn)
+            conn.execute(
+                "INSERT OR REPLACE INTO metadata(key, value) VALUES('optional_failures', ?)",
+                (json.dumps(failed_optional, ensure_ascii=False, sort_keys=True),),
+            )
+            conn.execute(
+                "INSERT OR REPLACE INTO metadata(key, value) VALUES('overrides', ?)",
+                (str(override_count),),
+            )
+            conn.execute(
+                "INSERT OR REPLACE INTO metadata(key, value) VALUES('last_source_check_at', ?)",
+                (checked_at,),
+            )
+            conn.commit()
 
             wikidata_item = staged.get(WIKIDATA_DATASET)
             promotions, proof = enrichment_records(

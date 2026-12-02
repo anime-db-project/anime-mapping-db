@@ -9,6 +9,7 @@ from contextlib import closing
 from pathlib import Path
 
 from anime_mapping_db.ambiguity import ambiguity_summary
+from anime_mapping_db.storage.paired_evidence import open_evidence
 
 
 def _connect(path: Path) -> sqlite3.Connection:
@@ -190,7 +191,7 @@ def build_report(
                     "ORDER BY dataset,provider,language,kind"
                 )
             ]
-    with closing(_connect(evidence)) as conn:
+    with open_evidence(evidence, runtime) as conn:
         # Count each provider ID only once per dataset. Staging DB uses edge_evidence.
         from anime_mapping_db.scoped_links import MOVIE_GROUP, WORLDART_GROUP
 

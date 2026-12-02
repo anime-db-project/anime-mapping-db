@@ -13,6 +13,7 @@ import json
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from anime_mapping_db.storage.paired_evidence import is_paired, open_evidence
 
 CORE_TABLES = (
     "metadata",
@@ -245,14 +246,28 @@ def package_profiles(runtime: Path, evidence: Path, output: Path) -> dict:
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     core = create_core_profile(runtime, output / "mappings-core.db")
-    graph = create_evidence_graph_profile(
-        runtime, evidence, output / "mappings-evidence-graph.db"
-    )
+    with closing(
+        sqlite3.connect(Path(evidence).resolve().as_uri() + "?mode=ro", uri=True)
+    ) as conn:
+        paired = is_paired(conn)
+    assets = [core]
+    if paired:
+        with open_evidence(evidence, runtime):
+            pass
+    else:
+        assets.append(
+            create_evidence_graph_profile(
+                runtime, evidence, output / "mappings-evidence-graph.db"
+            )
+        )
     payload = {
         "runtime_sha256": _sha(Path(runtime)),
         "evidence_sha256": _sha(Path(evidence)),
-        "assets": [core, graph],
-        "note": "Full runtime remains required for names, URL and catalogue provenance.",
+        "assets": assets,
+        "evidence_already_paired": paired,
+        "note": "The canonical evidence asset uses the matched Full runtime; no duplicate evidence graph is needed."
+        if paired
+        else "Full runtime remains required for names, URL and catalogue provenance.",
     }
     (output / "profiles.json").write_text(
         json.dumps(payload, indent=2) + "\n", encoding="utf-8"

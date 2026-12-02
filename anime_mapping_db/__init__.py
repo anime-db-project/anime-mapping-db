@@ -23,6 +23,7 @@ from anime_mapping_db.resolver import MappingResolver
 from anime_mapping_db.title_names import TitleNameResolver
 from anime_mapping_db.title_urls import URLResolver
 from anime_mapping_db.scoped_links import ScopedLinkResolver
+from anime_mapping_db.storage.paired_evidence import open_evidence
 
 __all__ = [
     "AmbiguityResolver",
@@ -42,6 +43,7 @@ __all__ = [
     "TitleNameResolver",
     "URLResolver",
     "ScopedLinkResolver",
+    "open_evidence",
     "format_anchor",
     "materialize_anchor_index",
     "parse_anchor",

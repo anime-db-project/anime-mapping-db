@@ -222,7 +222,8 @@ class AuditReliabilityTests(unittest.TestCase):
             zstd.ZstdDecompressor().copy_stream(src, dst)
         profiles = self.root / "profiles"
         result = package_profiles(out / "mappings.db", compact, profiles)
-        self.assertEqual(len(result["assets"]), 2)
+        self.assertEqual(len(result["assets"]), 1)
+        self.assertTrue(result["evidence_already_paired"])
         r = MappingResolver(out / "mappings.db")
         core = MappingResolver(profiles / "mappings-core.db")
         sample = [{"mal": "1"}, {"mal": "2"}, {"mal": "unknown"}, {}]
@@ -231,7 +232,9 @@ class AuditReliabilityTests(unittest.TestCase):
             AnchorResolver(db).anchor_for({"mal": "1"}),
             AnchorResolver(profiles / "mappings-core.db").anchor_for({"mal": "1"}),
         )
-        with closing(sqlite3.connect(profiles / "mappings-evidence-graph.db")) as c:
+        from anime_mapping_db import open_evidence
+
+        with open_evidence(compact, out / "mappings.db") as c:
             self.assertEqual(
                 c.execute("SELECT COUNT(*) FROM edge_evidence").fetchone()[0], 2
             )

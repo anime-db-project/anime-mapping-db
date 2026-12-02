@@ -211,7 +211,7 @@ Source fetching, hashes and versions are recorded in the release manifest. The c
 
 The compact runtime `mappings.db` stores the resolver's nodes, accepted/candidate edges, directional conflicts, stable entities, redirects and optional manual overrides. It is optimized for indexed direct lookups, not for exploring every possible transitive path.
 
-The separate `mappings-evidence.db` records datasets, source observations, evidence groups and original relationships used to justify edges. Applications that only resolve identifiers can omit the evidence database. Both are built and checked before distribution.
+The separate `mappings-evidence.db` records datasets, source observations, evidence groups and original relationships used to justify edges. Applications that only resolve identifiers can omit the evidence database. Since compact-v7, the published evidence database stores only provenance and references the corresponding runtime for nodes, titles, URLs and shared catalogues. Both are built and checked before distribution. The writable ingestion database still uses a temporary node table for foreign-key validation.
 
 ```text
 mappings.db
@@ -220,8 +220,8 @@ mappings.db
   mapping_overrides · mapping_override_history
 
 mappings-evidence.db
-  metadata · datasets · nodes · evidence_groups
-  records · record_nodes · edge_evidence (view)
+  metadata · datasets · evidence_groups · records · record_nodes
+  paired runtime provides nodes and edge_evidence (TEMP views)
 ```
 
 ## Quick start
@@ -348,7 +348,7 @@ candidate: unconfirmed relationships
 
 ## Database and releases
 
-Download `mappings.db.zst` and `manifest.json` from the latest Release for applications. `mappings-evidence.db.zst` holds detailed provenance; `mappings.tsv.zst` and `mappings.jsonl.zst` are portable exports. Scheduled releases are published when inputs change, with other builds available on code changes and manual dispatch.
+Download `mappings.db.zst` and `manifest.json` from the latest Release for applications. `mappings-evidence.db.zst` holds detailed provenance; `mappings.tsv.zst` and `mappings.jsonl.zst` are portable exports. Scheduled releases are published when inputs change, with other builds available on code changes and manual dispatch. Retention keeps the ten newest published dated data releases (including the protected GitHub latest release). Git tags, drafts and prereleases are not removed.
 
 - [Latest release](https://github.com/anime-db-project/anime-mapping-db/releases/latest)
 - [Runtime database (zstd)](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/mappings.db.zst)
@@ -426,7 +426,7 @@ Bangumi (official weekly Archive, anime subjects only), AnimeThemes (API anime n
 
 TMDB movie and TV collectors are disabled by default; set `MAPPINGS_ENABLE_TMDB_MOVIE_TITLES=1` and/or `MAPPINGS_ENABLE_TMDB_TV_TITLES=1` only when the API token and permission are available. Existing TMDB mappings from other sources are unaffected.
 
-Release storage `compact-v6` dictionary-encodes language tags, repeated title strings, source names, combined title kind/source/field claims, relationship scopes, catalogue identifiers and repeated sets of catalogue sources, edge metrics and name provenance sets. Original read-only SQL views retain the logical schema and source provenance. SQLite assets use Zstandard level 15 with a 32 MiB long-distance window and two worker threads; text exports retain level 9. The writable build database remains separate; no additional release assets are created.
+Release storage `compact-v7` dictionary-encodes language tags, repeated title strings, source names, combined title kind/source/field claims, relationship scopes, catalogue identifiers and repeated sets of catalogue sources, edge metrics and name provenance sets. Original read-only SQL views retain the logical schema and source provenance. SQLite assets use Zstandard level 15 with a 32 MiB long-distance window and two worker threads; text exports retain level 9. The writable build database remains separate; no additional release assets are created.
 
 ### Reuse read connections for batches
 
@@ -451,7 +451,19 @@ Optional distribution profiles can be generated from the matching full runtime a
 
     python -m anime_mapping_db package-profiles --runtime mappings.db --evidence mappings-evidence.db --output profiles
 
-Core retains the direct ID resolver, anchors, ambiguity and aliases, not title names or URL/catalogue metadata. Evidence Graph retains standalone graph evidence with a checksum binding to the corresponding Full runtime; omitted logical catalogue/metadata rows are verified against Full before packaging. The original full assets and existing APIs remain available. These are locally generated optional profiles, not additional default release assets.
+Core retains the direct ID resolver, anchors, ambiguity and aliases, not title names or URL/catalogue metadata. Since compact-v7 the canonical evidence asset is already paired with Full, so this command creates Core only (legacy releases can still generate an Evidence Graph). Omitted logical catalogue/metadata rows are checked before packaging. These are locally generated optional profiles, not additional default release assets.
+
+### Reading the evidence database
+
+Use the matching runtime from the same release; the compressed evidence filename has not changed. SQLite does not allow persistent views across attached databases, so the public read helper constructs temporary views in a validated, read-only connection:
+
+    from pathlib import Path
+    from anime_mapping_db import open_evidence
+
+    with open_evidence(Path("mappings-evidence.db"), Path("mappings.db")) as db:
+        rows = db.execute("SELECT * FROM edge_evidence WHERE record_id=?", (1,)).fetchall()
+
+The helper checks the build generation, exact node numbering and runtime asset SHA-256. For intentional local runtime override edits, pass verify_asset=False; generation and node checks remain mandatory. Older standalone evidence releases remain readable. A mismatched runtime fails closed. Keep a single audit session open for repeated queries to amortize validation.
 
 Anchor schema v2 preserves historical merge/split events (`AnchorResolver.lineage_for(anchor)`) and a high-water mark to prevent ID recycling. Legacy redirects are imported as historical merge events; splits are not equivalence redirects. A writer lock protects local overrides while rebuilding; a busy writer must be retried after the update. A shared build ID identifies matching runtime/evidence generations.
 
