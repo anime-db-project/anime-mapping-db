@@ -797,6 +797,20 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
                 (checked_at,),
             )
             conn.commit()
+            # Source-check diagnostics belong to evidence, even though the
+            # catalogue and title dictionaries are now written only to runtime.
+            builder.evidence_conn.executemany(
+                "INSERT OR REPLACE INTO metadata(key,value) VALUES(?,?)",
+                (
+                    (
+                        "optional_failures",
+                        json.dumps(failed_optional, ensure_ascii=False, sort_keys=True),
+                    ),
+                    ("overrides", str(override_count)),
+                    ("last_source_check_at", checked_at),
+                ),
+            )
+            builder.evidence_conn.commit()
 
             wikidata_item = staged.get(WIKIDATA_DATASET)
             promotions, proof = enrichment_records(
