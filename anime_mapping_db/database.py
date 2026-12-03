@@ -85,7 +85,7 @@ class MappingDatabaseBuilder:
 
         self._node_cache: dict[tuple[str, str], int] = {}
         self._group_cache: dict[str, int] = {}
-        self._validated_evidence_pairs: set[tuple] = set()
+        self._evidence_node_cache_key: tuple | None = None
         self._create_runtime_schema()
         self._create_evidence_schema()
 
@@ -424,7 +424,7 @@ class MappingDatabaseBuilder:
             schema_row = self.evidence_conn.execute(
                 """
                 SELECT 1 FROM source_db.sqlite_master
-                WHERE type='table' AND name='records'
+                WHERE type IN ('table','view') AND name='records'
                 """
             ).fetchone()
             if schema_row is None:
@@ -451,18 +451,40 @@ class MappingDatabaseBuilder:
                     runtime.resolve(),
                     runtime.stat().st_mtime_ns,
                 )
+                # Materialize only a transient lookup of the validated graph
+                # nodes, once per source generation. Repeated joins against
+                # nested release views otherwise cause expensive planner paths.
+                refresh_nodes = key != self._evidence_node_cache_key
                 validate_attached_pair(
                     self.evidence_conn,
                     "source_db",
                     "source_runtime",
-                    verify_nodes=key not in self._validated_evidence_pairs,
+                    verify_nodes=refresh_nodes,
                 )
-                self._validated_evidence_pairs.add(key)
+                if refresh_nodes:
+                    self._evidence_node_cache_key = None
+                    self.evidence_conn.execute(
+                        "DROP TABLE IF EXISTS temp.source_pair_nodes"
+                    )
+                    self.evidence_conn.execute(
+                        "CREATE TEMP TABLE source_pair_nodes("
+                        "id INTEGER PRIMARY KEY,provider TEXT NOT NULL,external_id TEXT NOT NULL)"
+                    )
+                    self.evidence_conn.execute(
+                        "INSERT INTO temp.source_pair_nodes SELECT id,provider,external_id FROM source_runtime.nodes"
+                    )
+                    self.evidence_conn.execute(
+                        "CREATE UNIQUE INDEX temp.source_pair_nodes_lookup ON source_pair_nodes(provider,external_id)"
+                    )
+                    self.evidence_conn.commit()
+                    self._evidence_node_cache_key = key
+                nodes_table = "temp.source_pair_nodes"
                 self.evidence_conn.execute(
                     "CREATE TEMP VIEW source_paired_edges AS "
-                    + edge_sql("source_db", "source_runtime")
+                    + edge_sql(
+                        "source_db", "source_runtime", nodes_relation=nodes_table
+                    )
                 )
-                nodes_table = "source_runtime.nodes"
                 edge_table = "temp.source_paired_edges"
             row = self.evidence_conn.execute(
                 """

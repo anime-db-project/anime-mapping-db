@@ -12,6 +12,11 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
+from anime_mapping_db.storage.evidence_records import (
+    RECORD_STORAGE,
+    create_packed_records,
+)
+
 EVIDENCE_LAYOUT = "paired-runtime-v1"
 SHARED_OBJECTS = (
     "title_names",
@@ -148,13 +153,16 @@ def validate_attached_pair(conn, evidence_schema, runtime_schema, *, verify_node
         raise RuntimeError("Evidence/runtime node identifiers differ")
 
 
-def edge_sql(evidence_schema: str, runtime_schema: str) -> str:
+def edge_sql(
+    evidence_schema: str, runtime_schema: str, *, nodes_relation: str | None = None
+) -> str:
+    nodes_relation = nodes_relation or f"{runtime_schema}.nodes"
     return f"""SELECT l.record_id,l.node_id AS a_node,r.node_id AS b_node
         FROM {evidence_schema}.record_nodes l
         JOIN {evidence_schema}.record_nodes r
           ON r.record_id=l.record_id AND r.node_id>l.node_id
-        JOIN {runtime_schema}.nodes a ON a.id=l.node_id
-        JOIN {runtime_schema}.nodes b ON b.id=r.node_id
+        JOIN {nodes_relation} a ON a.id=l.node_id
+        JOIN {nodes_relation} b ON b.id=r.node_id
         WHERE a.provider<>b.provider"""
 
 
@@ -235,7 +243,15 @@ def create_paired_evidence(source: Path, runtime: Path, destination: Path) -> No
                 )
             }
             unknown = (
-                physical - set(PAIR_TABLES) - set(SHARED_OBJECTS) - LEGACY_PHYSICAL
+                physical
+                - set(PAIR_TABLES)
+                - set(SHARED_OBJECTS)
+                - LEGACY_PHYSICAL
+                - (
+                    {"records_packed", "record_key_templates"}
+                    if is_paired(conn, "original")
+                    else set()
+                )
             )
             if unknown:
                 raise RuntimeError(
@@ -270,21 +286,17 @@ def create_paired_evidence(source: Path, runtime: Path, destination: Path) -> No
                     source_url TEXT NOT NULL,importer TEXT NOT NULL,license_note TEXT NOT NULL,
                     sha256 TEXT NOT NULL,downloaded_at TEXT NOT NULL,record_count INTEGER NOT NULL);
                 CREATE TABLE evidence_groups(id INTEGER PRIMARY KEY,name TEXT NOT NULL UNIQUE);
-                CREATE TABLE records(
-                    id INTEGER PRIMARY KEY,dataset_id INTEGER NOT NULL REFERENCES datasets(id),
-                    record_key TEXT NOT NULL,evidence_group_id INTEGER NOT NULL REFERENCES evidence_groups(id),
-                    weight INTEGER NOT NULL);
-                CREATE INDEX records_dataset_idx ON records(dataset_id);
-                CREATE TABLE record_nodes(
-                    record_id INTEGER NOT NULL REFERENCES records(id),
-                    node_id INTEGER NOT NULL,
-                    PRIMARY KEY(record_id,node_id)) WITHOUT ROWID;
             """)
-            for name in PAIR_TABLES[:-1]:
+            for name in PAIR_TABLES[:3]:
                 conn.execute(
                     f'INSERT INTO main."{name}" SELECT * FROM original."{name}"'
                 )
                 _equal(conn, "main", "original", name)
+            create_packed_records(conn)
+            conn.execute("""CREATE TABLE record_nodes(
+                record_id INTEGER NOT NULL REFERENCES records_packed(id),
+                node_id INTEGER NOT NULL,
+                PRIMARY KEY(record_id,node_id)) WITHOUT ROWID""")
             if _has(conn, "original", "record_nodes"):
                 conn.execute(
                     "INSERT INTO main.record_nodes SELECT * FROM original.record_nodes"
@@ -308,6 +320,7 @@ def create_paired_evidence(source: Path, runtime: Path, destination: Path) -> No
                     ("evidence_layout", EVIDENCE_LAYOUT),
                     ("storage_profile", rt.get("storage_profile", "unknown")),
                     ("edge_evidence_storage", "paired-record-nodes"),
+                    ("record_storage", RECORD_STORAGE),
                     ("paired_runtime_sha256", file_sha256(runtime)),
                     ("runtime_node_sha256", node_sha256(conn, "runtime")),
                 ),

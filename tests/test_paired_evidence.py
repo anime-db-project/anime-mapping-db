@@ -55,7 +55,14 @@ class PairedEvidenceTests(unittest.TestCase):
                         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
                     )
                 },
-                {"metadata", "datasets", "evidence_groups", "records", "record_nodes"},
+                {
+                    "metadata",
+                    "datasets",
+                    "evidence_groups",
+                    "records_packed",
+                    "record_key_templates",
+                    "record_nodes",
+                },
             )
         with open_evidence(self.pair) as c:
             self.assertEqual(
@@ -109,3 +116,65 @@ class PairedEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "storage policy"):
             create_paired_evidence(self.evidence, self.runtime, self.pair)
         self.assertFalse(self.pair.exists())
+
+    def test_record_templates_exact_keys_and_repack(self):
+        from anime_mapping_db.storage.evidence_records import create_packed_records
+
+        source = self.root / "keys.db"
+        keys = [f"mal:{i:04d}:anilist:{i + 100}" for i in range(40)]
+        keys += [
+            "01",
+            "1",
+            "001",
+            "0",
+            "99999999999999999999999999999",
+            "Q001",
+            "Mixed:ABC",
+            "Mixed:abc",
+            "١٢",
+            "１２",
+            "",
+            "x:1:2:3",
+            "x:9223372036854775808:y",
+            "abc",
+            "é:01",
+        ]
+        with closing(sqlite3.connect(source)) as c:
+            c.execute(
+                "CREATE TABLE records(id INTEGER PRIMARY KEY,dataset_id INTEGER,record_key TEXT,evidence_group_id INTEGER,weight INTEGER)"
+            )
+            c.executemany("INSERT INTO records VALUES(?,1,?,1,95)", enumerate(keys, 1))
+            c.commit()
+        with closing(sqlite3.connect(":memory:")) as c:
+            c.execute("ATTACH DATABASE ? AS original", (str(source),))
+            c.execute("CREATE TABLE datasets(id INTEGER PRIMARY KEY)")
+            c.execute("CREATE TABLE evidence_groups(id INTEGER PRIMARY KEY)")
+            c.execute("INSERT INTO datasets VALUES(1)")
+            c.execute("INSERT INTO evidence_groups VALUES(1)")
+            create_packed_records(c)
+            self.assertEqual(
+                c.execute("SELECT record_key FROM records ORDER BY id").fetchall(),
+                [(key,) for key in keys],
+            )
+            self.assertEqual(
+                c.execute(
+                    "SELECT COUNT(*) FROM records_packed WHERE template_id<>1"
+                ).fetchone(),
+                (40,),
+            )
+            self.assertEqual(c.execute("PRAGMA foreign_key_check").fetchall(), [])
+        create_paired_evidence(self.evidence, self.runtime, self.pair)
+        again = self.root / "again.db"
+        create_paired_evidence(self.pair, self.runtime, again)
+        with (
+            open_evidence(self.pair, self.runtime) as a,
+            open_evidence(again, self.runtime) as b,
+        ):
+            self.assertEqual(
+                a.execute("SELECT * FROM records").fetchall(),
+                b.execute("SELECT * FROM records").fetchall(),
+            )
+            self.assertEqual(
+                a.execute("SELECT * FROM edge_evidence").fetchall(),
+                b.execute("SELECT * FROM edge_evidence").fetchall(),
+            )

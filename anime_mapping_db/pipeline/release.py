@@ -17,6 +17,7 @@ from anime_mapping_db.config.title_languages import TITLE_LANGUAGE_PROFILE
 from anime_mapping_db.title_urls import TITLE_URL_PROFILE
 from anime_mapping_db.scoped_links import SCOPED_LINK_PROFILE
 from anime_mapping_db.database import SCHEMA_VERSION
+from anime_mapping_db.storage.evidence_records import RECORD_STORAGE
 from anime_mapping_db.storage.paired_evidence import (
     EVIDENCE_LAYOUT,
     create_paired_evidence,
@@ -532,6 +533,7 @@ def package_release(
             "runtime_edge_lookup": "metric-dictionary-plus-reverse",
             "evidence_edge_storage": "paired-record-nodes",
             "evidence_layout": EVIDENCE_LAYOUT,
+            "evidence_record_storage": RECORD_STORAGE,
             "metadata_storage": "dictionary-encoded-v7",
             "scope_storage": "scope-dictionaries-v1",
             "identity_storage": "native-values-namespace-dictionary-v1",
