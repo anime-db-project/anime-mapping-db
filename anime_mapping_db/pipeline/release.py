@@ -30,7 +30,7 @@ from anime_mapping_db.storage.distribution import (
 
 REPOSITORY = "anime-db-project/anime-mapping-db"
 TEXT_EXPORT_SCHEMA_VERSION = 1
-BUILD_SEMANTICS_PROFILE = "audit-reliability-v1"
+BUILD_SEMANTICS_PROFILE = "provenance-modules-v1"
 TEXT_EXPORT_FIELDS = (
     "source_provider",
     "source_id",
@@ -371,6 +371,7 @@ def package_release(
     output_dir: Path,
     *,
     release_tag: str,
+    include_modules: bool = False,
 ) -> dict[str, object]:
     runtime_path = Path(runtime_path)
     evidence_path = Path(evidence_path)
@@ -439,6 +440,9 @@ def package_release(
     jsonl_zst = output_dir / "mappings.jsonl.zst"
 
     compact_runtime_database(runtime_path, runtime_asset)
+    from anime_mapping_db.storage.provenance import create_source_registry
+
+    create_source_registry(runtime_asset, evidence_path)
     compact_evidence.unlink(missing_ok=True)
     create_paired_evidence(evidence_path, runtime_asset, compact_evidence)
     try:
@@ -486,10 +490,32 @@ def package_release(
             "rows": text_route_count,
         },
     }
+    module_manifest = None
+    module_assets = []
+    if include_modules:
+        from tempfile import TemporaryDirectory
+        from anime_mapping_db.storage.modules import create_modules
+
+        with TemporaryDirectory(dir=output_dir) as temporary:
+            module_manifest = create_modules(runtime_asset, Path(temporary))
+            for category, item in module_manifest["modules"].items():
+                src = Path(temporary) / item["name"]
+                dst = output_dir / (item["name"] + ".zst")
+                _compress(src, dst)
+                assets["module_" + category] = {
+                    "name": dst.name,
+                    "size": dst.stat().st_size,
+                    "sha256": sha256_file(dst),
+                    "uncompressed_sha256": item["sha256"],
+                    "uncompressed_size": item["bytes"],
+                }
+                module_assets.append(dst)
     notice_assets = []
     notice_dir = Path(__file__).resolve().parents[2]
-    for name in ("DATA_LICENSE.md", "THIRD_PARTY_NOTICES.md"):
+    for name in ("LICENSE", "DATA_LICENSE.md", "THIRD_PARTY_NOTICES.md"):
         notice = notice_dir / name
+        if include_modules and not notice.is_file():
+            raise RuntimeError(f"Missing mandatory release license: {name}")
         if notice.is_file():
             destination = output_dir / name
             shutil.copyfile(notice, destination)
@@ -516,6 +542,26 @@ def package_release(
         sqlite3.connect(runtime_asset.resolve().as_uri() + "?mode=ro", uri=True)
     ) as conn:
         ambiguity = ambiguity_summary(conn)
+        provenance_counts = {
+            "source_memberships": conn.execute(
+                "SELECT COUNT(*) FROM identifier_provenance"
+            ).fetchone()[0],
+            "sources": conn.execute("SELECT COUNT(*) FROM source_registry").fetchone()[
+                0
+            ],
+        }
+    with closing(
+        sqlite3.connect(evidence_path.resolve().as_uri() + "?mode=ro", uri=True)
+    ) as ev:
+        provenance_counts["identifier_only_observations"] = (
+            ev.execute("SELECT COUNT(*) FROM identifier_only_observations").fetchone()[
+                0
+            ]
+            if ev.execute(
+                "SELECT 1 FROM sqlite_master WHERE name='identifier_only_observations'"
+            ).fetchone()
+            else 0
+        )
 
     manifest: dict[str, object] = {
         "repository": REPOSITORY,
@@ -561,10 +607,12 @@ def package_release(
             "rows": text_route_count,
         },
         "assets": assets,
+        "modules": module_manifest,
+        "provenance": provenance_counts,
         "sources": sources,
         "license_notices": [
             f"https://github.com/{REPOSITORY}/blob/{release_tag}/{name}"
-            for name in ("DATA_LICENSE.md", "THIRD_PARTY_NOTICES.md")
+            for name in ("LICENSE", "DATA_LICENSE.md", "THIRD_PARTY_NOTICES.md")
         ],
     }
     manifest_path = output_dir / "manifest.json"
@@ -581,6 +629,7 @@ def package_release(
         jsonl_zst,
         manifest_path,
         *notice_assets,
+        *module_assets,
     ]
     checksums = "".join(
         f"{sha256_file(path)}  {path.name}\n" for path in checksum_paths

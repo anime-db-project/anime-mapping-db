@@ -86,6 +86,7 @@ class ReleasePackagingTests(unittest.TestCase):
                 "mappings.jsonl.zst",
                 "manifest.json",
                 "SHA256SUMS",
+                "LICENSE",
                 "DATA_LICENSE.md",
                 "THIRD_PARTY_NOTICES.md",
             }
@@ -165,7 +166,7 @@ class ReleasePackagingTests(unittest.TestCase):
                 decompressor.copy_stream(src, dst)
             self.assertEqual(sha256_file(restored), sha256_file(output / "mappings.db"))
             self.assertNotEqual(sha256_file(restored), sha256_file(runtime))
-            self.assertEqual(manifest["storage"]["profile"], "compact-v12")
+            self.assertEqual(manifest["storage"]["profile"], "compact-v13")
             self.assertEqual(manifest["storage"]["sqlite_compression"]["level"], 15)
             self.assertEqual(
                 manifest["storage"]["sqlite_compression"]["window_log"], 25
@@ -189,7 +190,7 @@ class ReleasePackagingTests(unittest.TestCase):
                     compact.execute(
                         "SELECT value FROM metadata WHERE key='storage_profile'"
                     ).fetchone()[0],
-                    "compact-v12",
+                    "compact-v13",
                 )
                 self.assertEqual(
                     compact.execute("SELECT COUNT(*) FROM edge_evidence").fetchone()[0],

@@ -9,6 +9,7 @@ from typing import Iterable
 
 from contextlib import closing
 from anime_mapping_db.config import MappingSourceSpec, mappings_db_path
+from anime_mapping_db.storage.provenance import ONLY_DDL, has
 from anime_mapping_db.storage.paired_evidence import (
     is_paired,
     edge_sql,
@@ -88,6 +89,8 @@ class MappingDatabaseBuilder:
         self._evidence_node_cache_key: tuple | None = None
         self._create_runtime_schema()
         self._create_evidence_schema()
+        self.evidence_conn.execute(ONLY_DDL)
+        self.evidence_conn.commit()
 
     def _create_runtime_schema(self) -> None:
         self.conn.executescript(
@@ -337,6 +340,22 @@ class MappingDatabaseBuilder:
                     clean_nodes.append((provider, external_id, self._node_id(*key)))
 
         if len({provider for provider, _external_id, _node_id in clean_nodes}) < 2:
+            if clean_nodes:
+                group_id = self._group_id(record.evidence_group)
+                weight = max(0, min(int(record.weight), 100))
+                for _, _, node_id in clean_nodes:
+                    self.evidence_conn.execute(
+                        "INSERT OR IGNORE INTO identifier_only_observations VALUES(?,?,?,?,?)",
+                        (dataset_id, str(record.record_key), group_id, node_id, weight),
+                    )
+                    stored = self.evidence_conn.execute(
+                        "SELECT weight FROM identifier_only_observations WHERE dataset_id=? AND record_key=? AND evidence_group_id=? AND node_id=?",
+                        (dataset_id, str(record.record_key), group_id, node_id),
+                    ).fetchone()[0]
+                    if stored != weight:
+                        raise ValueError(
+                            "Conflicting identifier-only observation weight"
+                        )
             return False
 
         group_id = self._group_id(record.evidence_group)
@@ -614,6 +633,38 @@ class MappingDatabaseBuilder:
                 """,
                 (destination_dataset_id, source_dataset_id),
             )
+            if has(self.evidence_conn, "identifier_only_observations", "source_db"):
+                self.evidence_conn.execute(
+                    """
+                    INSERT OR IGNORE INTO evidence_groups(name)
+                    SELECT DISTINCT g.name FROM source_db.identifier_only_observations o
+                    JOIN source_db.evidence_groups g ON g.id=o.evidence_group_id
+                    WHERE o.dataset_id=?
+                """,
+                    (source_dataset_id,),
+                )
+                self.evidence_conn.execute(
+                    f"""
+                    INSERT OR IGNORE INTO nodes(provider,external_id)
+                    SELECT DISTINCT n.provider,n.external_id
+                    FROM source_db.identifier_only_observations o JOIN {nodes_table} n ON n.id=o.node_id
+                    WHERE o.dataset_id=?
+                """,
+                    (source_dataset_id,),
+                )
+                self.evidence_conn.execute(
+                    f"""
+                    INSERT INTO identifier_only_observations
+                    SELECT ?,o.record_key,g.id,n.id,o.weight
+                    FROM source_db.identifier_only_observations o
+                    JOIN source_db.evidence_groups sg ON sg.id=o.evidence_group_id
+                    JOIN evidence_groups g ON g.name=sg.name
+                    JOIN {nodes_table} sn ON sn.id=o.node_id
+                    JOIN nodes n ON n.provider=sn.provider AND n.external_id=sn.external_id
+                    WHERE o.dataset_id=?
+                """,
+                    (destination_dataset_id, source_dataset_id),
+                )
             copied = int(
                 self.evidence_conn.execute(
                     "SELECT COUNT(*) FROM records WHERE dataset_id=?",

@@ -23,7 +23,7 @@ from anime_mapping_db.title_urls import create_url_tables
 from anime_mapping_db.collectors.title_catalogues import create_catalogue_tables
 from anime_mapping_db.source_references import create_kodik_tables
 
-STORAGE_PROFILE = "compact-v12"
+STORAGE_PROFILE = "compact-v13"
 
 
 def _verify(path: Path) -> None:

@@ -57,6 +57,7 @@ class PairedEvidenceTests(unittest.TestCase):
                 },
                 {
                     "metadata",
+                    "identifier_only_observations",
                     "datasets",
                     "evidence_groups",
                     "records_packed",

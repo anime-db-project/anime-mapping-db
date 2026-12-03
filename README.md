@@ -426,7 +426,7 @@ Bangumi (official weekly Archive, anime subjects only), AnimeThemes (API anime n
 
 TMDB movie and TV collectors are disabled by default; set `MAPPINGS_ENABLE_TMDB_MOVIE_TITLES=1` and/or `MAPPINGS_ENABLE_TMDB_TV_TITLES=1` only when the API token and permission are available. Existing TMDB mappings from other sources are unaffected.
 
-Release storage `compact-v12` dictionary-encodes language tags, repeated title strings, source names, combined title kind/source/field claims, relationship scopes, catalogue identifiers and repeated sets of catalogue sources, edge metrics and name provenance sets. The identity dictionary is shared by graph and catalogue data; `nodes` is a compatibility view over graph membership. Graph node numbers remain unchanged, including those referenced by paired evidence. Namespaces use integer dictionary keys; exactly round-trippable decimal IDs use integer storage, with original strings exposed by indexed compatibility views. Other IDs, including leading-zero strings, remain text. Scope claims use shared dictionaries and identical normalized title text is stored only once. Homogeneous standard conflict reasons are exposed through a virtual generated column; mixed reasons retain ordinary text storage. Original read-only SQL views retain the logical schema and source provenance. SQLite assets use Zstandard level 15 with a 32 MiB long-distance window and two worker threads; text exports retain level 9. The writable build database remains separate; no additional release assets are created.
+Release storage `compact-v13` dictionary-encodes language tags, repeated title strings, source names, combined title kind/source/field claims, relationship scopes, catalogue identifiers and repeated sets of catalogue sources, edge metrics and name provenance sets. The identity dictionary is shared by graph and catalogue data; `nodes` is a compatibility view over graph membership. Graph node numbers remain unchanged, including those referenced by paired evidence. Namespaces use integer dictionary keys; exactly round-trippable decimal IDs use integer storage, with original strings exposed by indexed compatibility views. Other IDs, including leading-zero strings, remain text. Scope claims use shared dictionaries and identical normalized title text is stored only once. Homogeneous standard conflict reasons are exposed through a virtual generated column; mixed reasons retain ordinary text storage. Original read-only SQL views retain the logical schema and source provenance. SQLite assets use Zstandard level 15 with a 32 MiB long-distance window and two worker threads; text exports retain level 9. The writable build database remains separate; no additional release assets are created.
 
 ### Reuse read connections for batches
 
@@ -454,6 +454,31 @@ Optional distribution profiles can be generated from the matching full runtime a
 Core retains the direct ID resolver, anchors, ambiguity and aliases, not title names or URL/catalogue metadata. Since compact-v7 the canonical evidence asset is already paired with Full, so this command creates Core only (legacy releases can still generate an Evidence Graph). Omitted logical catalogue/metadata rows are checked before packaging. These are locally generated optional profiles, not additional default release assets.
 
 Evidence record keys use lossless decimal templates when a literal pattern repeats frequently. Arbitrary keys are preserved as text; the SQL view `records` returns the exact original key, source, weight and record ID. Evidence membership stores the first two sorted nodes in the existing packed record row and excess nodes separately, with the original record_nodes and edge_evidence projections. The paired evidence layout and runtime checksum contract are unchanged. Use the current builder for efficient replay of packed membership; its temporary lookup tables are never published. Use the compact-v11 or newer builder when retaining datasets from this release: earlier builders checked for a physical records table and cannot import the new view.
+
+### Modular SQLite and portable exports
+
+Release builds include compressed Core, Registry, Names, URLs, Catalogues and Provenance modules. Full and Core remain standalone; the four metadata categories share the exact Registry file. Registry stores the complete identity dictionary, source registry, current AMDB membership and anchor history. Catalogue-only IDs are retained even when their AMDB anchor is absent. Integer dictionary keys are release-local; only public anchor IDs and provider/external ID pairs are portable between generations.
+
+After decompression, use the matching registry:
+
+    from pathlib import Path
+    from anime_mapping_db.storage.modules import open_module
+
+    with open_module(Path("mappings-names.db"), Path("mappings-registry.db")) as db:
+        rows = db.execute(
+            "SELECT n.* FROM title_names n JOIN amdb_identities a "
+            "USING(provider,external_id) WHERE a.anchor_id=?", (12345,)
+        ).fetchall()
+
+The category views are temporary, read-only SQL views across attached databases. SQLite cannot enforce foreign keys across files; packaging checks every cross-file reference and verifies exact logical rows, and opening verifies the Registry checksum and build ID. The registry does not turn scoped references or unmatched IDs into confirmed equivalence. Core preserves direct resolver semantics, which differ from anchor membership.
+
+The Full runtime exposes identifier_provenance and source_registry. Source names identify the reporting/attributed dataset or a reported source label, not necessarily the original upstream owner, an explicit raw observation, or independent evidence. Derived graph promotions are marked separately in the evidence observation view. Existing title_catalogue_ids source sets are reused. The evidence audit connection exposes identifier_observations with source record keys, groups and weights; newly ingested single-namespace mapping records are preserved separately without creating edges. Older releases cannot recover observations they never recorded.
+
+PostgreSQL and Parquet are opt-in exports from a verified paired release, not independent crawls. The Export PostgreSQL and Parquet workflow accepts a release tag, format and category. It creates verified downloadable workflow artifacts and can optionally attach new assets to that release without overwriting existing files. PostgreSQL uses a disposable isolated PostgreSQL 17 container and a custom pg_dump archive. Restore into an empty PostgreSQL database:
+
+    pg_restore --no-owner --no-privileges -d anime_mapping_db mappings-all.pg.dump
+
+Parquet is a tar archive of Zstandard-compressed logical tables under runtime/ and evidence/, with a manifest and license notices. Both formats preserve logical rows and original string IDs, not SQLite-specific packed DDL or resolver implementation. The exporter restores/reads all exported tables and verifies their row fingerprints. Install pyarrow==19.0.1 for Parquet; PostgreSQL requires Docker. All formats retain the upstream data licensing obligations.
 
 ### Reading the evidence database
 

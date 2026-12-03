@@ -52,6 +52,9 @@ def main() -> None:
     package.add_argument("--output", type=Path, default=Path("release"))
     package.add_argument("--runtime", type=Path, default=None)
     package.add_argument("--evidence", type=Path, default=None)
+    package.add_argument(
+        "--modules", action="store_true", help="include modular SQLite assets"
+    )
 
     profiles = sub.add_parser(
         "package-profiles",
@@ -61,6 +64,35 @@ def main() -> None:
     profiles.add_argument("--evidence", type=Path, required=True)
     profiles.add_argument("--output", type=Path, required=True)
 
+    exports = sub.add_parser(
+        "export-formats", help="export a verified release to PostgreSQL/Parquet"
+    )
+    exports.add_argument("--runtime", type=Path, required=True)
+    exports.add_argument("--evidence", type=Path, required=True)
+    exports.add_argument("--output", type=Path, required=True)
+    exports.add_argument(
+        "--notices",
+        type=Path,
+        default=None,
+        help="verified license files from the chosen release",
+    )
+    exports.add_argument(
+        "--format", choices=("both", "postgresql", "parquet"), default="both"
+    )
+    exports.add_argument(
+        "--category",
+        choices=(
+            "all",
+            "core",
+            "names",
+            "urls",
+            "catalogues",
+            "provenance",
+            "evidence",
+        ),
+        default="all",
+    )
+
     resolve = sub.add_parser("resolve-json", help="resolve IDs and scoped references")
     resolve.add_argument("provider")
     resolve.add_argument("id")
@@ -68,6 +100,19 @@ def main() -> None:
 
     args = parser.parse_args()
     command = args.command or "status"
+    if command == "export-formats":
+        from anime_mapping_db.storage.portable_exports import export_formats
+
+        result = export_formats(
+            args.runtime,
+            args.evidence,
+            args.output,
+            format=args.format,
+            category=args.category,
+            notices_dir=args.notices,
+        )
+        print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+        return
     if command == "package-profiles":
         from anime_mapping_db.storage.profiles import package_profiles
 
@@ -131,6 +176,7 @@ def main() -> None:
             args.evidence or mappings_evidence_db_path(),
             args.output,
             release_tag=args.tag,
+            include_modules=args.modules,
         )
         print(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True))
         return
