@@ -22,6 +22,8 @@ from anime_mapping_db.storage.evidence_records import (
     create_packed_records,
 )
 
+from anime_mapping_db.storage.provenance import ONLY_DDL, observation_view
+
 EVIDENCE_LAYOUT = "paired-runtime-v1"
 SHARED_OBJECTS = (
     "title_names",
@@ -51,6 +53,8 @@ SHARED_VIEWS = (
     "manual_url_templates",
     "kodik_materials",
     "kodik_translations",
+    "source_registry",
+    "identifier_provenance",
 )
 # These are lossless implementations of the shared logical objects above, not
 # additional source observations. Fail closed if a future builder adds another
@@ -229,6 +233,16 @@ def open_evidence(
                 "SELECT 1 FROM main.record_nodes m LEFT JOIN runtime.nodes n ON n.id=m.node_id WHERE n.id IS NULL LIMIT 1"
             ).fetchone():
                 raise RuntimeError("Evidence contains a missing runtime node")
+            if (
+                _has(conn, "main", "identifier_only_observations")
+                and conn.execute(
+                    "SELECT 1 FROM main.identifier_only_observations o LEFT JOIN runtime.nodes n ON n.id=o.node_id WHERE n.id IS NULL LIMIT 1"
+                ).fetchone()
+            ):
+                raise RuntimeError(
+                    "Identifier-only observation references missing runtime node"
+                )
+        observation_view(conn)
         conn.execute("PRAGMA query_only=ON")
         yield conn
 
@@ -263,6 +277,7 @@ def create_paired_evidence(source: Path, runtime: Path, destination: Path) -> No
                 - set(PAIR_TABLES)
                 - set(SHARED_OBJECTS)
                 - LEGACY_PHYSICAL
+                - {"identifier_only_observations"}
                 - (
                     {
                         "records_packed",
@@ -317,6 +332,18 @@ def create_paired_evidence(source: Path, runtime: Path, destination: Path) -> No
                     f'INSERT INTO main."{name}" SELECT * FROM original."{name}"'
                 )
                 _equal(conn, "main", "original", name)
+            if _has(conn, "original", "identifier_only_observations"):
+                conn.execute(ONLY_DDL)
+                conn.execute(
+                    "INSERT INTO main.identifier_only_observations SELECT * FROM original.identifier_only_observations"
+                )
+                _equal(conn, "main", "original", "identifier_only_observations")
+                if conn.execute(
+                    "SELECT 1 FROM main.identifier_only_observations o LEFT JOIN runtime.nodes n ON n.id=o.node_id WHERE n.id IS NULL LIMIT 1"
+                ).fetchone():
+                    raise RuntimeError(
+                        "Identifier-only observation references missing runtime node"
+                    )
             create_packed_records(conn)
             conn.execute("""CREATE TABLE record_nodes(
                 record_id INTEGER NOT NULL REFERENCES records_packed(id),

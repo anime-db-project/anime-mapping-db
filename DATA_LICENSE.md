@@ -18,6 +18,7 @@ The project generates artifacts such as:
 - `mappings-evidence.db`;
 - `mappings.tsv.zst`;
 - `mappings.jsonl.zst`;
+- modular SQLite registry/category files, PostgreSQL dumps and Parquet tables;
 - other compressed or transformed release variants derived from the same data.
 
 These files are compiled from multiple independent third-party datasets. Their data therefore remains subject to the applicable upstream database/content licenses, attribution requirements, share-alike requirements, and other notices.

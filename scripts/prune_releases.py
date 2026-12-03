@@ -76,6 +76,23 @@ def verify_manifest(release, manifest):
     if manifest["release_tag"] != release["tag_name"]:
         raise RuntimeError("Published tag differs from verified manifest")
     assets = {a["name"]: a for a in release["assets"]}
+    if manifest.get("modules"):
+        mandatory = {"LICENSE", "DATA_LICENSE.md", "THIRD_PARTY_NOTICES.md"} | {
+            f"mappings-{name}.db.zst"
+            for name in (
+                "core",
+                "registry",
+                "names",
+                "urls",
+                "catalogues",
+                "provenance",
+            )
+        }
+        declared = {item["name"] for item in manifest["assets"].values()}
+        if missing := mandatory - declared:
+            raise RuntimeError(
+                f"Modular manifest omits required assets: {sorted(missing)}"
+            )
     for item in manifest["assets"].values():
         actual = assets.get(item["name"])
         if (

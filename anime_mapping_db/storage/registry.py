@@ -87,3 +87,13 @@ def retain_evidence_ids(
             JOIN records r ON r.id=m.record_id JOIN datasets d ON d.id=r.dataset_id
         """),
     )
+
+    if evidence.execute(
+        "SELECT 1 FROM sqlite_master WHERE name='identifier_only_observations'"
+    ).fetchone():
+        runtime.executemany(
+            "INSERT OR IGNORE INTO title_catalogue_ids VALUES (?,?,?)",
+            evidence.execute("""SELECT DISTINCT n.provider,n.external_id,d.name
+                FROM identifier_only_observations o JOIN nodes n ON n.id=o.node_id
+                JOIN datasets d ON d.id=o.dataset_id"""),
+        )
