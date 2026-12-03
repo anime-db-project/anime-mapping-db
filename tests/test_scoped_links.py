@@ -184,6 +184,24 @@ class ScopeTests(TestCase):
             links.anchors_for("kinopoisk", "503"),
         )
 
+        expected = links.anchors_for("kinopoisk", "503")
+        with closing(sqlite3.connect(dest)) as conn:
+            self.assertEqual(
+                conn.execute(
+                    "SELECT type FROM sqlite_master WHERE name='scoped_anchor_link_claims'"
+                ).fetchone(),
+                ("view",),
+            )
+        materialize_anchor_index(dest, force=True)
+        self.assertEqual(
+            ScopedLinkResolver(dest).anchors_for("kinopoisk", "503"), expected
+        )
+        repacked = self.root / "repacked.db"
+        compact_runtime_database(dest, repacked)
+        self.assertEqual(
+            ScopedLinkResolver(repacked).anchors_for("kinopoisk", "503"), expected
+        )
+
     def test_shikimori_projects_only_exact_animation_links(self):
         row = project_shikimori(
             {

@@ -218,6 +218,57 @@ class AmbiguityTests(unittest.TestCase):
             lookup.routes_for("tvdb", "100"),
         )
 
+    def test_compact_scope_refresh_and_core(self):
+        from anime_mapping_db.storage.distribution import compact_runtime_database
+        from anime_mapping_db.storage.profiles import create_core_profile
+        from anime_mapping_db.title_names import create_title_names
+
+        db = self.root / "stage.db"
+        self.build(db)
+        with closing(sqlite3.connect(db)) as conn:
+            create_title_names(conn)
+            conn.execute(
+                "INSERT INTO title_names VALUES('mal','10','en','primary','example','example','fixture','title')"
+            )
+            conn.commit()
+            summary = build_ambiguity_index(conn, self.staged, self.hashes)
+        expected = AmbiguityResolver(db).routes_for("tvdb", "100")
+        compact = self.root / "compact.db"
+        compact_runtime_database(db, compact)
+        with closing(sqlite3.connect(compact)) as conn:
+            self.assertEqual(
+                conn.execute(
+                    "SELECT type FROM sqlite_master WHERE name='ambiguity_scope_claims'"
+                ).fetchone(),
+                ("view",),
+            )
+            self.assertEqual(
+                conn.execute(
+                    "SELECT name,normalized_name,normalized_override FROM metadata_text_dictionary"
+                ).fetchone(),
+                ("example", "example", None),
+            )
+        core = self.root / "core.db"
+        create_core_profile(compact, core)
+        self.assertEqual(AmbiguityResolver(core).routes_for("tvdb", "100"), expected)
+        with closing(sqlite3.connect(compact)) as conn:
+            conn.execute("PRAGMA foreign_keys=ON")
+            self.assertEqual(
+                build_ambiguity_index(conn, self.staged, self.hashes), summary
+            )
+            self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])
+        self.assertEqual(AmbiguityResolver(compact).routes_for("tvdb", "100"), expected)
+        again = self.root / "again.db"
+        compact_runtime_database(compact, again)
+        self.assertEqual(AmbiguityResolver(again).routes_for("tvdb", "100"), expected)
+        with closing(sqlite3.connect(again)) as conn:
+            self.assertEqual(
+                conn.execute(
+                    "SELECT type FROM sqlite_master WHERE name='ambiguity_scope_claims'"
+                ).fetchone(),
+                ("view",),
+            )
+
     def test_retain_only_matching_snapshot_and_remap_node_ids(self):
         old = self.root / "old.db"
         new = self.root / "new.db"

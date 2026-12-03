@@ -332,6 +332,17 @@ def _atomic_index(conn):
 
 
 def _build_ambiguity_index(conn, staged, source_hashes, previous):
+    from anime_mapping_db.storage.scope_storage import drop_compact_scope
+
+    drop_compact_scope(
+        conn,
+        "ambiguity_scope_claims",
+        (
+            "ambiguity_scope_claims_packed",
+            "ambiguity_scope_dictionary",
+            "ambiguity_range_dictionary",
+        ),
+    )
     ddl = """
         DROP VIEW IF EXISTS ambiguous_mapping_routes;
         DROP VIEW IF EXISTS typed_ambiguity_relations;

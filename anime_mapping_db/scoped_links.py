@@ -423,6 +423,13 @@ def verify_movie_enrichment(conn, state):
 
 def materialize_scoped_links(conn):
     """Small, indexed read-only association layer; no graph mutations."""
+    from anime_mapping_db.storage.scope_storage import drop_compact_scope
+
+    drop_compact_scope(
+        conn,
+        "scoped_anchor_link_claims",
+        ("scoped_anchor_link_claims_packed", "scoped_claim_dictionary"),
+    )
     ddl = """
         DROP VIEW IF EXISTS scoped_anchor_links;
         DROP TABLE IF EXISTS scoped_anchor_link_claims;
