@@ -61,7 +61,7 @@ class PairedEvidenceTests(unittest.TestCase):
                     "evidence_groups",
                     "records_packed",
                     "record_key_templates",
-                    "record_nodes",
+                    "record_node_tail",
                 },
             )
         with open_evidence(self.pair) as c:
@@ -178,3 +178,42 @@ class PairedEvidenceTests(unittest.TestCase):
                 a.execute("SELECT * FROM edge_evidence").fetchall(),
                 b.execute("SELECT * FROM edge_evidence").fetchall(),
             )
+
+    def test_packed_membership_same_provider_and_overflow(self):
+        from anime_mapping_db.storage.evidence_membership import (
+            pack_membership,
+            packed_edge_sql,
+        )
+
+        with closing(sqlite3.connect(":memory:")) as c:
+            c.executescript("""
+                CREATE TABLE records_packed(id INTEGER PRIMARY KEY);
+                CREATE TABLE nodes(id INTEGER PRIMARY KEY,provider TEXT);
+                CREATE TABLE record_nodes(record_id INTEGER,node_id INTEGER,PRIMARY KEY(record_id,node_id)) WITHOUT ROWID;
+                INSERT INTO records_packed VALUES (1),(2),(3),(4);
+                INSERT INTO nodes VALUES (1,'mal'),(2,'mal'),(3,'anilist'),(4,'anidb'),(5,'tmdb');
+                INSERT INTO record_nodes VALUES (2,1),(3,1),(3,2),(4,1),(4,2),(4,3),(4,4),(4,5);
+            """)
+            memberships = c.execute(
+                "SELECT * FROM record_nodes ORDER BY 1,2"
+            ).fetchall()
+            expected = c.execute("""SELECT l.record_id,l.node_id,r.node_id FROM record_nodes l
+                JOIN record_nodes r ON r.record_id=l.record_id AND r.node_id>l.node_id
+                JOIN nodes a ON a.id=l.node_id JOIN nodes b ON b.id=r.node_id WHERE a.provider<>b.provider ORDER BY 1,2,3""").fetchall()
+            pack_membership(c)
+            self.assertEqual(
+                c.execute("SELECT * FROM record_nodes ORDER BY 1,2").fetchall(),
+                memberships,
+            )
+            decoded = packed_edge_sql("main", "main.nodes")
+            self.assertEqual(
+                c.execute("SELECT * FROM (" + decoded + ") ORDER BY 1,2,3").fetchall(),
+                expected,
+            )
+            self.assertEqual(
+                c.execute(
+                    "SELECT * FROM (" + decoded + ") WHERE record_id=4 ORDER BY 1,2,3"
+                ).fetchall(),
+                expected,
+            )
+            self.assertEqual(c.execute("PRAGMA foreign_key_check").fetchall(), [])

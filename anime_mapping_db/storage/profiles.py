@@ -127,7 +127,14 @@ def _copy_profile(
                         raise RuntimeError(f"Unsupported source profile table: {table}")
                     ddl = schema[table][1]
                     conn.execute(graph_fk_ddl(ddl, "nodes") if shared_nodes else ddl)
-                conn.execute(f'INSERT INTO "{table}" SELECT * FROM original."{table}"')
+                writable = ",".join(
+                    '"' + row[1].replace('"', '""') + '"'
+                    for row in conn.execute(f'PRAGMA main.table_xinfo("{table}")')
+                    if row[6] == 0
+                )
+                conn.execute(
+                    f'INSERT INTO "{table}"({writable}) SELECT {writable} FROM original."{table}"'
+                )
                 copied.append(table)
             if aliases and "identifier_aliases" in schema:
                 conn.executescript("""

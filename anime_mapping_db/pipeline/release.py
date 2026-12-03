@@ -18,6 +18,7 @@ from anime_mapping_db.title_urls import TITLE_URL_PROFILE
 from anime_mapping_db.scoped_links import SCOPED_LINK_PROFILE
 from anime_mapping_db.database import SCHEMA_VERSION
 from anime_mapping_db.storage.evidence_records import RECORD_STORAGE
+from anime_mapping_db.storage.evidence_membership import MEMBERSHIP_STORAGE
 from anime_mapping_db.storage.paired_evidence import (
     EVIDENCE_LAYOUT,
     create_paired_evidence,
@@ -534,6 +535,8 @@ def package_release(
             "evidence_edge_storage": "paired-record-nodes",
             "evidence_layout": EVIDENCE_LAYOUT,
             "evidence_record_storage": RECORD_STORAGE,
+            "evidence_membership_storage": MEMBERSHIP_STORAGE,
+            "conflict_reason_storage": "constant-if-homogeneous-v1",
             "metadata_storage": "dictionary-encoded-v7",
             "scope_storage": "scope-dictionaries-v1",
             "identity_storage": "native-values-namespace-dictionary-v1",
