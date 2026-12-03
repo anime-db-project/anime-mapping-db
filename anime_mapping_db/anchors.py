@@ -450,6 +450,12 @@ def materialize_anchor_index(
             ) WITHOUT ROWID;
             CREATE INDEX anchor_lineage_reverse ON anchor_lineage(new_anchor_id,old_anchor_id);
             """
+        from anime_mapping_db.storage.identity_storage import (
+            graph_fk_ddl,
+            graph_fk_parent,
+        )
+
+        ddl = graph_fk_ddl(ddl, graph_fk_parent(conn))
         for statement in ddl.split(";"):
             if statement.strip():
                 conn.execute(statement)

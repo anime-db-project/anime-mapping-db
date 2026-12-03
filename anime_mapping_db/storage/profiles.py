@@ -13,6 +13,7 @@ import json
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from anime_mapping_db.storage.identity_storage import graph_fk_ddl
 from anime_mapping_db.storage.paired_evidence import is_paired, open_evidence
 
 CORE_TABLES = (
@@ -101,14 +102,22 @@ def _copy_profile(
                 tables = tuple(t for t in tables if t != "edges")
                 tables = (*tables, "edge_metric_dictionary", "edges_packed")
                 views = (*views, "edges")
+            shared_nodes = aliases and schema["nodes"][0] == "view"
             copied = []
             # Preserve the source table's DDL and all its explicit indexes.
             for table in tables:
                 if table not in schema:
                     continue
-                if schema[table][0] != "table":
-                    raise RuntimeError(f"Unsupported source profile table: {table}")
-                conn.execute(schema[table][1])
+                if table == "nodes" and shared_nodes:
+                    conn.execute(
+                        "CREATE TABLE nodes(id INTEGER PRIMARY KEY,provider TEXT NOT NULL,"
+                        "external_id TEXT NOT NULL,UNIQUE(provider,external_id))"
+                    )
+                else:
+                    if schema[table][0] != "table":
+                        raise RuntimeError(f"Unsupported source profile table: {table}")
+                    ddl = schema[table][1]
+                    conn.execute(graph_fk_ddl(ddl, "nodes") if shared_nodes else ddl)
                 conn.execute(f'INSERT INTO "{table}" SELECT * FROM original."{table}"')
                 copied.append(table)
             if aliases and "identifier_aliases" in schema:
