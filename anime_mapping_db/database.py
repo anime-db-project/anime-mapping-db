@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import logging
+import time
 import sqlite3
 import uuid
 from dataclasses import dataclass
@@ -17,6 +19,10 @@ from anime_mapping_db.storage.paired_evidence import (
 )
 
 SCHEMA_VERSION = 3
+_EDGE_SCORE = """MIN(100,MAX(r.weight)+8*(COUNT(DISTINCT r.evidence_group_id)-1)
+    +2*MIN(5,COUNT(*)-COUNT(DISTINCT r.evidence_group_id)))"""
+_EDGE_STATUS = """CASE WHEN MAX(r.weight)>=80 OR COUNT(DISTINCT r.evidence_group_id)>=2
+    THEN 'accepted' ELSE 'candidate' END"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,6 +93,7 @@ class MappingDatabaseBuilder:
         self._node_cache: dict[tuple[str, str], int] = {}
         self._group_cache: dict[str, int] = {}
         self._evidence_node_cache_key: tuple | None = None
+        self._provisional_revision: tuple[int, int] | None = None
         self._create_runtime_schema()
         self._create_evidence_schema()
         self.evidence_conn.execute(ONLY_DDL)
@@ -695,7 +702,96 @@ class MappingDatabaseBuilder:
             except sqlite3.OperationalError:
                 pass
 
-    def finalize(self, *, built_at: str) -> MappingBuildStats:
+    def refresh_provisional_graph(self) -> None:
+        # Supplemental importers only consume graph nodes, edges and conflicts.
+        # All records are append-only until the builder is closed. Singleton
+        # observations can introduce nodes without adding a mapping record.
+        revision = tuple(
+            self._evidence_scalar(query)
+            for query in (
+                "SELECT COALESCE(MAX(id),0) FROM records",
+                "SELECT COALESCE(MAX(id),0) FROM nodes",
+            )
+        )
+        if revision == self._provisional_revision:
+            logging.info("Provisional graph unchanged; refresh skipped")
+            return
+        started = time.monotonic()
+        previous = self._provisional_revision
+        if previous is not None and any(
+            new < old for new, old in zip(revision, previous)
+        ):
+            raise RuntimeError("Intermediate graph requires append-only evidence")
+        # A large early source is cheaper to aggregate in one sequential
+        # scan than through many indexed point lookups. Small additions use
+        # the incremental graph path. No source is reordered.
+        if previous is None or revision[0] - previous[0] > max(1, previous[0]) // 4:
+            mode = "full"
+            self._materialize_graph()
+            self.conn.execute("ANALYZE")
+            self.conn.commit()
+        else:
+            mode = "delta"
+            self._refresh_changed_pairs(*previous)
+        self._provisional_revision = revision
+        logging.info(
+            "Provisional graph refreshed (%s) in %.2fs",
+            mode,
+            time.monotonic() - started,
+        )
+
+    def _refresh_changed_pairs(self, previous_record: int, previous_node: int) -> None:
+        # This index exists only on the writable staging evidence. The final
+        # canonical aggregation does not depend on it.
+        self.evidence_conn.execute(
+            "CREATE INDEX IF NOT EXISTS staging_edge_pair_idx ON edge_evidence(a_node,b_node,record_id)"
+        )
+        self.evidence_conn.commit()
+        self.conn.execute(
+            "ATTACH DATABASE ? AS ev", (self.evidence_path.resolve().as_posix(),)
+        )
+        try:
+            self.conn.execute(
+                "INSERT INTO nodes SELECT id,provider,external_id FROM ev.nodes WHERE id>?",
+                (previous_node,),
+            )
+            self.conn.execute("""CREATE TEMP TABLE changed_pairs(
+                a_node INTEGER,b_node INTEGER,PRIMARY KEY(a_node,b_node)
+            ) WITHOUT ROWID""")
+            self.conn.execute(
+                "INSERT OR IGNORE INTO changed_pairs SELECT a_node,b_node FROM ev.edge_evidence WHERE record_id>?",
+                (previous_record,),
+            )
+            # Reuse the canonical scoring formula on ALL observations of each
+            # touched pair, not just the newly appended evidence.
+            self.conn.execute(f"""INSERT OR REPLACE INTO edges
+                SELECT p.a_node,p.b_node,{_EDGE_SCORE},{_EDGE_STATUS},
+                    COUNT(*),COUNT(DISTINCT r.evidence_group_id),MAX(r.weight)
+                FROM changed_pairs p
+                CROSS JOIN ev.edge_evidence ee INDEXED BY staging_edge_pair_idx
+                    ON ee.a_node=p.a_node AND ee.b_node=p.b_node
+                JOIN ev.records r ON r.id=ee.record_id
+                GROUP BY p.a_node,p.b_node""")
+            self.conn.execute(
+                "CREATE TEMP TABLE changed_sources(id INTEGER PRIMARY KEY)"
+            )
+            self.conn.execute(
+                "INSERT OR IGNORE INTO changed_sources SELECT a_node FROM changed_pairs"
+            )
+            self.conn.execute(
+                "INSERT OR IGNORE INTO changed_sources SELECT b_node FROM changed_pairs"
+            )
+            # With append-only evidence an accepted route cannot disappear.
+            # Existing conflicts remain valid; touched directions are
+            # re-evaluated against all their accepted neighbors.
+            self._build_directional_conflicts(affected=True)
+            self.conn.execute("DROP TABLE temp.changed_sources")
+            self.conn.execute("DROP TABLE temp.changed_pairs")
+            self.conn.commit()
+        finally:
+            self.conn.execute("DETACH DATABASE ev")
+
+    def _materialize_graph(self) -> None:
         self.evidence_conn.commit()
         self.conn.execute("DELETE FROM conflicts")
         self.conn.execute("DELETE FROM edges")
@@ -709,7 +805,7 @@ class MappingDatabaseBuilder:
                 "INSERT INTO nodes(id, provider, external_id) SELECT id, provider, external_id FROM ev.nodes"
             )
             self.conn.execute(
-                """
+                f"""
                 INSERT INTO edges(
                     a_node, b_node, confidence, status, evidence_count,
                     evidence_group_count, max_weight
@@ -717,21 +813,8 @@ class MappingDatabaseBuilder:
                 SELECT
                     ee.a_node,
                     ee.b_node,
-                    MIN(
-                        100,
-                        MAX(r.weight)
-                        + 8 * (COUNT(DISTINCT r.evidence_group_id) - 1)
-                        + 2 * MIN(
-                            5,
-                            COUNT(*) - COUNT(DISTINCT r.evidence_group_id)
-                        )
-                    ) AS confidence,
-                    CASE
-                        WHEN MAX(r.weight) >= 80
-                             OR COUNT(DISTINCT r.evidence_group_id) >= 2
-                        THEN 'accepted'
-                        ELSE 'candidate'
-                    END AS status,
+                    {_EDGE_SCORE} AS confidence,
+                    {_EDGE_STATUS} AS status,
                     COUNT(*) AS evidence_count,
                     COUNT(DISTINCT r.evidence_group_id) AS evidence_group_count,
                     MAX(r.weight) AS max_weight
@@ -745,6 +828,13 @@ class MappingDatabaseBuilder:
             self.conn.execute("DETACH DATABASE ev")
 
         self._build_directional_conflicts()
+
+    def finalize(self, *, built_at: str) -> MappingBuildStats:
+        # A finalization always rebuilds from authoritative evidence and runs
+        # all original integrity checks, independently of provisional refreshes.
+        self._provisional_revision = None
+        self.evidence_conn.execute("DROP INDEX IF EXISTS staging_edge_pair_idx")
+        self._materialize_graph()
 
         stats = MappingBuildStats(
             datasets=self._evidence_scalar("SELECT COUNT(*) FROM datasets"),
@@ -803,42 +893,28 @@ class MappingDatabaseBuilder:
             )
         return stats
 
-    def _build_directional_conflicts(self) -> None:
-        self.conn.executescript(
-            """
-            DROP TABLE IF EXISTS temp.accepted_directions;
-            CREATE TEMP TABLE accepted_directions (
-                source_node INTEGER NOT NULL,
-                target_node INTEGER NOT NULL
-            );
-
-            INSERT INTO accepted_directions
-            SELECT a_node, b_node FROM edges WHERE status='accepted';
-
-            INSERT INTO accepted_directions
-            SELECT b_node, a_node FROM edges WHERE status='accepted';
-
-            CREATE INDEX accepted_directions_source_idx
-                ON accepted_directions(source_node, target_node);
-            """
-        )
-        read_cursor = self.conn.execute(
-            """
-            SELECT source_node, target_provider, GROUP_CONCAT(target_id, char(31))
-            FROM (
-                SELECT DISTINCT
-                    d.source_node AS source_node,
-                    target.provider AS target_provider,
-                    target.external_id AS target_id
-                FROM accepted_directions AS d
-                JOIN nodes AS target ON target.id=d.target_node
-                ORDER BY d.source_node, target.provider, target.external_id
-            )
-            GROUP BY source_node, target_provider
+    def _build_directional_conflicts(self, *, affected: bool = False) -> None:
+        directions = []
+        for source, target in (("a_node", "b_node"), ("b_node", "a_node")):
+            if affected:
+                directions.append(f"""SELECT e.{source},e.{target} FROM changed_sources s
+                    CROSS JOIN edges e ON e.{source}=s.id WHERE e.status='accepted'""")
+            else:
+                directions.append(
+                    f"SELECT {source},{target} FROM edges WHERE status='accepted'"
+                )
+        # Canonical edge pairs and unique provider/ID nodes ensure each
+        # directed neighbor occurs once. No temporary copy, DISTINCT or
+        # secondary index on the entire directed graph is necessary.
+        directed = " UNION ALL ".join(directions)
+        read_cursor = self.conn.execute(f"""
+            WITH directed(source_node,target_node) AS ({directed})
+            SELECT d.source_node,n.provider,GROUP_CONCAT(n.external_id,char(31))
+            FROM directed d JOIN nodes n ON n.id=d.target_node
+            GROUP BY d.source_node,n.provider
             HAVING COUNT(*) > 1
-            ORDER BY source_node, target_provider
-            """
-        )
+            ORDER BY d.source_node,n.provider
+        """)
         write_cursor = self.conn.cursor()
         while True:
             row = read_cursor.fetchone()
@@ -861,7 +937,6 @@ class MappingDatabaseBuilder:
                     "multiple accepted target IDs",
                 ),
             )
-        self.conn.execute("DROP TABLE temp.accepted_directions")
         self.conn.commit()
 
     def _runtime_scalar(self, query: str) -> int:

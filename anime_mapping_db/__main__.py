@@ -50,6 +50,13 @@ def main() -> None:
     package = sub.add_parser("package-release", help="create release assets")
     package.add_argument("--tag", required=True, help="release tag written to manifest")
     package.add_argument("--output", type=Path, default=Path("release"))
+    package.add_argument(
+        "--workers",
+        type=int,
+        choices=(1, 2),
+        default=1,
+        help="bounded parallel packaging workers",
+    )
     package.add_argument("--runtime", type=Path, default=None)
     package.add_argument("--evidence", type=Path, default=None)
     package.add_argument(
@@ -169,6 +176,7 @@ def main() -> None:
         print(json.dumps(stats.as_dict(), ensure_ascii=False, indent=2, sort_keys=True))
         return
     if command == "package-release":
+        logging.basicConfig(level=logging.INFO)
         runtime = args.runtime or mappings_db_path()
         _materialize(runtime)
         manifest = package_release(
@@ -177,6 +185,7 @@ def main() -> None:
             args.output,
             release_tag=args.tag,
             include_modules=args.modules,
+            workers=args.workers,
         )
         print(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True))
         return

@@ -599,7 +599,7 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
 
             # Materialize a provisional runtime graph. Supplemental aggregate rows are
             # allowed to enrich only rows backed by two accepted, conflict-free anchors.
-            builder.finalize(built_at=checked_at)
+            builder.refresh_provisional_graph()
 
             # Phase 2: supplemental aggregates. They never create evidence between
             # pre-existing provider IDs; they only attach new namespaces to trusted anchors.
@@ -633,7 +633,7 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
                         "allanime",
                         *CATALOGUES,
                     }:
-                        builder.finalize(built_at=checked_at)
+                        builder.refresh_provisional_graph()
                     supplemental_importer = SUPPLEMENTAL_IMPORTERS.get(spec.importer)
                     if supplemental_importer is None:
                         raise RuntimeError(
