@@ -579,6 +579,7 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
                         required_loaded.add(spec.name)
                 return record_count
 
+            phase_started = time.monotonic()
             # Phase 1: independent/direct sources establish the accepted graph.
             for index, spec in enumerate(SOURCE_SPECS):
                 if spec.supplemental:
@@ -600,6 +601,11 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
             # Materialize a provisional runtime graph. Supplemental aggregate rows are
             # allowed to enrich only rows backed by two accepted, conflict-free anchors.
             builder.refresh_provisional_graph()
+
+            logging.info(
+                "Build phase direct sources: %.2fs", time.monotonic() - phase_started
+            )
+            phase_started = time.monotonic()
 
             # Phase 2: supplemental aggregates. They never create evidence between
             # pre-existing provider IDs; they only attach new namespaces to trusted anchors.
@@ -707,6 +713,11 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
 
             # Re-materialize with supplemental evidence included.
             stats = builder.finalize(built_at=checked_at)
+            logging.info(
+                "Build phase supplemental sources and canonical graph: %.2fs",
+                time.monotonic() - phase_started,
+            )
+            phase_started = time.monotonic()
             animeon_spec = next(
                 (spec for spec in SOURCE_SPECS if spec.importer == "animeon"), None
             )
@@ -813,6 +824,11 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
             builder.evidence_conn.commit()
 
             wikidata_item = staged.get(WIKIDATA_DATASET)
+            logging.info(
+                "Build phase metadata and provenance: %.2fs",
+                time.monotonic() - phase_started,
+            )
+            phase_started = time.monotonic()
             promotions, proof = enrichment_records(
                 builder.conn,
                 wikidata_item[0] if wikidata_item else None,
@@ -841,6 +857,11 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
                 finalize_registry(builder.conn, runtime=True)
                 builder.conn.commit()
 
+            logging.info(
+                "Build phase scoped enrichment: %.2fs", time.monotonic() - phase_started
+            )
+            phase_started = time.monotonic()
+
             # Scope claims explain existing blocked routes; they must never
             # change accepted edges, conflicts, overrides or AMDB assignments.
             ambiguity = build_ambiguity_index(
@@ -850,6 +871,9 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
                 db_path if snapshot_dir is None else None,
             )
             logging.info("Ambiguous mapping routes: %s", ambiguity)
+            logging.info(
+                "Build phase ambiguity: %.2fs", time.monotonic() - phase_started
+            )
 
         if stats.datasets < len(required_loaded):
             raise RuntimeError(
