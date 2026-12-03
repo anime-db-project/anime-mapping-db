@@ -25,6 +25,7 @@ TITLE_URL_PROFILE = (
 # These are validation rules, not URL-generation templates.
 # Existing aggregate parser handles the ten AOD providers.
 _CARD_PATHS = {
+    "animego.me": ("animego", r"/anime/[a-z0-9][a-z0-9-]{0,240}-([1-9][0-9]*)/?"),
     "anilist.co": ("anilist", r"/anime/([1-9]\d*)(?:/[^/]+)?/?"),
     "simkl.com": ("simkl", r"/anime/([1-9]\d*)(?:/[^/]+)?/?"),
     **{

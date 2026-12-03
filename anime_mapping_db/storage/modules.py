@@ -35,6 +35,7 @@ MODULES = {
         (
             "title_names_packed",
             "title_names",
+            "title_name_language_claims",
             "title_languages",
             "title_source_languages",
         ),

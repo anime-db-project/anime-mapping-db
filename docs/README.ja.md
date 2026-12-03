@@ -178,6 +178,12 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
 - [Shikimori](https://shikimori.io/api/graphql) — GraphQL, ネイティブ API：ID、タイトル、別名.
 - [Kitsu](https://kitsu.io/api/edge/anime) — JSON:API, ネイティブ API：ID、タイトル、別名.
 - [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, ネイティブ API：ID、タイトル、別名.
+- [soruly/anilist-chinese](https://github.com/soruly/anilist-chinese) — AniList ID に対応する中国語タイトルと別名（JSON、対応関係は追加しない）。
+- [AnimeGo](https://animego.me/anime) — 公開作品ページの数値 ID、slug、タイトル、別名、URL、明示された外部参照のみ。実データ確認まではグラフに追加しない。
+
+**言語推定は元の言語を保持する。title_name_language_claims の source_language と language_basis を参照。曖昧な言語は und のまま。**
+
+許可設定：`MAPPINGS_SORULY_CHINESE_TITLES_PERMISSION_CONFIRMED=1`、`MAPPINGS_ANIMEGO_TITLES_PERMISSION_CONFIRMED=1`（必要な許可がある場合のみ）。
 - [AniDB](https://anidb.net/api/anime-titles.xml.gz) — 公式タイトルダンプ.
 - [AniSearch](https://api.anisearch.com) — 既知の ID のみ段階的に収集.
 - [IMDb](https://developer.imdb.com/non-commercial-datasets/) — `title.basics.tsv.gz`, `title.akas.tsv.gz`: 既知のアニメ関連 IMDb ID に限定した公式タイトルダンプ.

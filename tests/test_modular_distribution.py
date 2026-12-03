@@ -284,3 +284,47 @@ class ModularTests(unittest.TestCase):
             )
             self.assertEqual(item["tables"]["runtime.title_names"]["rows"], 2)
             self.assertTrue((self.root / "portable" / item["name"]).is_file())
+
+    def test_inferred_language_packaging_and_module_provenance(self):
+        from anime_mapping_db.language_inference import infer_title_languages
+
+        with closing(sqlite3.connect(self.stage)) as c:
+            c.execute(
+                "UPDATE title_names SET language='und',name='かな',normalized_name='かな' WHERE external_id='009'"
+            )
+            self.assertEqual(infer_title_languages(c), {"script": 1})
+            c.commit()
+        output = self.root / "language-release"
+        manifest = package_release(
+            self.stage, self.ev, output, release_tag="vfixture", include_modules=True
+        )
+        self.assertEqual(len(manifest["modules"]["modules"]), 6)
+        import zstandard
+
+        with (
+            (output / "mappings-evidence.db.zst").open("rb") as src,
+            (output / "mappings-evidence.db").open("wb") as dst,
+        ):
+            zstandard.ZstdDecompressor().copy_stream(src, dst)
+        with open_evidence(
+            output / "mappings-evidence.db", output / "mappings.db"
+        ) as c:
+            self.assertEqual(
+                c.execute(
+                    "SELECT language,source_language,source_field,language_basis FROM title_name_language_claims WHERE external_id='009'"
+                ).fetchone(),
+                ("ja", "und", "title", "script"),
+            )
+        for name in ("names", "registry"):
+            path = output / f"mappings-{name}.db"
+            with path.with_suffix(".db.zst").open("rb") as src, path.open("wb") as dst:
+                zstandard.ZstdDecompressor().copy_stream(src, dst)
+        with open_module(
+            output / "mappings-names.db", output / "mappings-registry.db"
+        ) as c:
+            self.assertEqual(
+                c.execute(
+                    "SELECT language,source_language,source_field,language_basis FROM title_name_language_claims WHERE external_id='009'"
+                ).fetchone(),
+                ("ja", "und", "title", "script"),
+            )

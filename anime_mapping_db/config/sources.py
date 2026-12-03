@@ -474,7 +474,10 @@ for _provider, _display, _url in (
 from anime_mapping_db.config.title_catalogue_specs import CATALOGUES
 
 for _importer, (_provider, _url, _mode) in CATALOGUES.items():
-    _switch = f"MAPPINGS_ENABLE_{_provider.upper()}_TITLES"
+    _source = (
+        "SORULY_CHINESE" if _importer == "titles_soruly_chinese" else _provider.upper()
+    )
+    _switch = f"MAPPINGS_ENABLE_{_source}_TITLES"
     _default = _provider not in {"tmdb_movie", "tmdb_tv"}
     _enabled = (
         _env_bool(_switch, _default)
@@ -485,13 +488,17 @@ for _importer, (_provider, _url, _mode) in CATALOGUES.items():
         continue
     SOURCE_SPECS += (
         MappingSourceSpec(
-            name=f"{_provider.upper()} title and alias catalogue",
+            name="soruly/anilist-chinese"
+            if _importer == "titles_soruly_chinese"
+            else f"{_provider.upper()} title and alias catalogue",
             url=_url,
             importer=_importer,
             required=False,
             license_note=(
                 "Wikidata structured labels and aliases, CC0; known QIDs only."
                 if _provider == "wikidata"
+                else "MIT repository; confirm data redistribution rights separately."
+                if _importer == "titles_soruly_chinese"
                 else "Only IDs and names; explicit provider permission for bulk collection and redistribution required."
             ),
             collection_mode=_mode,
@@ -505,7 +512,7 @@ for _importer, (_provider, _url, _mode) in CATALOGUES.items():
             permission_env=(
                 None
                 if _provider == "wikidata"
-                else f"MAPPINGS_{_provider.upper()}_TITLES_PERMISSION_CONFIRMED"
+                else f"MAPPINGS_{_source}_TITLES_PERMISSION_CONFIRMED"
             ),
             supplemental=True,
             reference_only=True,

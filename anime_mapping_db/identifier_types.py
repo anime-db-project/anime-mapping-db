@@ -9,6 +9,8 @@ from pathlib import Path
 
 # Unknown legacy namespaces are intentionally not assigned a guessed title scope.
 NAMESPACE_TYPES = {
+    "animego": ("animego", "title", "one"),
+    "animego_slug": ("animego", "slug", "many"),
     "animeon": ("animeon", "title", "one"),
     "hikka": ("hikka", "title_slug", "one"),
     "bangumi": ("bangumi", "title", "one"),

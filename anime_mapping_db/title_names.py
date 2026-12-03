@@ -17,6 +17,7 @@ from anime_mapping_db.storage.read_session import ReadSessionMixin
 # Retain the public regex export used by collectors and older integrations.
 from anime_mapping_db.config.title_languages import LANGUAGE_TAG as LANGUAGE_TAG
 from anime_mapping_db.config.title_languages import canonical_language
+from anime_mapping_db.language_inference import MARKER, original_claim
 
 # AOD already includes names in its existing downloadable JSONL snapshot.
 # Native API collectors project only name fields alongside their IDs.
@@ -241,12 +242,14 @@ def write_title_names(
                         (
                             provider,
                             external,
-                            canonical_language(language, importer=importer),
+                            canonical_language(
+                                original_claim(language, field)[0], importer=importer
+                            ),
                             kind,
                             name,
                             normalized,
                             source,
-                            field,
+                            original_claim(language, field)[1],
                         )
                         for provider, external, language, kind, name, normalized, source, field in prior.execute(
                             "SELECT * FROM title_names WHERE dataset=?", (dataset,)
@@ -271,6 +274,7 @@ def write_title_names(
                     or kind not in ("primary", "original", "alias")
                     or not isinstance(field, str)
                     or not 1 <= len(field) <= 100
+                    or MARKER in field
                 ):
                     continue
                 yield (

@@ -191,6 +191,12 @@ During rebuilds, existing anchors are retained for matching or enriched entities
 - [Shikimori](https://shikimori.io/api/graphql) — GraphQL ID and localized names, synonyms.
 - [Kitsu](https://kitsu.io/api/edge/anime) — JSON:API title fields, aliases and explicit mappings.
 - [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL title fields, aliases and MAL ID; mass collection prohibited without explicit permission.
+- [soruly/anilist-chinese](https://github.com/soruly/anilist-chinese) — Chinese titles and synonyms by AniList ID (JSON dump; no new mapping edges).
+- [AnimeGo](https://animego.me/anime) — Public title cards: numeric ID, slug, names, aliases, URL and explicit external references only. Graph promotion disabled until live verification.
+
+**Language inference retains reported labels: title_name_language_claims exposes source_language and language_basis. Unresolved or conflicting languages remain und.**
+
+Permission: `MAPPINGS_SORULY_CHINESE_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEGO_TITLES_PERMISSION_CONFIRMED=1` (only with applicable authorization).
 - [AniDB](https://anidb.net/api/anime-titles.xml.gz) — official multilingual title dump.
 - [AniSearch](https://api.anisearch.com) — targeted metadata projection for known IDs; incremental, not a discovered complete catalogue.
 - [IMDb](https://developer.imdb.com/non-commercial-datasets/) — official title.basics and title.akas dumps restricted to existing anime-associated IMDb IDs; title.ratings (used by the bot) contains no names.

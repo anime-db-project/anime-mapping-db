@@ -847,6 +847,46 @@ def fetch_seeded_titles(
     return validate_catalogue(list(rows.values()))
 
 
+def project_soruly_chinese(payload: object) -> list[dict]:
+    """The Chinese field is a locale, not a guarantee of script or language."""
+    import unicodedata
+
+    if not isinstance(payload, list) or not payload:
+        raise ValueError("Empty soruly catalogue")
+    rows = []
+    for item in payload:
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("title"), str)
+            or not isinstance(item.get("synonyms"), list)
+            or not all(isinstance(v, str) for v in item["synonyms"])
+        ):
+            raise ValueError("Invalid soruly title row")
+        names = project_names(
+            item, (("title", "und", "primary"), ("synonyms", "und", "alias"))
+        )
+        for claim in names:
+            text = claim["name"]
+            # Chinese locale supplies context for Han text; Latin-only titles
+            # or explicit kana/Hangul remain unlabelled for inference.
+            letters = [
+                unicodedata.name(ch, "")
+                for ch in text
+                if unicodedata.category(ch).startswith("L")
+            ]
+            if any(x.startswith("CJK UNIFIED IDEOGRAPH") for x in letters) and all(
+                x.startswith(
+                    ("CJK UNIFIED IDEOGRAPH", "CJK COMPATIBILITY IDEOGRAPH", "LATIN")
+                )
+                for x in letters
+            ):
+                claim["language"] = "zh"
+        if not names or not any(c["kind"] == "primary" for c in names):
+            raise ValueError("Missing soruly primary title")
+        rows.append(_row("anilist", item.get("id"), names))
+    return validate_catalogue(rows)
+
+
 def download_catalogue(
     importer: str,
     url: str,
@@ -856,10 +896,12 @@ def download_catalogue(
     previous_path: Path | None = None,
 ) -> None:
     provider, expected, _mode = CATALOGUES[importer]
+    source = (
+        "SORULY_CHINESE" if importer == "titles_soruly_chinese" else provider.upper()
+    )
     if url != expected or (
         provider != "wikidata"
-        and os.environ.get(f"MAPPINGS_{provider.upper()}_TITLES_PERMISSION_CONFIRMED")
-        != "1"
+        and os.environ.get(f"MAPPINGS_{source}_TITLES_PERMISSION_CONFIRMED") != "1"
     ):
         raise ValueError(
             "Direct title catalogue requires confirmed collection and distribution permission"
@@ -885,7 +927,17 @@ def download_catalogue(
     with httpx.Client(
         timeout=timeout, follow_redirects=False, headers=headers
     ) as client:
-        if provider == "bangumi":
+        if importer == "titles_soruly_chinese":
+            response = client.get(url)
+            response.raise_for_status()
+            if len(response.content) > 8 * 1024 * 1024:
+                raise ValueError("Soruly dump exceeds size budget")
+            rows = project_soruly_chinese(response.json())
+        elif importer == "titles_animego":
+            from anime_mapping_db.collectors.animego import fetch_animego
+
+            rows = fetch_animego(client, url)
+        elif provider == "bangumi":
             rows = fetch_bangumi(client, url, target)
         elif provider in {"hikka", "animethemes", "simkl", "tmdb_movie", "tmdb_tv"}:
             prior = (
@@ -935,6 +987,8 @@ def download_catalogue(
 def import_catalogue(importer: str, path: Path, conn: sqlite3.Connection):
     provider = CATALOGUES[importer][0]
     rows = validate_catalogue(json.loads(path.read_text("utf-8")))
+    if importer in {"titles_soruly_chinese", "titles_animego"}:
+        return
     if provider in (
         "shikimori",
         "anilist",
@@ -996,7 +1050,11 @@ def write_catalogue(
             with closing(
                 sqlite3.connect(previous_db.resolve().as_uri() + "?mode=ro", uri=True)
             ) as prior:
-                for table in ("title_catalogue_ids", "title_catalogue_references"):
+                for table in (
+                    "title_catalogue_ids",
+                    "title_catalogue_references",
+                    *(("identifier_aliases",) if importer == "titles_animego" else ()),
+                ):
                     if prior.execute(
                         "SELECT 1 FROM sqlite_master WHERE type IN ('table','view') AND name=?",
                         (table,),
@@ -1019,6 +1077,22 @@ def write_catalogue(
         "INSERT OR IGNORE INTO title_catalogue_ids VALUES (?, ?, ?)",
         ((provider, str(row["id"]), dataset) for row in rows),
     )
+
+    if importer == "titles_animego":
+        from anime_mapping_db.collectors.animego import card
+
+        for row in rows:
+            claims = row.get("title_urls", [])
+            for claim in claims:
+                if (
+                    claim.get("provider") == "animego"
+                    and (parsed := card(claim.get("url", "")))
+                    and parsed[:2] == (row["id"], row.get("slug"))
+                ):
+                    conn.execute(
+                        "INSERT OR IGNORE INTO identifier_aliases VALUES('animego_slug',?,'animego',?,'current',?)",
+                        (row["slug"], row["id"], dataset),
+                    )
 
     def references():
         for row in rows:

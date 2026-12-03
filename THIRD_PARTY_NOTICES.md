@@ -47,6 +47,33 @@ For the project-wide distinction between Apache-2.0 source code and generated da
 | animap.id | Supplemental | [Mapping export](https://animap.id/docs/map), [data attribution](https://animap.id/). Public single-request AOD-style export; upstream data rights and attribution apply, including AniDB CC BY-NC-SA 4.0. Only explicit catalogue IDs, no metadata. Disable via `MAPPINGS_ENABLE_ANIMAP_ID=0`. |
 | athanasso/anime-offline-database | Supplemental | [Repository and dataset licence](https://github.com/athanasso/anime-offline-database), ODbL-1.0. Derived from Fribb and other providers; not an independent vote for existing mappings. Disable via `MAPPINGS_ENABLE_ATHANASSO=0`. |
 
+| Source | Role | Licensing / attribution note |
+| --- | --- | --- |
+| soruly/anilist-chinese | Optional reference-only | [MIT-licensed repository](https://github.com/soruly/anilist-chinese/blob/master/LICENSE), copyright (c) 2018 soruly. The published Chinese-title JSON is imported by AniList ID, not via AniList API; confirm data redistribution rights before enabling. No mapping evidence or inferred script variants. |
+| AnimeGo | Optional reference-only | [Public catalogue](https://animego.me/anime), access and redistribution require explicit permission. Respect robots.txt, request pacing and failure stops; no video, embed, search API, accounts, descriptions or artwork. Numeric IDs, slug aliases and title-level metadata only. External references remain scoped pending live verification. |
+
+### soruly/anilist-chinese — MIT notice
+
+Copyright (c) 2018 soruly
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 ## Supplemental lineage policy
 
 AnimeAPI, media-index and AnimeAggregations contain data that can overlap with direct sources already used by Anime Mapping DB. Wikidata multi-ID is intentionally conservative because one Wikidata item can still represent a franchise/season concept differently from another catalogue. These sources therefore run only after the direct-source graph has been finalized once.

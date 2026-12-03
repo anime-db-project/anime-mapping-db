@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 
 # Versioned independently of the physical SQLite storage format.
-TITLE_LANGUAGE_PROFILE = "base-language-script-v1"
+TITLE_LANGUAGE_PROFILE = "base-language-evidence-v2"
 
 LANGUAGE_TAG = re.compile(
     r"[a-z]{2,8}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?(?:-[a-z0-9]{4,8})*(?:-[a-z0-9](?:-[a-z0-9]{2,8})+)*"

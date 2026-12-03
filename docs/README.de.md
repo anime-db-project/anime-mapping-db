@@ -178,6 +178,12 @@ Bei Neubauten bleiben Anker für unveränderte oder erweiterte Einheiten erhalte
 - [Shikimori](https://shikimori.io/api/graphql) — GraphQL, native API; IDs, Titel und Alternativtitel.
 - [Kitsu](https://kitsu.io/api/edge/anime) — JSON:API, native API; IDs, Titel und Alternativtitel.
 - [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, native API; IDs, Titel und Alternativtitel.
+- [soruly/anilist-chinese](https://github.com/soruly/anilist-chinese) — Chinesische Titel und Synonyme zu AniList-IDs (JSON-Dump, keine neuen Graphkanten).
+- [AnimeGo](https://animego.me/anime) — Öffentliche Titelseiten: numerische ID, Slug, Namen, Aliase, URL und explizite Verweise. Graphübernahme erst nach Live-Prüfung.
+
+**Die Spracherkennung bewahrt die ursprünglichen Angaben: title_name_language_claims enthält source_language und language_basis. Unklare Sprachen bleiben und.**
+
+Berechtigungen: `MAPPINGS_SORULY_CHINESE_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEGO_TITLES_PERMISSION_CONFIRMED=1` (nur mit entsprechender Genehmigung).
 - [AniDB](https://anidb.net/api/anime-titles.xml.gz) — offizieller Titeldump.
 - [AniSearch](https://api.anisearch.com) — nur bekannte IDs, schrittweise.
 - [IMDb](https://developer.imdb.com/non-commercial-datasets/) — `title.basics.tsv.gz`, `title.akas.tsv.gz`: offizielle Titeldumps nur für bekannte IMDb-IDs von Anime.

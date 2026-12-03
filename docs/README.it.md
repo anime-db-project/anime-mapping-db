@@ -178,6 +178,12 @@ Le ricompilazioni mantengono gli anchor delle entità riconosciute. Le fusioni v
 - [Shikimori](https://shikimori.io/api/graphql) — GraphQL, API nativa; ID, titoli e alias.
 - [Kitsu](https://kitsu.io/api/edge/anime) — JSON:API, API nativa; ID, titoli e alias.
 - [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, API nativa; ID, titoli e alias.
+- [soruly/anilist-chinese](https://github.com/soruly/anilist-chinese) — Titoli e sinonimi cinesi per ID AniList (JSON, senza nuovi archi).
+- [AnimeGo](https://animego.me/anime) — Schede pubbliche: ID numerico, slug, titoli, alias, URL e riferimenti espliciti. Nessuna promozione nel grafo prima della verifica dal vivo.
+
+**L’inferenza conserva le etichette originali: title_name_language_claims espone source_language e language_basis. Le lingue dubbie restano und.**
+
+Permessi: `MAPPINGS_SORULY_CHINESE_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEGO_TITLES_PERMISSION_CONFIRMED=1` (solo con le autorizzazioni necessarie).
 - [AniDB](https://anidb.net/api/anime-titles.xml.gz) — dump ufficiale dei titoli.
 - [AniSearch](https://api.anisearch.com) — solo ID noti, in modo incrementale.
 - [IMDb](https://developer.imdb.com/non-commercial-datasets/) — `title.basics.tsv.gz`, `title.akas.tsv.gz`: dump ufficiali dei titoli limitati agli ID IMDb di anime noti.

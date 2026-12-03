@@ -42,6 +42,7 @@ SHARED_OBJECTS = (
 )
 PAIR_TABLES = ("metadata", "datasets", "evidence_groups", "records", "record_nodes")
 SHARED_VIEWS = (
+    "title_name_language_claims",
     "title_languages",
     "title_source_languages",
     "title_urls",
