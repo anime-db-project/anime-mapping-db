@@ -167,3 +167,78 @@ def compact_identities(conn: sqlite3.Connection) -> None:
     finally:
         conn.execute("RELEASE compact_identities")
         conn.execute(f"PRAGMA legacy_alter_table={legacy}")
+
+
+def identity_fk_parent(conn: sqlite3.Connection) -> str:
+    return "identity_values" if _table(conn, "identity_values") else DICTIONARY
+
+
+def compact_native_ids(conn: sqlite3.Connection) -> None:
+    """Encode namespaces and exact decimal strings, keeping the logical TEXT ID.
+
+    The generated text column is indexed, so existing equality, ordering and
+    joins use the original string semantics. No lexical normalization occurs.
+    """
+    if not _table(conn, DICTIONARY):
+        return
+    if conn.execute("PRAGMA foreign_keys").fetchone()[0]:
+        raise RuntimeError("Identity encoding requires a disposable release connection")
+    legacy = conn.execute("PRAGMA legacy_alter_table").fetchone()[0]
+    conn.execute("PRAGMA legacy_alter_table=ON")
+    conn.execute("SAVEPOINT compact_native_ids")
+    try:
+        conn.execute("""CREATE TABLE identity_namespace_dictionary(
+            id INTEGER PRIMARY KEY,provider TEXT NOT NULL UNIQUE)""")
+        conn.execute(f"""INSERT INTO identity_namespace_dictionary(provider)
+            SELECT DISTINCT provider FROM {DICTIONARY} ORDER BY provider""")
+        conn.execute("""CREATE TABLE identity_values(
+            id INTEGER PRIMARY KEY,
+            namespace_id INTEGER NOT NULL REFERENCES identity_namespace_dictionary(id),
+            native_value BLOB NOT NULL CHECK(typeof(native_value) IN ('integer','text')),
+            external_id TEXT GENERATED ALWAYS AS (CAST(native_value AS TEXT)) VIRTUAL NOT NULL)""")
+        conn.execute(f"""INSERT INTO identity_values(id,namespace_id,native_value)
+            SELECT d.id,n.id,
+            CASE WHEN d.external_id=CAST(CAST(d.external_id AS INTEGER) AS TEXT)
+            THEN CAST(d.external_id AS INTEGER) ELSE d.external_id END
+            FROM {DICTIONARY} d JOIN identity_namespace_dictionary n USING(provider)""")
+        conn.execute(
+            "CREATE UNIQUE INDEX identity_namespace_lookup ON identity_values(namespace_id,external_id)"
+        )
+        decoded = """SELECT v.id,n.provider,v.external_id FROM identity_values v
+            JOIN identity_namespace_dictionary n ON n.id=v.namespace_id"""
+        _assert_same(
+            conn,
+            f"SELECT id,provider,external_id FROM {DICTIONARY}",
+            decoded,
+            DICTIONARY,
+        )
+        # Repoint only FKs to the old physical dictionary. Other views keep
+        # referring to the original logical name. All node numbers are stable.
+        tables = conn.execute(
+            "SELECT name,sql FROM main.sqlite_master WHERE type='table' AND sql IS NOT NULL ORDER BY name"
+        ).fetchall()
+        for table, ddl in tables:
+            if not any(
+                r[2] == DICTIONARY
+                for r in conn.execute(f"PRAGMA main.foreign_key_list({_q(table)})")
+            ):
+                continue
+            ddl = re.sub(
+                r'\bREFERENCES\s+"?metadata_identity_dictionary"?\s*\(',
+                "REFERENCES identity_values(",
+                ddl,
+                flags=re.IGNORECASE,
+            )
+            _rebuild(conn, table, ddl, "x.*")
+        conn.execute(f"DROP TABLE {DICTIONARY}")
+        conn.execute(f"CREATE VIEW {DICTIONARY} AS {decoded}")
+        if errors := conn.execute("PRAGMA main.foreign_key_check").fetchmany(5):
+            raise RuntimeError(
+                f"Native identity encoding foreign keys failed: {errors}"
+            )
+    except BaseException:
+        conn.execute("ROLLBACK TO compact_native_ids")
+        raise
+    finally:
+        conn.execute("RELEASE compact_native_ids")
+        conn.execute(f"PRAGMA legacy_alter_table={legacy}")

@@ -131,3 +131,94 @@ class SharedIdentityTests(unittest.TestCase):
                 MappingResolver(core).resolve({"mal": "1"}),
                 MappingResolver(stage).resolve({"mal": "1"}),
             )
+
+    def test_native_value_roundtrip_and_lexical_identity(self):
+        from anime_mapping_db.storage.identity_storage import compact_native_ids
+
+        # Exact byte-level strings: no coercion of leading zeros, signs,
+        # out-of-range integers, decimal points, case or Unicode digits.
+        values = (
+            "0",
+            "1",
+            "01",
+            "001",
+            "10",
+            "2",
+            "-1",
+            "-0",
+            "+1",
+            "1.0",
+            "1e2",
+            "9223372036854775807",
+            "9223372036854775808",
+            "-9223372036854775808",
+            "-9223372036854775809",
+            "ABC",
+            "abc",
+            "١٢",
+            "１２",
+            " 1",
+            "1 ",
+            "tt001",
+        )
+        with closing(sqlite3.connect(":memory:")) as c:
+            c.executescript("""
+                CREATE TABLE metadata_identity_dictionary(
+                    id INTEGER PRIMARY KEY,provider TEXT NOT NULL,external_id TEXT NOT NULL,
+                    UNIQUE(provider,external_id));
+                CREATE TABLE graph_node_ids(id INTEGER PRIMARY KEY REFERENCES metadata_identity_dictionary(id));
+                CREATE VIEW nodes AS SELECT d.id,d.provider,d.external_id
+                    FROM metadata_identity_dictionary d JOIN graph_node_ids g ON g.id=d.id;
+            """)
+            c.executemany(
+                "INSERT INTO metadata_identity_dictionary(provider,external_id) VALUES('fixture',?)",
+                ((v,) for v in values),
+            )
+            c.execute(
+                "INSERT INTO graph_node_ids SELECT id FROM metadata_identity_dictionary"
+            )
+            before = c.execute(
+                "SELECT id,provider,external_id FROM nodes ORDER BY provider,external_id"
+            ).fetchall()
+            compact_native_ids(c)
+            self.assertEqual(
+                c.execute(
+                    "SELECT id,provider,external_id FROM nodes ORDER BY provider,external_id"
+                ).fetchall(),
+                before,
+            )
+            self.assertEqual(
+                c.execute(
+                    "SELECT external_id FROM identity_values WHERE typeof(native_value)='integer' ORDER BY external_id"
+                ).fetchall(),
+                [
+                    (v,)
+                    for v in sorted(
+                        (
+                            "0",
+                            "1",
+                            "2",
+                            "10",
+                            "-1",
+                            "9223372036854775807",
+                            "-9223372036854775808",
+                        )
+                    )
+                ],
+            )
+            for i, provider, value in before:
+                self.assertEqual(
+                    c.execute(
+                        "SELECT id FROM nodes WHERE provider=? AND external_id=?",
+                        (provider, value),
+                    ).fetchall(),
+                    [(i,)],
+                )
+            self.assertEqual(c.execute("PRAGMA foreign_key_check").fetchall(), [])
+            compact_native_ids(c)
+            self.assertEqual(
+                c.execute(
+                    "SELECT id,provider,external_id FROM nodes ORDER BY provider,external_id"
+                ).fetchall(),
+                before,
+            )

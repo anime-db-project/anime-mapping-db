@@ -534,7 +534,7 @@ def package_release(
             "evidence_layout": EVIDENCE_LAYOUT,
             "metadata_storage": "dictionary-encoded-v7",
             "scope_storage": "scope-dictionaries-v1",
-            "identity_storage": "shared-dictionary-graph-membership-v1",
+            "identity_storage": "native-values-namespace-dictionary-v1",
             "sqlite_compression": {
                 "format": "zstd",
                 "level": SQLITE_ZSTD_LEVEL,

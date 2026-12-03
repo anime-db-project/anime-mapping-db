@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import sqlite3
 
-from anime_mapping_db.storage.identity_storage import _assert_same, graph_fk_parent
+from anime_mapping_db.storage.identity_storage import (
+    _assert_same,
+    graph_fk_parent,
+    identity_fk_parent,
+)
 
 
 def _table(conn, name):
@@ -25,7 +29,9 @@ def _replace(conn, table, decoded):
 def compact_scoped_links(conn):
     if not (
         _table(conn, "scoped_anchor_link_claims")
-        and _table(conn, "metadata_identity_dictionary")
+        and conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='metadata_identity_dictionary' AND type IN ('table','view')"
+        ).fetchone()
     ):
         return
     conn.execute("""CREATE TABLE scoped_claim_dictionary(
@@ -33,8 +39,8 @@ def compact_scoped_links(conn):
         UNIQUE(lineage,relation_scope))""")
     conn.execute("""INSERT INTO scoped_claim_dictionary(lineage,relation_scope)
         SELECT DISTINCT lineage,relation_scope FROM scoped_anchor_link_claims ORDER BY 1,2""")
-    conn.execute("""CREATE TABLE scoped_anchor_link_claims_packed(
-        identity_id INTEGER NOT NULL REFERENCES metadata_identity_dictionary(id),
+    conn.execute(f"""CREATE TABLE scoped_anchor_link_claims_packed(
+        identity_id INTEGER NOT NULL REFERENCES {identity_fk_parent(conn)}(id),
         anchor_id INTEGER NOT NULL,
         claim_id INTEGER NOT NULL REFERENCES scoped_claim_dictionary(id),
         PRIMARY KEY(identity_id,anchor_id,claim_id)) WITHOUT ROWID""")
