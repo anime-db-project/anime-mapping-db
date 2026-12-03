@@ -532,7 +532,8 @@ def package_release(
             "runtime_edge_lookup": "metric-dictionary-plus-reverse",
             "evidence_edge_storage": "paired-record-nodes",
             "evidence_layout": EVIDENCE_LAYOUT,
-            "metadata_storage": "dictionary-encoded-v6",
+            "metadata_storage": "dictionary-encoded-v7",
+            "scope_storage": "scope-dictionaries-v1",
             "identity_storage": "shared-dictionary-graph-membership-v1",
             "sqlite_compression": {
                 "format": "zstd",

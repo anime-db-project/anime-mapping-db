@@ -13,12 +13,13 @@ from anime_mapping_db.storage.metadata_storage import (
 )
 from anime_mapping_db.storage.graph_storage import compact_edges
 from anime_mapping_db.storage.identity_storage import compact_identities
+from anime_mapping_db.storage.scope_storage import compact_scopes_and_text
 from anime_mapping_db.title_names import create_title_names
 from anime_mapping_db.title_urls import create_url_tables
 from anime_mapping_db.collectors.title_catalogues import create_catalogue_tables
 from anime_mapping_db.source_references import create_kodik_tables
 
-STORAGE_PROFILE = "compact-v8"
+STORAGE_PROFILE = "compact-v9"
 
 
 def _verify(path: Path) -> None:
@@ -61,6 +62,7 @@ def compact_runtime_database(source: Path, destination: Path) -> None:
         compact_catalogue_memberships(conn)
         compact_name_claims(conn)
         compact_identities(conn)
+        compact_scopes_and_text(conn)
         conn.execute("ANALYZE")
         conn.commit()
         conn.execute("VACUUM")

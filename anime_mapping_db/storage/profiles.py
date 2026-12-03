@@ -102,6 +102,15 @@ def _copy_profile(
                 tables = tuple(t for t in tables if t != "edges")
                 tables = (*tables, "edge_metric_dictionary", "edges_packed")
                 views = (*views, "edges")
+            if aliases and schema.get("ambiguity_scope_claims", ("", ""))[0] == "view":
+                tables = tuple(t for t in tables if t != "ambiguity_scope_claims")
+                tables = (
+                    *tables,
+                    "ambiguity_scope_dictionary",
+                    "ambiguity_range_dictionary",
+                    "ambiguity_scope_claims_packed",
+                )
+                views = (*views, "ambiguity_scope_claims")
             shared_nodes = aliases and schema["nodes"][0] == "view"
             copied = []
             # Preserve the source table's DDL and all its explicit indexes.
