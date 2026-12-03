@@ -9,6 +9,11 @@ from contextlib import closing
 from pathlib import Path
 
 from anime_mapping_db.ambiguity import ambiguity_summary
+from anime_mapping_db.reporting.markdown import (
+    HARDWARE_NOTE,
+    details_start,
+    details_end,
+)
 from anime_mapping_db.storage.paired_evidence import open_evidence
 
 
@@ -595,6 +600,8 @@ def render(report: dict) -> str:
             f"Warm-cache sequential lookups; {perf['environment']}, "
             f"{perf['sampled_ids']} IDs × {perf['rounds']} rounds. Not API latency.",
             "",
+            HARDWARE_NOTE,
+            "",
             "Full machine-readable coverage: statistics.json. Provenance: manifest.json. "
             "Verify assets against SHA256SUMS.",
         ]
@@ -632,7 +639,21 @@ def render(report: dict) -> str:
                     f"{values['mean_ms']:.4f} | {values['p95_ms']:.4f} | "
                     f"{values['p99_ms']:.4f} | {values['lookups_per_second']:,.0f} |"
                 )
-    return "\n".join(lines) + "\n"
+    # Keep the overview visible, wrap each later major section without
+    # removing any rows or changing the machine-readable report.
+    collapsed = []
+    opened = False
+    for line in lines:
+        if line.startswith("## ") and line != "## Database overview":
+            if opened:
+                collapsed.extend(details_end())
+            collapsed.extend(details_start(line[3:]))
+            opened = True
+        else:
+            collapsed.append(line)
+    if opened:
+        collapsed.extend(details_end())
+    return "\n".join(collapsed).rstrip() + "\n"
 
 
 def main() -> None:
