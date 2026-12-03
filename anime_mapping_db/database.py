@@ -2,12 +2,18 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
 from contextlib import closing
 from anime_mapping_db.config import MappingSourceSpec, mappings_db_path
+from anime_mapping_db.storage.paired_evidence import (
+    is_paired,
+    edge_sql,
+    validate_attached_pair,
+)
 
 SCHEMA_VERSION = 3
 
@@ -69,7 +75,9 @@ class MappingDatabaseBuilder:
         self.conn.execute("PRAGMA temp_store=FILE")
         self.conn.execute("PRAGMA foreign_keys=ON")
 
-        self.evidence_conn = sqlite3.connect(self.evidence_path)
+        self.evidence_conn = sqlite3.connect(
+            self.evidence_path.resolve().as_uri(), uri=True
+        )
         self.evidence_conn.execute("PRAGMA journal_mode=OFF")
         self.evidence_conn.execute("PRAGMA synchronous=OFF")
         self.evidence_conn.execute("PRAGMA temp_store=FILE")
@@ -77,6 +85,7 @@ class MappingDatabaseBuilder:
 
         self._node_cache: dict[tuple[str, str], int] = {}
         self._group_cache: dict[str, int] = {}
+        self._validated_evidence_pairs: set[tuple] = set()
         self._create_runtime_schema()
         self._create_evidence_schema()
 
@@ -332,7 +341,7 @@ class MappingDatabaseBuilder:
 
         group_id = self._group_id(record.evidence_group)
         weight = max(0, min(int(record.weight), 100))
-        self.evidence_conn.execute(
+        inserted_record = self.evidence_conn.execute(
             """
             INSERT OR IGNORE INTO records(
                 dataset_id, record_key, evidence_group_id, weight
@@ -350,6 +359,27 @@ class MappingDatabaseBuilder:
         if row is None:
             raise RuntimeError("Could not allocate mapping evidence record")
         record_id = int(row[0])
+        if inserted_record.rowcount == 0:
+            previous_weight = self.evidence_conn.execute(
+                "SELECT weight FROM records WHERE id=?", (record_id,)
+            ).fetchone()[0]
+            actual_pairs = set(
+                self.evidence_conn.execute(
+                    "SELECT a_node,b_node FROM edge_evidence WHERE record_id=?",
+                    (record_id,),
+                )
+            )
+            expected_pairs = {
+                tuple(sorted((left_node, right_node)))
+                for left_index, (left_provider, _, left_node) in enumerate(clean_nodes)
+                for right_provider, _, right_node in clean_nodes[left_index + 1 :]
+                if left_provider != right_provider
+            }
+            if previous_weight != weight or actual_pairs != expected_pairs:
+                raise ValueError(
+                    f"Conflicting duplicate evidence key: {record.record_key!r}"
+                )
+            return False
 
         inserted = False
         for left_index, (left_provider, _left_external_id, left_node) in enumerate(
@@ -377,13 +407,18 @@ class MappingDatabaseBuilder:
         dataset_name: str,
         *,
         checked_at: str | None = None,
+        source_runtime_path: Path | None = None,
     ) -> int:
         """Copy a normalized v3 evidence dataset into a new atomic rebuild."""
 
         source_path = Path(source_path)
         if not source_path.is_file():
             return 0
-        source_uri = source_path.resolve().as_posix()
+        source_uri = source_path.resolve().as_uri() + "?mode=ro"
+        paired = False
+        runtime_attached = False
+        nodes_table = "source_db.nodes"
+        edge_table = "source_db.edge_evidence"
         try:
             self.evidence_conn.execute("ATTACH DATABASE ? AS source_db", (source_uri,))
             schema_row = self.evidence_conn.execute(
@@ -394,6 +429,41 @@ class MappingDatabaseBuilder:
             ).fetchone()
             if schema_row is None:
                 return 0
+            paired = is_paired(self.evidence_conn, "source_db")
+            if paired:
+                runtime = (
+                    Path(source_runtime_path)
+                    if source_runtime_path is not None
+                    else source_path.with_name("mappings.db")
+                )
+                if not runtime.is_file():
+                    raise RuntimeError(
+                        "Paired evidence requires its matching runtime for rebuilding"
+                    )
+                self.evidence_conn.execute(
+                    "ATTACH DATABASE ? AS source_runtime",
+                    (runtime.resolve().as_uri() + "?mode=ro",),
+                )
+                runtime_attached = True
+                key = (
+                    source_path.resolve(),
+                    source_path.stat().st_mtime_ns,
+                    runtime.resolve(),
+                    runtime.stat().st_mtime_ns,
+                )
+                validate_attached_pair(
+                    self.evidence_conn,
+                    "source_db",
+                    "source_runtime",
+                    verify_nodes=key not in self._validated_evidence_pairs,
+                )
+                self._validated_evidence_pairs.add(key)
+                self.evidence_conn.execute(
+                    "CREATE TEMP VIEW source_paired_edges AS "
+                    + edge_sql("source_db", "source_runtime")
+                )
+                nodes_table = "source_runtime.nodes"
+                edge_table = "temp.source_paired_edges"
             row = self.evidence_conn.execute(
                 """
                 SELECT id, source_url, importer, license_note, sha256,
@@ -445,19 +515,19 @@ class MappingDatabaseBuilder:
                 (source_dataset_id,),
             )
             self.evidence_conn.execute(
-                """
+                f"""
                 INSERT OR IGNORE INTO nodes(provider, external_id)
                 SELECT n.provider, n.external_id
-                FROM source_db.nodes AS n
+                FROM {nodes_table} AS n
                 JOIN (
                     SELECT ee.a_node AS node_id
-                    FROM source_db.edge_evidence AS ee
+                    FROM {edge_table} AS ee
                     JOIN source_db.records AS r ON r.id=ee.record_id
                     JOIN source_db.evidence_groups AS g ON g.id=r.evidence_group_id
                     WHERE r.dataset_id=? AND g.name NOT IN ('wikidata-movie-corroborated','shikimori-worldart-corroborated')
                     UNION
                     SELECT ee.b_node AS node_id
-                    FROM source_db.edge_evidence AS ee
+                    FROM {edge_table} AS ee
                     JOIN source_db.records AS r ON r.id=ee.record_id
                     JOIN source_db.evidence_groups AS g ON g.id=r.evidence_group_id
                     WHERE r.dataset_id=? AND g.name NOT IN ('wikidata-movie-corroborated','shikimori-worldart-corroborated')
@@ -479,13 +549,13 @@ class MappingDatabaseBuilder:
                 (destination_dataset_id, source_dataset_id),
             )
             self.evidence_conn.execute(
-                """
+                f"""
                 INSERT OR IGNORE INTO edge_evidence(record_id, a_node, b_node)
                 SELECT
                     dr.id,
                     CASE WHEN da.id < db.id THEN da.id ELSE db.id END,
                     CASE WHEN da.id < db.id THEN db.id ELSE da.id END
-                FROM source_db.edge_evidence AS se
+                FROM {edge_table} AS se
                 JOIN source_db.records AS sr ON sr.id=se.record_id
                 JOIN source_db.evidence_groups AS sg ON sg.id=sr.evidence_group_id
                 JOIN evidence_groups AS dg ON dg.name=sg.name
@@ -493,8 +563,8 @@ class MappingDatabaseBuilder:
                   ON dr.dataset_id=?
                  AND dr.record_key=sr.record_key
                  AND dr.evidence_group_id=dg.id
-                JOIN source_db.nodes AS sa ON sa.id=se.a_node
-                JOIN source_db.nodes AS sb ON sb.id=se.b_node
+                JOIN {nodes_table} AS sa ON sa.id=se.a_node
+                JOIN {nodes_table} AS sb ON sb.id=se.b_node
                 JOIN nodes AS da
                   ON da.provider=sa.provider AND da.external_id=sa.external_id
                 JOIN nodes AS db
@@ -519,8 +589,15 @@ class MappingDatabaseBuilder:
             return copied
         except sqlite3.OperationalError:
             self.evidence_conn.rollback()
+            if paired:
+                raise
             return 0
         finally:
+            if runtime_attached:
+                self.evidence_conn.execute(
+                    "DROP VIEW IF EXISTS temp.source_paired_edges"
+                )
+                self.evidence_conn.execute("DETACH DATABASE source_runtime")
             try:
                 self.evidence_conn.execute("DETACH DATABASE source_db")
             except sqlite3.OperationalError:
@@ -592,6 +669,7 @@ class MappingDatabaseBuilder:
 
         runtime_values = {
             "built_at": built_at,
+            "build_id": uuid.uuid4().hex,
             "schema_version": str(SCHEMA_VERSION),
             "database_role": "runtime",
             "datasets": str(stats.datasets),

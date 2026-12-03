@@ -588,6 +588,12 @@ def render_stats(
     else:
         if int(performance["database_bytes"]) != int(assets["runtime"]["size"]):
             raise ValueError("Benchmark file belongs to a different runtime asset")
+        if performance.get("database_sha256") is not None and performance[
+            "database_sha256"
+        ] != assets["runtime"].get("sha256"):
+            raise ValueError("Benchmark checksum belongs to a different runtime asset")
+        if manifest.get("build_id") and not performance.get("database_sha256"):
+            raise ValueError("New release benchmark must include its database checksum")
         label = t["speed"]
         vals = [
             f"{float(performance[k]):.3f} ms"

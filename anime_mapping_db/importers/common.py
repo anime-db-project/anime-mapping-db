@@ -20,7 +20,7 @@ def values(value: Any, *, numeric: bool = False) -> tuple[str, ...]:
     seen: set[str] = set()
     for raw in raw_values:
         text = str(raw or "").strip()
-        if numeric and not text.isdigit():
+        if numeric and not (text.isascii() and text.isdecimal()):
             continue
         if text and text.casefold() not in {
             "none",

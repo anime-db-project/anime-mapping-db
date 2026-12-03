@@ -248,3 +248,72 @@ def compact_catalogue_memberships(conn: sqlite3.Connection) -> None:
         "JOIN metadata_dataset_dictionary d ON d.id=m.dataset_id"
     )
     conn.execute("DROP TABLE catalogue_grouped")
+
+
+def compact_name_claims(conn: sqlite3.Connection) -> None:
+    """Dictionary encode identical provenance sets per identity/language/text."""
+    if not conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE name='title_names_packed' AND type='table'"
+    ).fetchone():
+        return
+    conn.execute("SAVEPOINT compact_name_claims")
+    try:
+        conn.execute(
+            "CREATE TEMP TABLE name_groups AS SELECT identity_id,language_id,text_id,"
+            "group_concat(claim_id) AS signature FROM "
+            "(SELECT identity_id,language_id,text_id,claim_id FROM title_names_packed "
+            "ORDER BY identity_id,language_id,text_id,claim_id) "
+            "GROUP BY identity_id,language_id,text_id"
+        )
+        conn.execute(
+            "CREATE TABLE name_claim_sets(id INTEGER PRIMARY KEY,signature TEXT NOT NULL UNIQUE)"
+        )
+        conn.execute(
+            "INSERT INTO name_claim_sets(signature) SELECT DISTINCT signature FROM name_groups ORDER BY signature"
+        )
+        conn.execute("""CREATE TABLE name_claim_members(
+            set_id INTEGER NOT NULL REFERENCES name_claim_sets(id),
+            claim_id INTEGER NOT NULL REFERENCES metadata_claim_dictionary(id),
+            PRIMARY KEY(set_id,claim_id)) WITHOUT ROWID""")
+        conn.executemany(
+            "INSERT INTO name_claim_members VALUES(?,?)",
+            (
+                (set_id, int(value))
+                for set_id, signature in conn.execute(
+                    "SELECT id,signature FROM name_claim_sets"
+                )
+                for value in signature.split(",")
+            ),
+        )
+        conn.execute("""CREATE TABLE title_names_grouped(
+            identity_id INTEGER NOT NULL REFERENCES metadata_identity_dictionary(id),
+            language_id INTEGER NOT NULL REFERENCES metadata_language_dictionary(id),
+            text_id INTEGER NOT NULL REFERENCES metadata_text_dictionary(id),
+            set_id INTEGER NOT NULL REFERENCES name_claim_sets(id),
+            PRIMARY KEY(identity_id,language_id,text_id)) WITHOUT ROWID""")
+        conn.execute(
+            "INSERT INTO title_names_grouped SELECT g.identity_id,g.language_id,g.text_id,s.id FROM name_groups g JOIN name_claim_sets s USING(signature)"
+        )
+        conn.execute(
+            "CREATE INDEX title_names_grouped_search ON title_names_grouped(text_id)"
+        )
+        decoded = "SELECT g.identity_id,g.language_id,g.text_id,m.claim_id FROM title_names_grouped g JOIN name_claim_members m USING(set_id)"
+        original = (
+            "SELECT identity_id,language_id,text_id,claim_id FROM title_names_packed"
+        )
+        if (
+            conn.execute(f"SELECT COUNT(*) FROM ({original})").fetchone()
+            != conn.execute(f"SELECT COUNT(*) FROM ({decoded})").fetchone()
+        ):
+            raise RuntimeError("Name provenance count changed")
+        for a, b in ((original, decoded), (decoded, original)):
+            if conn.execute(f"{a} EXCEPT {b} LIMIT 1").fetchone():
+                raise RuntimeError("Name provenance content changed")
+        conn.execute("DROP TABLE title_names_packed")
+        conn.execute("CREATE VIEW title_names_packed AS " + decoded)
+        conn.execute("DROP TABLE name_groups")
+    except BaseException:
+        conn.execute("ROLLBACK TO compact_name_claims")
+        raise
+    finally:
+        conn.execute("RELEASE compact_name_claims")

@@ -86,6 +86,8 @@ class ReleasePackagingTests(unittest.TestCase):
                 "mappings.jsonl.zst",
                 "manifest.json",
                 "SHA256SUMS",
+                "DATA_LICENSE.md",
+                "THIRD_PARTY_NOTICES.md",
             }
             self.assertEqual({path.name for path in output.iterdir()}, expected)
             parsed = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
@@ -163,7 +165,14 @@ class ReleasePackagingTests(unittest.TestCase):
                 decompressor.copy_stream(src, dst)
             self.assertEqual(sha256_file(restored), sha256_file(output / "mappings.db"))
             self.assertNotEqual(sha256_file(restored), sha256_file(runtime))
-            self.assertEqual(manifest["storage"]["profile"], "compact-v5")
+            self.assertEqual(manifest["storage"]["profile"], "compact-v7")
+            self.assertEqual(manifest["storage"]["sqlite_compression"]["level"], 15)
+            self.assertEqual(
+                manifest["storage"]["sqlite_compression"]["window_log"], 25
+            )
+            self.assertTrue(
+                manifest["storage"]["sqlite_compression"]["long_distance_matching"]
+            )
 
             # The compact evidence asset keeps the old read contract while
             # storing pair evidence through normalized record memberships.
@@ -173,12 +182,14 @@ class ReleasePackagingTests(unittest.TestCase):
                 restored_evidence.open("wb") as dst,
             ):
                 zstd.ZstdDecompressor().copy_stream(src, dst)
-            with closing(sqlite3.connect(restored_evidence)) as compact:
+            from anime_mapping_db import open_evidence
+
+            with open_evidence(restored_evidence, output / "mappings.db") as compact:
                 self.assertEqual(
                     compact.execute(
                         "SELECT value FROM metadata WHERE key='storage_profile'"
                     ).fetchone()[0],
-                    "compact-v5",
+                    "compact-v7",
                 )
                 self.assertEqual(
                     compact.execute("SELECT COUNT(*) FROM edge_evidence").fetchone()[0],
@@ -198,7 +209,12 @@ class ReleasePackagingTests(unittest.TestCase):
                 rebuilt_runtime, evidence_path=rebuilt_evidence
             ) as rebuilder:
                 self.assertEqual(
-                    rebuilder.copy_dataset_from(restored_evidence, "fixture"), 1
+                    rebuilder.copy_dataset_from(
+                        restored_evidence,
+                        "fixture",
+                        source_runtime_path=output / "mappings.db",
+                    ),
+                    1,
                 )
                 rebuilt_stats = rebuilder.finalize(built_at="2026-11-01T00:00:00+00:00")
             self.assertEqual(rebuilt_stats.records, 1)

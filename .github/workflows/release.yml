@@ -107,6 +107,13 @@ jobs:
         shell: bash
         run: |
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            asset_names=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+            for name in mappings.db mappings.db.zst mappings-evidence.db.zst mappings.tsv.zst mappings.jsonl.zst manifest.json SHA256SUMS performance.json statistics.json; do
+              if ! grep -Fxq "$name" <<< "$asset_names"; then
+                echo "Existing release is incomplete: missing $name. Recover from verified release artifact before retrying." >&2
+                exit 1
+              fi
+            done
             echo "exists=true" >> "$GITHUB_OUTPUT"
             echo "Release $GITHUB_REF_NAME already exists; skipping rebuild and publication."
           else
@@ -172,7 +179,10 @@ jobs:
         run: |
           set -euo pipefail
           # Fail closed on release lookup errors rather than treating them as changes.
-          gh release download --pattern manifest.json --output previous-manifest.json
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft == false and .prerelease == false)][0].tag_name // ""')
+          if [[ -n "$latest" ]]; then
+            gh release download "$latest" --pattern manifest.json --output previous-manifest.json
+          fi
           python -m anime_mapping_db.pipeline.snapshots compare \
             --directory snapshots --previous previous-manifest.json \
             >> "$GITHUB_OUTPUT"
@@ -237,13 +247,19 @@ jobs:
               tag="v$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}"
             fi
           fi
+          if [[ ! "$tag" =~ ^v[0-9][0-9A-Za-z._-]*$ ]]; then
+            echo "Unsafe release tag format" >&2
+            exit 1
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Package database assets
         if: steps.preflight.outputs.build == 'true'
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
         run: >-
           python -m anime_mapping_db package-release
-          --tag "${{ steps.meta.outputs.tag }}"
+          --tag "$RELEASE_TAG"
           --output release
 
       - name: Verify packaged source fingerprint
@@ -298,9 +314,10 @@ jobs:
         if: steps.preflight.outputs.build == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
         shell: bash
         run: |
-          tag="${{ steps.meta.outputs.tag }}"
+          tag="$RELEASE_TAG"
           mapfile -t assets < <(find release -maxdepth 1 -type f -print | sort)
           gh release create "$tag" "${assets[@]}" \
             --repo "$GITHUB_REPOSITORY" \
@@ -320,6 +337,8 @@ jobs:
 
       - name: Refresh seven README translations from published release
         if: steps.preflight.outputs.build == 'true'
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
@@ -338,7 +357,7 @@ jobs:
               echo "README statistics already match the published release."
               break
             fi
-            git commit -m "docs: refresh stats for ${{ steps.meta.outputs.tag }} [skip ci]"
+            git commit -m "docs: refresh stats for $RELEASE_TAG [skip ci]"
             if git push origin HEAD:main; then
               break
             fi

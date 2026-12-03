@@ -14,7 +14,12 @@ from pathlib import Path
 from anime_mapping_db.reporting.catalogue_report import catalogue_stats, shrink_reason
 from anime_mapping_db.config import SOURCE_SPECS, MappingSourceSpec, source_preflight
 from anime_mapping_db.pipeline.release import source_fingerprint
-from anime_mapping_db.pipeline.snapshots import _filename, collect, load_snapshot
+from anime_mapping_db.pipeline.snapshots import (
+    _filename,
+    collect,
+    load_snapshot,
+    payload_filename,
+)
 from anime_mapping_db.pipeline.updater import _utc_now
 
 
@@ -54,7 +59,12 @@ def _due(spec: MappingSourceSpec, old: dict, now: datetime) -> bool:
         age = (now - checked).total_seconds()
     except (ValueError, TypeError, AttributeError):
         return True
-    return age < 0 or age >= spec.collection_interval_hours * 3600
+    interval = (
+        min(spec.collection_interval_hours, 24)
+        if old.get("status") in {"retained", "unavailable"}
+        else spec.collection_interval_hours
+    )
+    return age < 0 or age >= interval * 3600
 
 
 def matrix(
@@ -206,8 +216,8 @@ def assemble(
             selected = old
             status = "unchanged"
         elif fresh is not None:
-            selected = fresh
-            copies.append((part / fresh["file"], directory / fresh["file"]))
+            selected = {**fresh, "file": payload_filename(spec, fresh["sha256"])}
+            copies.append((part / fresh["file"], directory / selected["file"]))
         else:
             selected = None
         if selected is None and spec.required:
@@ -232,6 +242,12 @@ def assemble(
                         "missing_source_url",
                     }
                     else report["checked_at"]
+                ),
+                "last_success_at": (
+                    report["checked_at"]
+                    if status in {"updated", "unchanged"}
+                    else previous_outcomes.get(spec.name, {}).get("last_success_at")
+                    or (old.get("downloaded_at") if old else None)
                 ),
                 "catalogue": metrics,
                 "attempted_catalogue": fresh_metrics,

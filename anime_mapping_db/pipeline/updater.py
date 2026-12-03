@@ -73,6 +73,11 @@ from anime_mapping_db.database import (
 )
 from anime_mapping_db.importers import IMPORTERS, SUPPLEMENTAL_IMPORTERS
 from anime_mapping_db.resolver import copy_mapping_overrides
+from anime_mapping_db.storage.publication import (
+    acquire_lock,
+    publish_pair,
+    recover_pair,
+)
 
 from anime_mapping_db.collectors.crawler_policy import retry_after, user_agent
 
@@ -201,6 +206,11 @@ def _download(
                         delay,
                     )
                     time.sleep(delay)
+                except httpx.TransportError as exc:
+                    last_error = exc
+                    if attempt == 2:
+                        break
+                    time.sleep(2.0 * (attempt + 1))
                 except Exception as exc:
                     last_error = exc
                     break
@@ -287,20 +297,6 @@ def _is_stale(path: Path) -> bool:
     return not state or any(_source_due(spec, state) for spec in SOURCE_SPECS)
 
 
-def _acquire_lock(lock_path: Path) -> int | None:
-    lock_path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        return os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-    except FileExistsError:
-        try:
-            if time.time() - lock_path.stat().st_mtime > 6 * 3600:
-                lock_path.unlink(missing_ok=True)
-                return os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        except OSError:
-            pass
-        return None
-
-
 def _touch_checked_sources(path: Path, names: set[str], checked_at: str) -> None:
     if not names or not path.is_file():
         return
@@ -342,6 +338,21 @@ def update_mapping_database(
         force = True
     db_path = mappings_db_path()
     evidence_path = mappings_evidence_db_path()
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    evidence_path.parent.mkdir(parents=True, exist_ok=True)
+    lock_path = db_path.with_suffix(db_path.suffix + ".lock")
+    lock_fd = acquire_lock(lock_path)
+    if lock_fd is None:
+        logging.info("Mapping update skipped: another writer holds %s", lock_path)
+        return None
+    try:
+        recover_pair(db_path, evidence_path)
+        return _update_locked(db_path, evidence_path, force, snapshot_dir)
+    finally:
+        os.close(lock_fd)
+
+
+def _update_locked(db_path, evidence_path, force, snapshot_dir):
     state = _dataset_state(evidence_path)
     due_specs = (
         list(SOURCE_SPECS)
@@ -351,15 +362,6 @@ def update_mapping_database(
     runtime_rebuild_only = not db_path.is_file() and bool(state)
     if not due_specs and not runtime_rebuild_only:
         return None
-
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    evidence_path.parent.mkdir(parents=True, exist_ok=True)
-    lock_path = db_path.with_suffix(db_path.suffix + ".lock")
-    lock_fd = _acquire_lock(lock_path)
-    if lock_fd is None:
-        logging.info("Mapping update skipped: another updater holds %s", lock_path)
-        return None
-    os.close(lock_fd)
 
     new_path = db_path.with_suffix(db_path.suffix + ".new")
     evidence_new_path = evidence_path.with_suffix(evidence_path.suffix + ".new")
@@ -540,7 +542,9 @@ def update_mapping_database(
                 elif snapshot_dir is not None:
                     return 0
                 elif evidence_path.is_file() and spec.name in state:
-                    record_count = builder.copy_dataset_from(evidence_path, spec.name)
+                    record_count = builder.copy_dataset_from(
+                        evidence_path, spec.name, source_runtime_path=db_path
+                    )
                     if record_count:
                         logging.info(
                             "Mapping source carried forward without network check: %s — %d records",
@@ -682,7 +686,9 @@ def update_mapping_database(
                     # Safe only when the base graph is unchanged. If it changed and the
                     # supplemental source is unavailable, omit old enrichment rather than
                     # preserve mappings whose anchors can no longer be revalidated.
-                    record_count = builder.copy_dataset_from(evidence_path, spec.name)
+                    record_count = builder.copy_dataset_from(
+                        evidence_path, spec.name, source_runtime_path=db_path
+                    )
                 elif spec.name in failed_optional:
                     record_count = 0
 
@@ -706,98 +712,105 @@ def update_mapping_database(
             )
             if animeon_spec is not None:
                 item = staged.get(animeon_spec.name)
-                for conn, prior in (
-                    (builder.conn, db_path),
-                    (builder.evidence_conn, evidence_path),
-                ):
-                    write_animeon_references(
-                        conn,
-                        item[0] if item else None,
-                        prior if snapshot_dir is None else None,
-                    )
+                conn, prior = builder.conn, db_path
+                write_animeon_references(
+                    conn,
+                    item[0] if item else None,
+                    prior if snapshot_dir is None else None,
+                )
+
             kodik_spec = next(
                 (spec for spec in SOURCE_SPECS if spec.importer == "kodik_materials"),
                 None,
             )
             if kodik_spec is not None:
                 item = staged.get(kodik_spec.name)
-                for conn, prior in (
-                    (builder.conn, db_path),
-                    (builder.evidence_conn, evidence_path),
-                ):
-                    write_kodik_references(
-                        conn,
-                        item[0] if item else None,
-                        prior if snapshot_dir is None else None,
-                    )
-            for conn, prior in (
-                (builder.conn, db_path),
-                (builder.evidence_conn, evidence_path),
-            ):
-                create_title_names(conn)
-                create_url_tables(conn)
-                load_manual_urls(conn)
-                create_catalogue_tables(conn)
-                create_identifier_tables(conn)
-                create_kodik_tables(conn)
-                for spec in SOURCE_SPECS:
-                    item = staged.get(spec.name)
-                    if spec.importer == "kodik_translations":
-                        write_kodik_dictionary(
-                            conn,
-                            item[0] if item else None,
-                            prior if snapshot_dir is None else None,
-                        )
-                    if spec.importer == "aniliberty":
-                        write_aniliberty_aliases(
-                            conn,
-                            item[0] if item else None,
-                            prior if snapshot_dir is None else None,
-                        )
-                for spec in SOURCE_SPECS:
-                    item = staged.get(spec.name)
-                    write_catalogue(
-                        conn,
-                        spec.importer,
-                        spec.name,
-                        item[0] if item else None,
-                        prior if snapshot_dir is None else None,
-                    )
-                    write_title_names(
-                        conn,
-                        spec.importer,
-                        spec.name,
-                        item[0] if item else None,
-                        prior if snapshot_dir is None else None,
-                    )
-                    write_title_urls(
-                        conn,
-                        spec.importer,
-                        spec.name,
-                        item[0] if item else None,
-                        prior if snapshot_dir is None else None,
-                    )
-                wikidata_item = staged.get(WIKIDATA_DATASET)
-                write_wikidata_references(
+                conn, prior = builder.conn, db_path
+                write_kodik_references(
                     conn,
-                    wikidata_item[0] if wikidata_item else None,
+                    item[0] if item else None,
                     prior if snapshot_dir is None else None,
                 )
-                retain_evidence_ids(conn, builder.evidence_conn)
-                finalize_registry(conn, runtime=conn is builder.conn)
-                conn.execute(
-                    "INSERT OR REPLACE INTO metadata(key, value) VALUES('optional_failures', ?)",
-                    (json.dumps(failed_optional, ensure_ascii=False, sort_keys=True),),
+
+            conn, prior = builder.conn, db_path
+            create_title_names(conn)
+            create_url_tables(conn)
+            load_manual_urls(conn)
+            create_catalogue_tables(conn)
+            create_identifier_tables(conn)
+            create_kodik_tables(conn)
+            for spec in SOURCE_SPECS:
+                item = staged.get(spec.name)
+                if spec.importer == "kodik_translations":
+                    write_kodik_dictionary(
+                        conn,
+                        item[0] if item else None,
+                        prior if snapshot_dir is None else None,
+                    )
+                if spec.importer == "aniliberty":
+                    write_aniliberty_aliases(
+                        conn,
+                        item[0] if item else None,
+                        prior if snapshot_dir is None else None,
+                    )
+            for spec in SOURCE_SPECS:
+                item = staged.get(spec.name)
+                write_catalogue(
+                    conn,
+                    spec.importer,
+                    spec.name,
+                    item[0] if item else None,
+                    prior if snapshot_dir is None else None,
                 )
-                conn.execute(
-                    "INSERT OR REPLACE INTO metadata(key, value) VALUES('overrides', ?)",
-                    (str(override_count),),
+                write_title_names(
+                    conn,
+                    spec.importer,
+                    spec.name,
+                    item[0] if item else None,
+                    prior if snapshot_dir is None else None,
                 )
-                conn.execute(
-                    "INSERT OR REPLACE INTO metadata(key, value) VALUES('last_source_check_at', ?)",
-                    (checked_at,),
+                write_title_urls(
+                    conn,
+                    spec.importer,
+                    spec.name,
+                    item[0] if item else None,
+                    prior if snapshot_dir is None else None,
                 )
-                conn.commit()
+            wikidata_item = staged.get(WIKIDATA_DATASET)
+            write_wikidata_references(
+                conn,
+                wikidata_item[0] if wikidata_item else None,
+                prior if snapshot_dir is None else None,
+            )
+            retain_evidence_ids(conn, builder.evidence_conn)
+            finalize_registry(conn, runtime=conn is builder.conn)
+            conn.execute(
+                "INSERT OR REPLACE INTO metadata(key, value) VALUES('optional_failures', ?)",
+                (json.dumps(failed_optional, ensure_ascii=False, sort_keys=True),),
+            )
+            conn.execute(
+                "INSERT OR REPLACE INTO metadata(key, value) VALUES('overrides', ?)",
+                (str(override_count),),
+            )
+            conn.execute(
+                "INSERT OR REPLACE INTO metadata(key, value) VALUES('last_source_check_at', ?)",
+                (checked_at,),
+            )
+            conn.commit()
+            # Source-check diagnostics belong to evidence, even though the
+            # catalogue and title dictionaries are now written only to runtime.
+            builder.evidence_conn.executemany(
+                "INSERT OR REPLACE INTO metadata(key,value) VALUES(?,?)",
+                (
+                    (
+                        "optional_failures",
+                        json.dumps(failed_optional, ensure_ascii=False, sort_keys=True),
+                    ),
+                    ("overrides", str(override_count)),
+                    ("last_source_check_at", checked_at),
+                ),
+            )
+            builder.evidence_conn.commit()
 
             wikidata_item = staged.get(WIKIDATA_DATASET)
             promotions, proof = enrichment_records(
@@ -870,11 +883,7 @@ def update_mapping_database(
             if evidence_path.exists():
                 shutil.copy2(evidence_path, evidence_previous_path)
 
-        # Runtime first: if the second replace ever fails, the bot still has the
-        # newly built self-contained lookup database. The next updater can recover
-        # provenance from the older evidence DB without breaking lookups.
-        os.replace(new_path, db_path)
-        os.replace(evidence_new_path, evidence_path)
+        publish_pair(db_path, evidence_path, new_path, evidence_new_path)
         logging.info(
             "Mapping databases updated: changed=%s datasets=%d records=%d evidence=%d edges=%d accepted=%d conflicts=%d overrides=%d runtime_bytes=%d evidence_bytes=%d",
             ",".join(sorted(changed_sources))
@@ -900,7 +909,6 @@ def update_mapping_database(
                 work_dir.rmdir()
         except OSError:
             pass
-        lock_path.unlink(missing_ok=True)
 
 
 def update_if_stale() -> MappingBuildStats | None:

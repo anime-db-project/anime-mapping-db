@@ -94,6 +94,10 @@ def fetch_catalogue(client: httpx.Client) -> list[dict]:
                 f"Incomplete or changed AllAnime pagination: page={page}, "
                 f"previous_total={total}, advertised_total={count}, rows={size}"
             )
+        if (count + PAGE_SIZE - 1) // PAGE_SIZE > paced.policy.max_requests:
+            raise ValueError(
+                "AllAnime catalogue exceeds the permitted per-run request budget"
+            )
         if total is not None and count != total:
             logging.info(
                 "AllAnime catalogue grew during collection: %d -> %d", total, count

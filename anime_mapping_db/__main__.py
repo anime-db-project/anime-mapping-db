@@ -53,6 +53,14 @@ def main() -> None:
     package.add_argument("--runtime", type=Path, default=None)
     package.add_argument("--evidence", type=Path, default=None)
 
+    profiles = sub.add_parser(
+        "package-profiles",
+        help="create optional core and evidence-graph files from a matched full release",
+    )
+    profiles.add_argument("--runtime", type=Path, required=True)
+    profiles.add_argument("--evidence", type=Path, required=True)
+    profiles.add_argument("--output", type=Path, required=True)
+
     resolve = sub.add_parser("resolve-json", help="resolve IDs and scoped references")
     resolve.add_argument("provider")
     resolve.add_argument("id")
@@ -60,6 +68,12 @@ def main() -> None:
 
     args = parser.parse_args()
     command = args.command or "status"
+    if command == "package-profiles":
+        from anime_mapping_db.storage.profiles import package_profiles
+
+        result = package_profiles(args.runtime, args.evidence, args.output)
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return
     if command == "resolve-json":
         from anime_mapping_db.extended_resolver import ExtendedResolver
 

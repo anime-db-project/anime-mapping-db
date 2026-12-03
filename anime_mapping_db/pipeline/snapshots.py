@@ -17,7 +17,10 @@ from anime_mapping_db.collectors.malsync_authorized import (
     PROVIDERS,
     normalize_authorized,
 )
-from anime_mapping_db.pipeline.release import source_fingerprint
+from anime_mapping_db.pipeline.release import (
+    BUILD_SEMANTICS_PROFILE,
+    source_fingerprint,
+)
 from anime_mapping_db.storage.distribution import STORAGE_PROFILE
 from anime_mapping_db.config.title_languages import TITLE_LANGUAGE_PROFILE
 from anime_mapping_db.title_urls import TITLE_URL_PROFILE
@@ -29,6 +32,12 @@ from anime_mapping_db.pipeline.updater import _download, _sha256_file, _utc_now
 def _filename(spec: MappingSourceSpec) -> str:
     key = hashlib.sha256(spec.name.encode()).hexdigest()[:24]
     return f"{key}.data"
+
+
+def payload_filename(spec: MappingSourceSpec, sha: str) -> str:
+    if len(sha) != 64 or any(c not in "0123456789abcdef" for c in sha):
+        raise ValueError("Invalid snapshot SHA-256")
+    return f"{_filename(spec).removesuffix('.data')}-{sha}.data"
 
 
 def load_snapshot(
@@ -66,7 +75,11 @@ def load_snapshot(
         )
         if allow_spec_changes and not compatible:
             continue
-        if item["file"] != _filename(spec) or not compatible:
+        if (
+            item["file"]
+            not in {_filename(spec), payload_filename(spec, item["sha256"])}
+            or not compatible
+        ):
             raise ValueError(f"Snapshot source specification mismatch: {name}")
         path = directory / item["file"]
         if not path.is_file() or not path.stat().st_size:
@@ -261,6 +274,8 @@ def collect(
                 entries.append(old)
                 status = "unchanged"
             else:
+                filename = payload_filename(spec, sha)
+                target = directory / filename
                 os.replace(temp, target)
                 status = "updated"
                 entries.append(
@@ -334,6 +349,7 @@ def compare(directory: Path, previous: dict, *, force: bool = False) -> bool:
     storage = previous.get("storage", {})
     format_changed = bool(previous.get("release_tag")) and (
         storage.get("profile") != STORAGE_PROFILE
+        or storage.get("build_semantics_profile") != BUILD_SEMANTICS_PROFILE
         or storage.get("title_language_profile") != TITLE_LANGUAGE_PROFILE
         or storage.get("title_url_profile") != TITLE_URL_PROFILE
         or storage.get("scoped_link_profile") != SCOPED_LINK_PROFILE
@@ -356,7 +372,11 @@ def main() -> None:
         manifest = collect(args.directory, SOURCE_SPECS)
         print(manifest["source_fingerprint"])
     elif args.command == "compare":
-        previous = json.loads(args.previous.read_text(encoding="utf-8"))
+        previous = (
+            json.loads(args.previous.read_text(encoding="utf-8"))
+            if args.previous and args.previous.exists()
+            else {}
+        )
         force = os.environ.get("FORCE_RELEASE", "").casefold() == "true"
         build = compare(args.directory, previous, force=force)
         print(f"build={'true' if build else 'false'}")

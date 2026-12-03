@@ -117,7 +117,7 @@ Anime Mapping DB выдаёт собственный стабильный ID т�
 Для массового сбора и публикации требуется соответствующее разрешение: `MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1`. Для MAL нужен Secret `MAPPINGS_MAL_CLIENT_ID`. AniList запрещает массовый сбор без разрешения. Новые адаптеры проверены модульными тестами; полный живой сбор ещё не проверен. `title_names`, `title_catalogue_ids`, `title_catalogue_references`, `title_languages` и `title_source_languages` содержат названия, ID, алиасы и языковое покрытие, независимо от anime-db. Сбор и релизы запускаются вручную.
 
 
-Сборщик объединяет 28 входных наборов: прямые базы сопоставлений и проверяемые дополнительные каталоги. Дополнительные записи не создают идентичность без независимого подтверждения; точные входные данные и лицензии указаны в манифесте релиза.
+Сборщик объединяет настроенные входные наборы: прямые базы сопоставлений и проверяемые дополнительные каталоги. Дополнительные записи не создают идентичность без независимого подтверждения; точные входные данные и лицензии указаны в манифесте релиза.
 
 - [animap.id](https://animap.id/docs/map) — выгрузка сопоставлений одним запросом каждые 48 часов; только недостающие ID при двух подтверждённых якорях.
 - [athanasso/anime-offline-database](https://github.com/athanasso/anime-offline-database) — еженедельный дамп ODbL-1.0; производные сопоставления, не независимое подтверждение.
@@ -143,7 +143,7 @@ Anime Mapping DB выдаёт собственный стабильный ID т�
 - [MALSync](https://github.com/MALSync/MALSync) — явные MAL-сопоставления сезонов Crunchyroll и Netflix; отдельные пространства ID, без смещений эпизодов. Ежедневный сбор также проверяет все аниме-адаптеры MALSync и сохраняет отдельный `malsync-inventory`; тестовые ожидания не являются доказательством сопоставления.
 - [Anime365](https://github.com/ragedrugg/anime365) — собственные числовые ID каталога с явными MAL-ссылками; источник найден через MALSync.
 - [Docchi](https://docchi.pl/) / [AnimeLib](https://animelib.org/) / ADKami — ID каталогов Docchi и AnimeLib; ADKami — опциональный разрешённый снимок (`MAPPINGS_ADKAMI_SNAPSHOT_URL`).
-- [YummyAnime / Yani](https://api.yani.tv/swagger) — опциональный краулер метаданных, включён по умолчанию, требует разрешения и токена приложения (`MAPPINGS_ENABLE_YUMMYANI=1`, `MAPPINGS_YUMMYANI_APPLICATION_TOKEN`). Автоматические запуски сбора и релизов временно приостановлены на период расширения MALSync; ручные запуски доступны. Постраничные источники обновляются не чаще чем каждые 48 часов (Anime365/AnimeLib) или 72 часа (YummyAnime); интервалы задаются через `MAPPINGS_ANIME365_INTERVAL_HOURS`, `MAPPINGS_ANIMELIB_INTERVAL_HOURS`, `MAPPINGS_YUMMYANI_INTERVAL_HOURS`. При пропуске сохраняется прежний снимок. Ручной `force_all_sources` игнорирует интервалы, но не лимиты и авторизацию. `MAPPINGS_YUMMYANI_PERMISSION_CONFIRMED=1`.
+- [YummyAnime / Yani](https://api.yani.tv/swagger) — опциональный краулер метаданных, включён по умолчанию, требует разрешения и токена приложения (`MAPPINGS_ENABLE_YUMMYANI=1`, `MAPPINGS_YUMMYANI_APPLICATION_TOKEN`). Автоматические и ручные запуски сбора и релизов доступны. Постраничные источники обновляются не чаще чем каждые 48 часов (Anime365/AnimeLib) или 72 часа (YummyAnime); интервалы задаются через `MAPPINGS_ANIME365_INTERVAL_HOURS`, `MAPPINGS_ANIMELIB_INTERVAL_HOURS`, `MAPPINGS_YUMMYANI_INTERVAL_HOURS`. При пропуске сохраняется прежний снимок. Ручной `force_all_sources` игнорирует интервалы, но не лимиты и авторизацию. `MAPPINGS_YUMMYANI_PERMISSION_CONFIRMED=1`.
 - [Annict](https://annict.com/en/terms/api) — API каталога Annict — явные ссылки на MAL, интервал 168 часов. Включён в конфигурацию по умолчанию; сетевой сбор только при наличии read-only секрета `MAPPINGS_ANNICT_ACCESS_TOKEN` и разрешения (`MAPPINGS_ANNICT_PERMISSION_CONFIRMED=1`).
 - Kodik — авторизованный каталог материалов и справочник переводов (отдельно от ID тайтлов). Использует `MAPPINGS_KODIK_API_TOKEN` и `MAPPINGS_KODIK_PERMISSION_CONFIRMED=1`; без них сетевых запросов нет.
 
@@ -244,7 +244,7 @@ curl -fL -o mappings.db \
 from anime_mapping_db.resolver import MappingResolver
 
 resolver = MappingResolver("mappings.db")
-if resolver.available():
+if resolver.available:
     matches = resolver.resolve({"mal": "1"})
     print(matches)  # Verified, direct and conflict-safe provider IDs
 ```

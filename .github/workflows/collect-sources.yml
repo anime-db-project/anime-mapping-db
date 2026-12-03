@@ -198,7 +198,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download --pattern manifest.json --output known-manifest.json
+          set -euo pipefail
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft == false and .prerelease == false)][0].tag_name // ""')
+          if [[ -z "$latest" ]]; then
+            echo "No previous public release; targeted lookup will use its bootstrap behaviour."
+            exit 0
+          fi
+          gh release download "$latest" --pattern manifest.json --output known-manifest.json
           tag=$(python -c 'import json; print(json.load(open("known-manifest.json"))["release_tag"])')
           gh release download "$tag" --pattern mappings.db.zst --output known.db.zst
           python - <<'PY'

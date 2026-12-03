@@ -108,7 +108,27 @@ class PacedClient:
     def _request(self, method: str, url: str, **kwargs) -> httpx.Response:
         for attempt in range(2):
             self._pace()
-            response = self.client.request(method, url, **kwargs)
+            try:
+                response = self.client.request(method, url, **kwargs)
+            except httpx.TransportError:
+                if (
+                    method != "GET"
+                    or attempt
+                    or self.requests >= self.policy.max_requests
+                ):
+                    raise
+                time.sleep(1.0 + random.random())
+                continue
+            if (
+                method == "GET"
+                and 500 <= response.status_code < 600
+                and not attempt
+                and self.requests < self.policy.max_requests
+            ):
+                delay = retry_after(response, 2.0)
+                if delay <= self.policy.max_429_wait_seconds:
+                    time.sleep(max(0.1, delay))
+                    continue
             if response.status_code != 429:
                 response.raise_for_status()
                 return response

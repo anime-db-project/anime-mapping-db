@@ -117,7 +117,7 @@ Une reconstruction préserve les anchors des œuvres conservées ou enrichies. L
 La collecte massive et la publication nécessitent une autorisation (`MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1`). MAL nécessite le secret `MAPPINGS_MAL_CLIENT_ID`. AniList interdit la collecte massive sans permission. Les nouveaux adaptateurs sont testés unitairement ; aucune collecte complète en direct n’a encore été validée. `title_names`, `title_catalogue_ids`, `title_catalogue_references`, `title_languages` et `title_source_languages` conservent les titres, identifiants, alias et la couverture linguistique indépendamment de anime-db. La collecte et les publications sont lancées manuellement.
 
 
-Le constructeur regroupe 28 entrées, entre jeux de données directs et catalogues complémentaires vérifiés. Ces compléments ne peuvent pas créer une identité sans confirmation indépendante. Entrées et licences figurent dans le manifeste.
+Le constructeur regroupe des entrées configurées, entre jeux de données directs et catalogues complémentaires vérifiés. Ces compléments ne peuvent pas créer une identité sans confirmation indépendante. Entrées et licences figurent dans le manifeste.
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)
 - [Kometa-Team/Anime-IDs](https://github.com/Kometa-Team/Anime-IDs)
@@ -238,7 +238,7 @@ Installez le paquet du dépôt (`python -m pip install -e .`) puis utilisez `Map
 from anime_mapping_db.resolver import MappingResolver
 
 resolver = MappingResolver("mappings.db")
-if resolver.available():
+if resolver.available:
     matches = resolver.resolve({"mal": "1"})
     print(matches)  # Verified, direct and conflict-safe provider IDs
 ```

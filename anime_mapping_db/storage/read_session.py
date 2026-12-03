@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from contextlib import closing, contextmanager
 from threading import local
@@ -37,6 +38,13 @@ class ReadSessionMixin:
             yield self
             return
         with self._read_connection() as conn:
+            # Measured on v61: mmap helps repeated lookups, but configuring
+            # it for a single call adds overhead. No permanent global pool.
+            size = int(os.environ.get("MAPPINGS_READ_MMAP_BYTES", "268435456"))
+            if not 0 <= size <= 1073741824:
+                raise ValueError("MAPPINGS_READ_MMAP_BYTES must be between 0 and 1 GiB")
+            if size:
+                conn.execute(f"PRAGMA mmap_size={size}")
             self._read_local.connection = conn
             try:
                 yield self

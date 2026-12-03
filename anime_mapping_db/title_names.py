@@ -370,22 +370,23 @@ class TitleNameResolver(ReadSessionMixin):
             where = "t.normalized_name=?"
             if language is not None:
                 where += " AND l.tag" + condition
-            try:
-                return [
-                    dict(row)
-                    for row in conn.execute(
-                        "SELECT DISTINCT i.provider, i.external_id, l.tag AS language, t.name "
-                        "FROM metadata_text_dictionary t "
-                        "JOIN title_names_packed p ON p.text_id=t.id "
-                        "JOIN metadata_identity_dictionary i ON i.id=p.identity_id "
-                        "JOIN metadata_language_dictionary l ON l.id=p.language_id "
-                        f"WHERE {where} ORDER BY i.provider, i.external_id, l.tag, t.name LIMIT ?",
-                        params,
-                    )
-                ]
-            except sqlite3.OperationalError as exc:
-                if not str(exc).startswith("no such table: "):
-                    raise
+            for relation in ("title_names_grouped", "title_names_packed"):
+                try:
+                    return [
+                        dict(row)
+                        for row in conn.execute(
+                            "SELECT DISTINCT i.provider, i.external_id, l.tag AS language, t.name "
+                            "FROM metadata_text_dictionary t "
+                            f"JOIN {relation} p ON p.text_id=t.id "
+                            "JOIN metadata_identity_dictionary i ON i.id=p.identity_id "
+                            "JOIN metadata_language_dictionary l ON l.id=p.language_id "
+                            f"WHERE {where} ORDER BY i.provider, i.external_id, l.tag, t.name LIMIT ?",
+                            params,
+                        )
+                    ]
+                except sqlite3.OperationalError as exc:
+                    if not str(exc).startswith("no such table: "):
+                        raise
             where = "normalized_name=?"
             if language is not None:
                 where += " AND language" + condition

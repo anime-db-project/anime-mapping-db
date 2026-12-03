@@ -9,13 +9,15 @@ from anime_mapping_db.identifier_types import TABLES, create_identifier_tables
 from anime_mapping_db.storage.metadata_storage import (
     compact_catalogue_memberships,
     compact_metadata,
+    compact_name_claims,
 )
+from anime_mapping_db.storage.graph_storage import compact_edges
 from anime_mapping_db.title_names import create_title_names
 from anime_mapping_db.title_urls import create_url_tables
 from anime_mapping_db.collectors.title_catalogues import create_catalogue_tables
 from anime_mapping_db.source_references import create_kodik_tables
 
-STORAGE_PROFILE = "compact-v5"
+STORAGE_PROFILE = "compact-v7"
 
 
 def _verify(path: Path) -> None:
@@ -33,10 +35,9 @@ def _verify(path: Path) -> None:
 def compact_runtime_database(source: Path, destination: Path) -> None:
     """Materialize the read-optimized runtime distribution database.
 
-    The build database keeps symmetric edge indexes because builder/audit code uses
-    both directions freely.  A released database is read-only, so the left side of
-    ``edges`` can use the WITHOUT ROWID primary key directly and only the reverse
-    accepted-edge lookup needs a secondary index.
+    The writable graph stays in staging. The release stores a metric dictionary
+    and a pair-keyed packed graph with a reverse index; the edges view preserves
+    all seven original columns and supports both lookup directions.
     """
 
     source = Path(source)
@@ -47,24 +48,17 @@ def compact_runtime_database(source: Path, destination: Path) -> None:
     shutil.copy2(source, destination)
 
     with closing(sqlite3.connect(destination, timeout=30.0)) as conn:
-        conn.execute("DROP INDEX IF EXISTS edges_a_lookup_idx")
-        conn.execute("DROP INDEX IF EXISTS edges_b_lookup_idx")
-        conn.execute(
-            """
-            CREATE INDEX IF NOT EXISTS edges_b_accepted_idx
-            ON edges(b_node, a_node)
-            WHERE status='accepted'
-            """
-        )
+        compact_edges(conn)
         conn.execute(
             "INSERT OR REPLACE INTO metadata(key, value) VALUES('storage_profile', ?)",
             (STORAGE_PROFILE,),
         )
         conn.execute(
-            "INSERT OR REPLACE INTO metadata(key, value) VALUES('edge_lookup_layout', 'pk-plus-reverse-accepted')"
+            "INSERT OR REPLACE INTO metadata(key, value) VALUES('edge_lookup_layout', 'metric-dictionary-plus-reverse')"
         )
         compact_metadata(conn)
         compact_catalogue_memberships(conn)
+        compact_name_claims(conn)
         conn.execute("ANALYZE")
         conn.commit()
         conn.execute("VACUUM")
@@ -237,6 +231,7 @@ def compact_evidence_database(source: Path, destination: Path) -> None:
         )
         compact_metadata(conn)
         compact_catalogue_memberships(conn)
+        compact_name_claims(conn)
         conn.execute("ANALYZE")
         conn.commit()
         conn.execute("VACUUM")

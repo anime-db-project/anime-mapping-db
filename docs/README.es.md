@@ -117,7 +117,7 @@ Las recompilaciones conservan anchors existentes cuando identifican las mismas e
 La recopilación masiva y la publicación requieren autorización (`MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1`). MAL necesita el secreto `MAPPINGS_MAL_CLIENT_ID`. AniList prohíbe la recopilación masiva sin permiso. Los adaptadores nuevos tienen pruebas unitarias; aún no se ha verificado una recopilación completa en vivo. `title_names`, `title_catalogue_ids`, `title_catalogue_references`, `title_languages` y `title_source_languages` conservan títulos, IDs, alias y cobertura lingüística sin depender de anime-db. La recopilación y las publicaciones se inician manualmente.
 
 
-El generador combina 28 entradas entre datasets directos y catálogos complementarios validados. Los datos complementarios no establecen identidades nuevas sin confirmación independiente. Las fuentes y licencias se documentan en el manifiesto.
+El generador combina entradas configuradas entre datasets directos y catálogos complementarios validados. Los datos complementarios no establecen identidades nuevas sin confirmación independiente. Las fuentes y licencias se documentan en el manifiesto.
 
 - [Fribb/anime-lists](https://github.com/Fribb/anime-lists)
 - [Kometa-Team/Anime-IDs](https://github.com/Kometa-Team/Anime-IDs)
@@ -238,7 +238,7 @@ Instale el paquete Python del repositorio (`python -m pip install -e .`) para us
 from anime_mapping_db.resolver import MappingResolver
 
 resolver = MappingResolver("mappings.db")
-if resolver.available():
+if resolver.available:
     matches = resolver.resolve({"mal": "1"})
     print(matches)  # Verified, direct and conflict-safe provider IDs
 ```
