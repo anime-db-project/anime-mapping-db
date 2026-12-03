@@ -206,6 +206,10 @@ class ModularTests(unittest.TestCase):
             workers=2,
         )
         self.assertEqual(manifest, parallel)
+        self.assertEqual(
+            (out / "SHA256SUMS").read_bytes(),
+            (self.root / "parallel-release" / "SHA256SUMS").read_bytes(),
+        )
 
         for category in manifest["modules"]["modules"]:
             self.assertTrue((out / f"mappings-{category}.db.zst").is_file())

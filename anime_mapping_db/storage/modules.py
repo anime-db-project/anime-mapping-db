@@ -402,7 +402,11 @@ def create_modules(runtime: Path, output: Path, *, executor: Executor | None = N
             results["core"] = core.result()
             for category, future in categories.items():
                 results[category] = future.result()
-        return {"profile": MODULE_PROFILE, **common, "modules": results}
+        return {
+            "profile": MODULE_PROFILE,
+            **common,
+            "modules": {name: results[name] for name in names},
+        }
     except BaseException:
         # Never delete a file while another worker can still be writing it.
         for future in pending:
