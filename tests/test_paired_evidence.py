@@ -82,7 +82,7 @@ class PairedEvidenceTests(unittest.TestCase):
             )
         with closing(sqlite3.connect(changed)) as c:
             c.execute(
-                "UPDATE metadata_identity_dictionary SET external_id='99' WHERE provider='mal' AND external_id='1'"
+                "UPDATE identity_values SET native_value=99 WHERE id IN (SELECT id FROM metadata_identity_dictionary WHERE provider='mal' AND external_id='1')"
             )
             c.commit()
         with self.assertRaisesRegex(RuntimeError, "node identifiers"):
