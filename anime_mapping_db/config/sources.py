@@ -475,7 +475,11 @@ from anime_mapping_db.config.title_catalogue_specs import CATALOGUES
 
 for _importer, (_provider, _url, _mode) in CATALOGUES.items():
     _source = (
-        "SORULY_CHINESE" if _importer == "titles_soruly_chinese" else _provider.upper()
+        "SORULY_CHINESE"
+        if _importer == "titles_soruly_chinese"
+        else "BSTO"
+        if _importer == "titles_bsto"
+        else _provider.upper()
     )
     _switch = f"MAPPINGS_ENABLE_{_source}_TITLES"
     _default = _provider not in {"tmdb_movie", "tmdb_tv"}
@@ -490,6 +494,8 @@ for _importer, (_provider, _url, _mode) in CATALOGUES.items():
         MappingSourceSpec(
             name="soruly/anilist-chinese"
             if _importer == "titles_soruly_chinese"
+            else "BS.to title and season catalogue"
+            if _importer == "titles_bsto"
             else f"{_provider.upper()} title and alias catalogue",
             url=_url,
             importer=_importer,
@@ -502,7 +508,7 @@ for _importer, (_provider, _url, _mode) in CATALOGUES.items():
                 else "Only IDs and names; explicit provider permission for bulk collection and redistribution required."
             ),
             collection_mode=_mode,
-            collection_interval_hours=168.0,
+            collection_interval_hours=24.0 if _importer == "titles_onwave" else 168.0,
             credential_env={
                 "mal": "MAPPINGS_MAL_CLIENT_ID",
                 "simkl": "MAPPINGS_SIMKL_CLIENT_ID",

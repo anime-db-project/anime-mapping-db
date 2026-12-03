@@ -180,6 +180,11 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
 - [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, ネイティブ API：ID、タイトル、別名.
 - [soruly/anilist-chinese](https://github.com/soruly/anilist-chinese) — AniList ID に対応する中国語タイトルと別名（JSON、対応関係は追加しない）。
 - [AnimeGo](https://animego.me/anime) — 公開作品ページの数値 ID、slug、タイトル、別名、URL、明示された外部参照のみ。実データ確認まではグラフに追加しない。
+- OnWave — 公開カタログの ID、タイトル、明示された Shikimori 参照。全一覧と毎日最大800件の詳細、検証までは参照のみ。
+- AnimeVost — 公開サイトマップの数値 ID と slug。詳細には別途許可が必要。拒否時に停止し、slug から名称を推測しない。
+- BS.to — シリーズとシーズンの ID を分離し、Anime ジャンルを確認。別ホストに切り替えず、実収集は未確認。
+
+各ソースの収集・再配布の許可を確認する必要があり、AnimeVost の詳細収集には追加の許可が必要。 `MAPPINGS_ONWAVE_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_BSTO_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_DETAILS_PERMISSION_CONFIRMED=1`.
 
 **言語推定は元の言語を保持する。title_name_language_claims の source_language と language_basis を参照。曖昧な言語は und のまま。**
 

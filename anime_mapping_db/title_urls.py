@@ -25,6 +25,9 @@ TITLE_URL_PROFILE = (
 # These are validation rules, not URL-generation templates.
 # Existing aggregate parser handles the ten AOD providers.
 _CARD_PATHS = {
+    "onwavedub.org": ("onwave", r"/anime/([1-9][0-9]*)/?"),
+    "animevost.org": ("animevost", r"/tip/[a-z0-9-]+/([1-9][0-9]*)-[a-z0-9-]+\.html"),
+    "bs.to": ("bsto_series", r"/serie/([A-Za-z0-9][A-Za-z0-9_-]{0,240})/?"),
     "animego.me": ("animego", r"/anime/[a-z0-9][a-z0-9-]{0,240}-([1-9][0-9]*)/?"),
     "anilist.co": ("anilist", r"/anime/([1-9]\d*)(?:/[^/]+)?/?"),
     "simkl.com": ("simkl", r"/anime/([1-9]\d*)(?:/[^/]+)?/?"),
@@ -133,6 +136,12 @@ def parse_card_id(url: object) -> tuple[str, str] | None:
     if host == "wikidata.org":
         match = re.fullmatch(r"/(?:wiki|entity)/(Q[1-9]\d*)/?", path)
         return ("wikidata", match[1]) if match else None
+    if host == "bs.to":
+        season = re.fullmatch(
+            r"/serie/([A-Za-z0-9][A-Za-z0-9_-]{0,240})/([1-9][0-9]*)/?", path
+        )
+        if season:
+            return "bsto_season", season[1] + "?s=" + season[2]
     entry = _CARD_PATHS.get(host)
     if entry:
         match = re.fullmatch(entry[1], path)
@@ -400,7 +409,16 @@ def _claims(importer: str, path: Path):
                     ):
                         continue
                 if observed_url(provider, value, url, field, checked_page=checked):
-                    yield provider, value, url, field, "observed"
+                    basis = (
+                        "formatter"
+                        if importer == "titles_onwave"
+                        and provider == "onwave"
+                        and value == row.get("id")
+                        and field == "public_client_route"
+                        and url == f"https://onwavedub.org/anime/{value}"
+                        else "observed"
+                    )
+                    yield provider, value, url, field, basis
 
 
 def write_title_urls(

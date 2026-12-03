@@ -57,6 +57,18 @@ def catalogue_stats(importer: str, path: Path | None) -> dict | None:
                 for provider in REFERENCE_SCOPES
             },
         }
+    if importer in {"titles_onwave", "titles_animevost"}:
+        extra["details_collected"] = sum(
+            bool(row.get("detail_checked_at")) for row in rows
+        )
+    if importer == "titles_bsto":
+        extra["season_ids"] = len(
+            {
+                v
+                for row in rows
+                for v in row.get("external_references", {}).get("bsto_season", [])
+            }
+        )
     return {
         **extra,
         "rows": len(rows),

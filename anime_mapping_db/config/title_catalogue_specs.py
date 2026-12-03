@@ -1,6 +1,9 @@
 """Fixed title catalogue endpoints shared by configuration and collectors."""
 
 CATALOGUES = {
+    "titles_onwave": ("onwave", "https://onwavedub.org/api/v1/catalog", "paginated"),
+    "titles_animevost": ("animevost", "https://animevost.org/sitemap.xml", "paginated"),
+    "titles_bsto": ("bsto_series", "https://bs.to/andere-serien", "paginated"),
     "titles_soruly_chinese": (
         "anilist",
         "https://raw.githubusercontent.com/soruly/anilist-chinese/master/anilist-chinese.json",
