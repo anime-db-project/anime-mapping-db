@@ -81,7 +81,9 @@ class PairedEvidenceTests(unittest.TestCase):
                 c.execute("SELECT COUNT(*) FROM edge_evidence").fetchone(), (1,)
             )
         with closing(sqlite3.connect(changed)) as c:
-            c.execute("UPDATE nodes SET external_id='99' WHERE provider='mal'")
+            c.execute(
+                "UPDATE metadata_identity_dictionary SET external_id='99' WHERE provider='mal' AND external_id='1'"
+            )
             c.commit()
         with self.assertRaisesRegex(RuntimeError, "node identifiers"):
             with open_evidence(self.pair, changed, verify_asset=False):

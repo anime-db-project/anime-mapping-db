@@ -88,7 +88,7 @@ def create_identifier_tables(conn: sqlite3.Connection) -> None:
             ON source_references(target_provider, target_id, source_provider, source_id);
     """)
     if conn.execute(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='nodes'"
+        "SELECT 1 FROM sqlite_master WHERE type IN ('table','view') AND name='nodes'"
     ).fetchone():
         conn.execute("""
             INSERT OR IGNORE INTO identifier_namespaces
@@ -128,7 +128,7 @@ def canonical_alias(
     if namespace == provider and external_id != native:
         if (
             conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='nodes'"
+                "SELECT 1 FROM sqlite_master WHERE type IN ('table','view') AND name='nodes'"
             ).fetchone()
             and conn.execute(
                 "SELECT 1 FROM nodes WHERE provider=? AND external_id=?",

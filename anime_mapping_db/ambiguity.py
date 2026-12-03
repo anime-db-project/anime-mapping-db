@@ -387,6 +387,9 @@ def _build_ambiguity_index(conn, staged, source_hashes, previous):
             FROM conflicts c JOIN nodes n ON n.id=c.source_node
             LEFT JOIN ambiguity_classifications a USING(source_node,target_provider);
     """
+    from anime_mapping_db.storage.identity_storage import graph_fk_ddl, graph_fk_parent
+
+    ddl = graph_fk_ddl(ddl, graph_fk_parent(conn))
     for statement in ddl.split(";"):
         if statement.strip():
             conn.execute(statement)
