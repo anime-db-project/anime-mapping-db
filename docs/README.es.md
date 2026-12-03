@@ -17,20 +17,20 @@ Base reproducible de correspondencias entre identificadores de anime de distinto
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## La base de datos en cifras
 
-Esta versión contiene **35,006 grupos de identidades AMDB indexados**. Es una métrica interna del catálogo, **no un recuento verificado de títulos de anime únicos**.
+Esta versión contiene **35,017 grupos de identidades AMDB indexados**. Es una métrica interna del catálogo, **no un recuento verificado de títulos de anime únicos**.
 
 | Indicador | Valor |
 | --- | ---: |
-| Grupos de identidades AMDB indexados | **35,006** |
+| Grupos de identidades AMDB indexados | **35,017** |
 | Espacios de ID | **72** |
 | Datasets de origen | **39** |
-| Relaciones aceptadas | **1,352,644** |
-| Rutas dirigidas seguras | **2,637,051** |
+| Relaciones aceptadas | **1,352,664** |
+| Rutas dirigidas seguras | **2,637,091** |
 | Rutas de correspondencia ambiguas | **22,890** |
-| Registros de origen | **926,318** |
-| Relaciones de evidencia | **2,475,930** |
-| Tamaño SQLite | **283.3 MiB** |
-| SQLite comprimido | **65.3 MiB** |
+| Registros de origen | **926,343** |
+| Relaciones de evidencia | **2,475,967** |
+| Tamaño SQLite | **283.9 MiB** |
+| SQLite comprimido | **65.4 MiB** |
 
 Una ruta ambigua significa que un ID de origen tiene varios candidatos aceptados en un espacio de destino, no necesariamente que se hayan relacionado obras distintas por error. Son causas frecuentes los distintos límites de series y temporadas, las temporadas divididas, los especiales, los rangos de episodios y las recopilaciones. También puede haber datos de origen obsoletos o contradictorios. Se bloquea la selección automática y se conservan las pruebas originales.
 
@@ -54,24 +54,24 @@ Una categoría concreta requiere pruebas explícitas para todos los candidatos e
 
 | Indicador | Por consulta | Sesión abierta |
 | --- | ---: | ---: |
-| Mediana | **1.073 ms** | **0.093 ms** |
-| Media | **1.081 ms** | **0.099 ms** |
-| p95 | **1.139 ms** | **0.141 ms** |
-| p99 | **1.187 ms** | **0.173 ms** |
-| Consultas secuenciales/s | **925** | **10,121** |
+| Mediana | **1.077 ms** | **0.091 ms** |
+| Media | **1.084 ms** | **0.099 ms** |
+| p95 | **1.142 ms** | **0.144 ms** |
+| p99 | **1.200 ms** | **0.181 ms** |
+| Consultas secuenciales/s | **922** | **10,152** |
 
 Se excluyen la apertura y el calentamiento; resultados idénticos verificados.
 
 | Operación — Mediana (ms) | Por consulta | Sesión abierta |
 | --- | ---: | ---: |
-| Títulos | **0.976 ms** | **0.057 ms** |
-| Búsqueda de títulos | **0.952 ms** | **0.054 ms** |
-| Búsqueda por idioma | **0.962 ms** | **0.060 ms** |
-| Grupo AMDB | **0.942 ms** | **0.054 ms** |
+| Títulos | **0.984 ms** | **0.059 ms** |
+| Búsqueda de títulos | **0.954 ms** | **0.058 ms** |
+| Búsqueda por idioma | **0.964 ms** | **0.060 ms** |
+| Grupo AMDB | **0.945 ms** | **0.054 ms** |
 
 Consultas secuenciales MappingResolver con caché caliente sobre SQLite publicada, Linux / Python 3.12 / SQLite 3.46.1. 300 IDs × 2 rondas. No es latencia de red/API.
 
-Versión de referencia: **2026-12-01**, [v2026.12.01.61](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.01.61). [Manifiesto actual](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+Versión de referencia: **2026-12-03**, [v2026.12.03.63](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.03.63). [Manifiesto actual](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 

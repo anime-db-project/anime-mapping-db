@@ -17,20 +17,20 @@ Eine reproduzierbare Datenbank mit Herkunftsnachweisen für Anime-Titelkennungen
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## Datenbank in Zahlen
 
-Dieses Release enthält **35,006 indexierte AMDB-Identitätsgruppen**. Das ist eine Datenbankkennzahl, **keine verifizierte Anzahl unterschiedlicher Anime-Titel**.
+Dieses Release enthält **35,017 indexierte AMDB-Identitätsgruppen**. Das ist eine Datenbankkennzahl, **keine verifizierte Anzahl unterschiedlicher Anime-Titel**.
 
 | Kennzahl | Wert |
 | --- | ---: |
-| Indexierte AMDB-Identitätsgruppen | **35,006** |
+| Indexierte AMDB-Identitätsgruppen | **35,017** |
 | Provider-ID-Namensräume | **72** |
 | Quelldatensätze | **39** |
-| Akzeptierte Mapping-Kanten | **1,352,644** |
-| Sichere gerichtete Routen | **2,637,051** |
+| Akzeptierte Mapping-Kanten | **1,352,664** |
+| Sichere gerichtete Routen | **2,637,091** |
 | Mehrdeutige Zuordnungsrichtungen | **22,890** |
-| Quellrecords | **926,318** |
-| Evidenzbeziehungen | **2,475,930** |
-| SQLite-Größe | **283.3 MiB** |
-| Komprimierte SQLite-Größe | **65.3 MiB** |
+| Quellrecords | **926,343** |
+| Evidenzbeziehungen | **2,475,967** |
+| SQLite-Größe | **283.9 MiB** |
+| Komprimierte SQLite-Größe | **65.4 MiB** |
 
 Eine mehrdeutige Richtung bedeutet, dass eine Quell-ID mehrere akzeptierte Kandidaten in einem Ziel-Namespace besitzt, nicht zwingend eine fehlerhafte Zuordnung verschiedener Werke. Häufige Ursachen sind unterschiedliche Serien- und Staffelgrenzen, geteilte Staffeln, Specials, Episodenbereiche und Zusammenfassungen. Auch veraltete oder widersprüchliche Quelldaten sind möglich. Eine automatische Auswahl bleibt gesperrt; die ursprünglichen Belege bleiben erhalten.
 
@@ -54,24 +54,24 @@ Eine konkrete Kategorie setzt explizite Belege für alle Kandidaten in einem Dat
 
 | Kennzahl | Pro Abfrage | Offene Sitzung |
 | --- | ---: | ---: |
-| Median | **1.073 ms** | **0.093 ms** |
-| Mittelwert | **1.081 ms** | **0.099 ms** |
-| p95 | **1.139 ms** | **0.141 ms** |
-| p99 | **1.187 ms** | **0.173 ms** |
-| Sequentielle Abfragen/s | **925** | **10,121** |
+| Median | **1.077 ms** | **0.091 ms** |
+| Mittelwert | **1.084 ms** | **0.099 ms** |
+| p95 | **1.142 ms** | **0.144 ms** |
+| p99 | **1.200 ms** | **0.181 ms** |
+| Sequentielle Abfragen/s | **922** | **10,152** |
 
 Sitzungsaufbau und Aufwärmen ausgeschlossen; identische Ergebnisse geprüft.
 
 | Operation — Median (ms) | Pro Abfrage | Offene Sitzung |
 | --- | ---: | ---: |
-| Titel | **0.976 ms** | **0.057 ms** |
-| Titelsuche | **0.952 ms** | **0.054 ms** |
-| Sprachfilter | **0.962 ms** | **0.060 ms** |
-| AMDB-Gruppe | **0.942 ms** | **0.054 ms** |
+| Titel | **0.984 ms** | **0.059 ms** |
+| Titelsuche | **0.954 ms** | **0.058 ms** |
+| Sprachfilter | **0.964 ms** | **0.060 ms** |
+| AMDB-Gruppe | **0.945 ms** | **0.054 ms** |
 
 Sequentielle MappingResolver-Lookups auf der Release-SQLite mit warmem Cache, Linux / Python 3.12 / SQLite 3.46.1. 300 IDs × 2 Runden; keine Netzwerklatenz.
 
-Release-Snapshot: **2026-12-01**, [v2026.12.01.61](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.01.61). [Aktuelles Manifest](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+Release-Snapshot: **2026-12-03**, [v2026.12.03.63](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.03.63). [Aktuelles Manifest](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
