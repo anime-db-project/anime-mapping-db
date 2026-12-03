@@ -7,39 +7,12 @@
 # anime-mapping-db
 
 [![CI](https://github.com/anime-db-project/anime-mapping-db/actions/workflows/ci.yml/badge.svg)](https://github.com/anime-db-project/anime-mapping-db/actions/workflows/ci.yml)
-[![Releases](https://github.com/anime-db-project/anime-mapping-db/actions/workflows/release.yml/badge.svg)](https://github.com/anime-db-project/anime-mapping-db/actions/workflows/release.yml)
+[![Releases](https://github.com/anime-db-project/anime-mapping-db/actions/workflows/release.yml/badge.svg)](https://github.com/anime-db-project/anime-mapping-db/releases)
 [![Python](https://img.shields.io/badge/Python-3.11--3.14-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Code license](https://img.shields.io/badge/Code-Apache%202.0-D22128.svg)](../LICENSE)
 [![Data license](https://img.shields.io/badge/Data-Upstream%20terms-555555.svg)](../DATA_LICENSE.md)
 
-Воспроизводимая база соответствий идентификаторов аниме между сервисами с сохранением происхождения данных. Предоставляет стабильные ID проекта и компактный SQLite для других приложений.
-
-<details>
-<summary>Содержание</summary>
-
-Ссылки ведут к разделам; нажмите на заголовок, чтобы раскрыть блок.
-
-- [Статистика базы данных](#database-overview)
-- [Неоднозначные сопоставления и различия охвата](#database-ambiguity)
-- [Скорость локальных запросов](#database-performance)
-- [Возможности](#section-01)
-- [Идентичность и правила сопоставления](#section-02)
-- [Источники данных](#section-03)
-- [Названия и алиасы: независимый сбор](#section-04)
-- [Обработка источников и происхождение данных](#section-05)
-- [Устройство баз данных](#section-06)
-- [Быстрый старт](#section-07)
-- [Использование resolver](#section-08)
-- [Способы использования базы](#section-09)
-- [Достоверность и конфликты](#section-10)
-- [Базы данных и релизы](#section-11)
-- [Релизы и подключение к приложениям](#section-12)
-- [Проверки и разработка](#section-13)
-- [Документация](#section-14)
-- [Лицензия и атрибуция](#section-15)
-- [Расширенный JSON-резолвер](#section-16)
-
-</details>
+Самостоятельная SQLite-база соответствий ID аниме между сервисами с доказательствами происхождения связей. Хранит стабильные идентификаторы AMDB, исходные ID, названия, алиасы и неоднозначности без необоснованного объединения.
 
 <a name="database-overview"></a>
 
@@ -118,11 +91,46 @@
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
+<a id="start-here"></a>
+
+**С чего начать.** Скачайте [SQLite из релиза](https://github.com/anime-db-project/anime-mapping-db/releases/latest) и используйте resolver, SQL или сжатые экспорты TSV/JSONL. Разные ID сервисов не всегда относятся к произведениям с одинаковыми границами сезонов и серий.
+
+<a id="contents"></a>
+
+<details>
+<summary><strong>Содержание и навигация</strong></summary>
+
+Основные показатели видны сразу; подробные разделы раскрываются по нажатию.
+
+- [Статистика баз данных](#database-overview)
+- [Быстрые ссылки](#start-here)
+- **Начало работы**
+  - [Возможности](#section-01)
+  - [Идентичность и правила сопоставления](#section-02)
+  - [Источники данных](#section-03)
+  - [Названия и алиасы: независимый сбор](#section-04)
+  - [Обработка источников и происхождение данных](#section-05)
+  - [Устройство баз данных](#section-06)
+  - [Быстрый старт](#section-07)
+- **Устройство данных и эксплуатация**
+  - [Использование resolver](#section-08)
+  - [Способы использования базы](#section-09)
+  - [Достоверность и конфликты](#section-10)
+  - [Базы данных и релизы](#section-11)
+  - [Релизы и подключение к приложениям](#section-12)
+  - [Проверки и разработка](#section-13)
+  - [Документация](#section-14)
+  - [Лицензия и атрибуция](#section-15)
+  - [Расширенный JSON-резолвер](#section-16)
+
+</details>
+
+**Руководства и технические сведения.** Основные инструкции открыты. Большие справочники и дополнительные технические подробности можно раскрыть при необходимости.
+
 <a name="возможности"></a>
 <a name="section-01"></a>
 
-<details>
-<summary>Возможности</summary>
+## Возможности
 
 - Стабильные идентификаторы `amdb:<anchor_id>`, сохраняющиеся между пересборками.
 - Сопоставления разных сервисов с оценкой достоверности и учётом происхождения данных.
@@ -130,13 +138,10 @@
 - Разделение компактной runtime-базы и подробной базы доказательств.
 - Версионированные GitHub Releases с базами, текстовыми экспортами, манифестами и контрольными суммами.
 
-</details>
-
 <a name="идентичность-и-правила-сопоставления"></a>
 <a name="section-02"></a>
 
-<details>
-<summary>Идентичность и правила сопоставления</summary>
+## Идентичность и правила сопоставления
 
 Anime Mapping DB выдаёт собственный стабильный ID тайтла `amdb:<anchor_id>`, независимый от MAL, AniList и других сервисов. Его можно сохранять между пересборками. В отличие от него `entity_id` — плотный внутренний ключ SQLite, который действителен только внутри конкретного файла базы и не подходит для публичного обмена.
 
@@ -152,13 +157,11 @@ Anime Mapping DB выдаёт собственный стабильный ID т�
               anchor redirects
 ```
 
-</details>
-
 <a name="источники-данных"></a>
 <a name="section-03"></a>
 
 <details>
-<summary>Источники данных</summary>
+<summary><strong>Источники данных</strong></summary>
 
 
 
@@ -168,7 +171,7 @@ Anime Mapping DB выдаёт собственный стабильный ID т�
 <a name="section-04"></a>
 
 <details>
-<summary>Названия и алиасы: независимый сбор</summary>
+<summary><strong>Названия и алиасы: независимый сбор</strong></summary>
 
 - [AnimeOn](https://api.animeon.cloud/api/anime) — нативный API; ID, названия и алиасы.
 - [AllAnime](https://api.allanime.day/api) — GraphQL, нативный API; ID, названия и алиасы.
@@ -225,7 +228,7 @@ Anime Mapping DB выдаёт собственный стабильный ID т�
 <a name="section-05"></a>
 
 <details>
-<summary>Обработка источников и происхождение данных</summary>
+<summary><strong>Обработка источников и происхождение данных</strong></summary>
 
 Сборщик получает открытые bulk-наборы и фиксирует доказательства происхождения записей до формирования runtime-графа. Каждая запись связана с источником и группой доказательств. Зеркала и производные наборы не считаются автоматически независимыми подтверждениями.
 
@@ -247,7 +250,7 @@ Anime Mapping DB выдаёт собственный стабильный ID т�
 <a name="section-06"></a>
 
 <details>
-<summary>Устройство баз данных</summary>
+<summary><strong>Устройство баз данных</strong></summary>
 
 Компактная `mappings.db` содержит узлы resolver, связи со статусами, направленные конфликты, стабильные сущности и редиректы, а также ручные исключения. Структура оптимизирована под прямой индексированный поиск, а не произвольный рекурсивный обход графа.
 
@@ -269,8 +272,7 @@ mappings-evidence.db
 <a name="быстрый-старт"></a>
 <a name="section-07"></a>
 
-<details>
-<summary>Быстрый старт</summary>
+## Быстрый старт
 
 Python 3.11+:
 
@@ -284,13 +286,10 @@ python -m anime_mapping_db status
 
 Сбор источников (`collect-sources.yml`, 00:17 UTC) и сборка релиза (`release.yml`, 04:17 UTC) независимы. Релиз использует последний успешный снимок и пропускает сборку при неизменном SHA-256. Локальная сборка без запросов к источникам: `python -m anime_mapping_db build --snapshot-dir snapshots` после `python -m anime_mapping_db.pipeline.snapshots collect --directory snapshots`.
 
-</details>
-
 <a name="использование-resolver"></a>
 <a name="section-08"></a>
 
-<details>
-<summary>Использование resolver</summary>
+## Использование resolver
 
 Поиск принимает namespace источника и внешний ID и возвращает только однозначные, принятые прямые соответствия. Одинаковое число в MAL и AniList ничего не доказывает без подтверждённой связи.
 
@@ -311,13 +310,10 @@ python -m anime_mapping_db anchors
 python -m anime_mapping_db package-release --tag v1.0.0 --output release
 ```
 
-</details>
-
 <a name="способы-использования-базы"></a>
 <a name="section-09"></a>
 
-<details>
-<summary>Способы использования базы</summary>
+## Способы использования базы
 
 Артефакты релиза — обычные файлы: для локального поиска ID не требуется запускать сборщик или получать API-ключ. Выберите подходящий способ:
 
@@ -378,13 +374,11 @@ zstd -dc mappings.tsv.zst | head -n 5
 
 При совместном использовании с базой таймкодов фиксируйте совместимые версии релизов и проверяйте манифесты и SHA-256.
 
-</details>
-
 <a name="достоверность-и-конфликты"></a>
 <a name="section-10"></a>
 
 <details>
-<summary>Достоверность и конфликты</summary>
+<summary><strong>Достоверность и конфликты</strong></summary>
 
 Достоверность учитывает максимальный вес источника, число независимых групп доказательств и дополнительные подтверждения. Достаточно сильный источник либо две независимые группы могут подтвердить ребро. Слабые варианты остаются кандидатами и не возвращаются обычным resolver.
 
@@ -406,8 +400,7 @@ candidate: unconfirmed relationships
 <a name="базы-данных-и-релизы"></a>
 <a name="section-11"></a>
 
-<details>
-<summary>Базы данных и релизы</summary>
+## Базы данных и релизы
 
 Для использования скачайте `mappings.db.zst` и `manifest.json` из последнего релиза. `mappings-evidence.db.zst` содержит происхождение связей, `mappings.tsv.zst` и `mappings.jsonl.zst` — переносимые экспорты. Плановые релизы публикуются при изменении исходных данных.
 
@@ -420,13 +413,10 @@ data/mappings/mappings.db
 data/mappings/mappings-evidence.db
 ```
 
-</details>
-
 <a name="релизы-и-подключение-к-приложениям"></a>
 <a name="section-12"></a>
 
-<details>
-<summary>Релизы и подключение к приложениям</summary>
+## Релизы и подключение к приложениям
 
 Релиз включает runtime- и evidence-базы, zstd-архивы, переносимые текстовые маршруты, машиночитаемый манифест и SHA-256. Текстовые экспорты содержат направленные разрешённые соответствия после исключения неоднозначностей, а не сырые рёбра графа.
 
@@ -458,13 +448,11 @@ origin
 
 `source_provider` — Исходный провайдер; `source_id` — Исходный ID; `target_provider` — Целевой провайдер; `target_id` — Целевой ID; `confidence` — Достоверность; `evidence_count` — Количество evidence-записей; `evidence_group_count` — Независимые группы; `max_weight` — Наибольший вес источника; `origin` — Происхождение маршрута
 
-</details>
-
 <a name="проверки-и-разработка"></a>
 <a name="section-13"></a>
 
 <details>
-<summary>Проверки и разработка</summary>
+<summary><strong>Проверки и разработка</strong></summary>
 
 CI проверяет тесты и форматирование, целостность SQLite, идентификаторы и редиректы, модель confidence, конфликты, текстовые экспорты и архивы. Сборка должна содержать подтверждённые связи без нарушения правил идентичности. Новые импортеры следует сопровождать тестами.
 
@@ -482,30 +470,24 @@ python -m ruff check .
 <a name="документация"></a>
 <a name="section-14"></a>
 
-<details>
-<summary>Документация</summary>
+## Документация
 
 - [Identity and matching](../docs/IDENTITY.md)
 - [Data licensing](../DATA_LICENSE.md) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
 - [anime-db-bot](https://github.com/anime-db-project/anime-db-bot) · [anime-timestamp-db](https://github.com/anime-db-project/anime-timestamp-db)
 
-</details>
-
 <a name="лицензия-и-атрибуция"></a>
 <a name="section-15"></a>
 
-<details>
-<summary>Лицензия и атрибуция</summary>
+## Лицензия и атрибуция
 
 Код — Apache-2.0. Скомпилированная база включает сторонние данные с отдельными условиями, в том числе ODbL/DbCL и требованиями атрибуции. Перед распространением прочитайте оба документа о лицензиях. [Apache-2.0](../LICENSE) · [DATA_LICENSE.md](../DATA_LICENSE.md) · [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
-
-</details>
 
 <a name="расширенный-json-резолвер"></a>
 <a name="section-16"></a>
 
 <details>
-<summary>Расширенный JSON-резолвер</summary>
+<summary><strong>Расширенный JSON-резолвер</strong></summary>
 
 `python -m anime_mapping_db resolve-json mal 1 --db mappings.db` возвращает ID, названия, алиасы и типизированные связи без приравнивания связанных объектов. Wikidata: названия и алиасы известных QID (CC0). AniDB: публичный XML-дамп названий без API-ключа.
 

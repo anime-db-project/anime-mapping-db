@@ -1,4 +1,4 @@
-> **AI 支援プロジェクト:** AI の支援を受けて開発されています。
+> **AI の支援を受けて開発されたプロジェクトです。**
 
 <p align="center">
   <a href="../README.md">English</a> · <a href="README.ru.md">Русский</a> · <strong>日本語</strong> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a>
@@ -7,38 +7,12 @@
 # anime-mapping-db
 
 [![CI](https://github.com/anime-db-project/anime-mapping-db/actions/workflows/ci.yml/badge.svg)](https://github.com/anime-db-project/anime-mapping-db/actions/workflows/ci.yml)
-[![Releases](https://github.com/anime-db-project/anime-mapping-db/actions/workflows/release.yml/badge.svg)](https://github.com/anime-db-project/anime-mapping-db/actions/workflows/release.yml)
+[![Releases](https://github.com/anime-db-project/anime-mapping-db/actions/workflows/release.yml/badge.svg)](https://github.com/anime-db-project/anime-mapping-db/releases)
 [![Python](https://img.shields.io/badge/Python-3.11--3.14-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Code license](https://img.shields.io/badge/Code-Apache%202.0-D22128.svg)](../LICENSE)
 [![Data license](https://img.shields.io/badge/Data-Upstream%20terms-555555.svg)](../DATA_LICENSE.md)
 
-アニメ作品のサービス間 ID 対応を、出典とともに再現可能な形でまとめるデータベースです。安定した独自 ID と軽量な SQLite 検索を提供します。
-
-<details>
-<summary>目次</summary>
-
-リンクで項目へ移動し、見出しをクリックして展開できます。
-
-- [データベースの規模](#database-overview)
-- [曖昧な対応と範囲の違い](#database-ambiguity)
-- [ローカル検索速度](#database-performance)
-- [主な機能](#section-01)
-- [作品 ID と対応規則](#section-02)
-- [データソース](#section-03)
-- [タイトルと別名の独立した収集](#section-04)
-- [入力データと出典](#section-05)
-- [データベース設計](#section-06)
-- [クイックスタート](#section-07)
-- [リゾルバーの利用](#section-08)
-- [データベースの利用方法](#section-09)
-- [信頼度と競合](#section-10)
-- [データベースとリリース](#section-11)
-- [リリースと導入](#section-12)
-- [検証と開発](#section-13)
-- [ドキュメント](#section-14)
-- [ライセンスと出典](#section-15)
-
-</details>
+サービス間のアニメ ID を関連付ける、根拠を追跡可能な SQLite データベース。安定した AMDB ID、元 ID、別名、曖昧な対応を区別して保持します。
 
 <a name="database-overview"></a>
 
@@ -117,11 +91,45 @@
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
+<a id="start-here"></a>
+
+**はじめに.** [SQLite の最新版](https://github.com/anime-db-project/anime-mapping-db/releases/latest)を取得し、resolver、SQL、圧縮 TSV/JSONL を利用できます。異なる提供元の ID が必ずしも同じシーズン範囲を示すとは限りません。
+
+<a id="contents"></a>
+
+<details>
+<summary><strong>目次とナビゲーション</strong></summary>
+
+主要な統計は常に表示されます。詳細は必要な項目だけ開いてください。
+
+- [データベースの統計](#database-overview)
+- [クイックリンク](#start-here)
+- **利用を始める**
+  - [主な機能](#section-01)
+  - [作品 ID と対応規則](#section-02)
+  - [データソース](#section-03)
+  - [タイトルと別名の独立した収集](#section-04)
+  - [入力データと出典](#section-05)
+  - [データベース設計](#section-06)
+  - [クイックスタート](#section-07)
+- **データと運用**
+  - [リゾルバーの利用](#section-08)
+  - [データベースの利用方法](#section-09)
+  - [信頼度と競合](#section-10)
+  - [データベースとリリース](#section-11)
+  - [リリースと導入](#section-12)
+  - [検証と開発](#section-13)
+  - [ドキュメント](#section-14)
+  - [ライセンスと出典](#section-15)
+
+</details>
+
+**利用ガイドと技術資料.** 主要な案内はそのまま表示します。詳しい参考資料は必要に応じて開けます。
+
 <a name="主な機能"></a>
 <a name="section-01"></a>
 
-<details>
-<summary>主な機能</summary>
+## 主な機能
 
 - ビルドをまたいで維持される `amdb:<anchor_id>`。
 - 根拠と信頼度を記録した複数サービスの ID 対応。
@@ -129,13 +137,10 @@
 - 実行用の軽量 DB と検証・出典用 DB の分離。
 - 圧縮 DB、テキスト出力、マニフェスト、チェックサムを含む GitHub Releases。
 
-</details>
-
 <a name="作品-id-と対応規則"></a>
 <a name="section-02"></a>
 
-<details>
-<summary>作品 ID と対応規則</summary>
+## 作品 ID と対応規則
 
 Anime Mapping DB は外部サービスに依存しない安定した作品 ID `amdb:<anchor_id>` を提供します。これは再ビルド後も保持できます。一方、SQLite の `entity_id` はビルドごとの内部キーであり、公開 ID として保存してはいけません。
 
@@ -151,13 +156,11 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
               anchor redirects
 ```
 
-</details>
-
 <a name="データソース"></a>
 <a name="section-03"></a>
 
 <details>
-<summary>データソース</summary>
+<summary><strong>データソース</strong></summary>
 
 
 
@@ -167,7 +170,7 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
 <a name="section-04"></a>
 
 <details>
-<summary>タイトルと別名の独立した収集</summary>
+<summary><strong>タイトルと別名の独立した収集</strong></summary>
 
 - [AnimeOn](https://api.animeon.cloud/api/anime) — ネイティブ API：ID、タイトル、別名.
 - [AllAnime](https://api.allanime.day/api) — GraphQL, ネイティブ API：ID、タイトル、別名.
@@ -221,7 +224,7 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
 <a name="section-05"></a>
 
 <details>
-<summary>入力データと出典</summary>
+<summary><strong>入力データと出典</strong></summary>
 
 公開バルクデータを読み込み、実行用の対応グラフを作る前に出典情報を記録します。各レコードに元データと独立した証拠グループを結び付け、ミラーを別々の証拠として数えません。
 
@@ -243,7 +246,7 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
 <a name="section-06"></a>
 
 <details>
-<summary>データベース設計</summary>
+<summary><strong>データベース設計</strong></summary>
 
 軽量な `mappings.db` は ID ノード、対応エッジ、方向付き競合、安定した作品、リダイレクトと手動修正を持ちます。無制限のグラフ探索ではなく、直接のインデックス検索向けです。
 
@@ -265,8 +268,7 @@ mappings-evidence.db
 <a name="クイックスタート"></a>
 <a name="section-07"></a>
 
-<details>
-<summary>クイックスタート</summary>
+## クイックスタート
 
 Python 3.11+:
 
@@ -278,13 +280,10 @@ python -m anime_mapping_db build --force
 python -m anime_mapping_db status
 ```
 
-</details>
-
 <a name="リゾルバーの利用"></a>
 <a name="section-08"></a>
 
-<details>
-<summary>リゾルバーの利用</summary>
+## リゾルバーの利用
 
 照会はプロバイダー名と外部 ID を受け取り、確認済みで曖昧でない直接の対応先のみを返します。MAL と AniList の同じ数値は、それだけでは同一作品を意味しません。
 
@@ -305,13 +304,10 @@ python -m anime_mapping_db anchors
 python -m anime_mapping_db package-release --tag v1.0.0 --output release
 ```
 
-</details>
-
 <a name="データベースの利用方法"></a>
 <a name="section-09"></a>
 
-<details>
-<summary>データベースの利用方法</summary>
+## データベースの利用方法
 
 公開済みのファイルを利用すれば、ID 検索のためにビルダーや API トークンは必要ありません。用途に合う方法を選べます。
 
@@ -372,13 +368,11 @@ zstd -dc mappings.tsv.zst | head -n 5
 
 Timestamp DB と併用する場合は互換のあるリリースとマニフェストを確認し、SHA-256 を検証してください。
 
-</details>
-
 <a name="信頼度と競合"></a>
 <a name="section-10"></a>
 
 <details>
-<summary>信頼度と競合</summary>
+<summary><strong>信頼度と競合</strong></summary>
 
 信頼度はソースの最大重み、独立した証拠グループ数、補助記録から計算します。十分強い一つのソースか二つの独立グループがあれば受理できます。弱いリンクは候補として残ります。
 
@@ -400,8 +394,7 @@ candidate: unconfirmed relationships
 <a name="データベースとリリース"></a>
 <a name="section-11"></a>
 
-<details>
-<summary>データベースとリリース</summary>
+## データベースとリリース
 
 アプリから使う場合は最新リリースの `mappings.db.zst` と `manifest.json` を取得してください。`mappings-evidence.db.zst` は出典、`mappings.tsv.zst` と `mappings.jsonl.zst` は移植用の出力です。定期リリースはソース変更時に公開されます。
 
@@ -414,13 +407,10 @@ data/mappings/mappings.db
 data/mappings/mappings-evidence.db
 ```
 
-</details>
-
 <a name="リリースと導入"></a>
 <a name="section-12"></a>
 
-<details>
-<summary>リリースと導入</summary>
+## リリースと導入
 
 リリースには実行用・証拠用 SQLite、zstd 圧縮版、移植可能なテキスト出力、マニフェスト、SHA-256 が含まれます。テキスト出力は矛盾を除いた方向付きルートであり、未加工のグラフではありません。
 
@@ -452,13 +442,11 @@ origin
 
 `source_provider` — 元プロバイダー; `source_id` — 元 ID; `target_provider` — 先プロバイダー; `target_id` — 先 ID; `confidence` — 信頼度; `evidence_count` — 証拠レコード数; `evidence_group_count` — 独立グループ数; `max_weight` — 最大重み; `origin` — ルートの出典
 
-</details>
-
 <a name="検証と開発"></a>
 <a name="section-13"></a>
 
 <details>
-<summary>検証と開発</summary>
+<summary><strong>検証と開発</strong></summary>
 
 CI はテスト、書式、SQLite の整合性、anchor とリダイレクト、信頼度、競合、出力、パッケージを確認します。新しいインポーターには対応するテストも追加してください。
 
@@ -476,21 +464,15 @@ python -m ruff check .
 <a name="ドキュメント"></a>
 <a name="section-14"></a>
 
-<details>
-<summary>ドキュメント</summary>
+## ドキュメント
 
 - [Identity and matching](../docs/IDENTITY.md)
 - [Data licensing](../DATA_LICENSE.md) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
 - [anime-db-bot](https://github.com/anime-db-project/anime-db-bot) · [anime-timestamp-db](https://github.com/anime-db-project/anime-timestamp-db)
 
-</details>
-
 <a name="ライセンスと出典"></a>
 <a name="section-15"></a>
 
-<details>
-<summary>ライセンスと出典</summary>
+## ライセンスと出典
 
 コードは Apache-2.0 です。生成データには ODbL/DbCL や出典表示義務を含む外部の条件が適用されます。再配布前にライセンス文書を確認してください。 [Apache-2.0](../LICENSE) · [DATA_LICENSE.md](../DATA_LICENSE.md) · [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
-
-</details>

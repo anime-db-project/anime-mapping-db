@@ -31,15 +31,11 @@ def build_report(
 ) -> dict:
     with closing(_connect(runtime)) as conn:
         groups = conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0]
-        histogram = dict(
-            conn.execute(
-                """
+        histogram = dict(conn.execute("""
                 SELECT members, COUNT(*) FROM (
                     SELECT COUNT(*) AS members FROM entity_nodes GROUP BY entity_id
                 ) GROUP BY members ORDER BY members
-                """
-            )
-        )
+                """))
         typed = {}
         ambiguity = ambiguity_summary(conn)
         if conn.execute(
@@ -211,8 +207,7 @@ def build_report(
                 )
             )
         by_source: dict[str, dict[str, int]] = {}
-        for name, provider, count in conn.execute(
-            """
+        for name, provider, count in conn.execute("""
             WITH membership AS (
                 SELECT record_id, a_node AS node_id FROM edge_evidence
                 UNION SELECT record_id, b_node FROM edge_evidence
@@ -223,8 +218,7 @@ def build_report(
             JOIN nodes n ON n.id=m.node_id
             GROUP BY d.name, n.provider
             ORDER BY d.name, n.provider
-            """
-        ):
+            """):
             by_source.setdefault(name, {})[provider] = count
     old_providers = previous.get("providers", {})
     old_counts = previous.get("counts", {})
@@ -240,9 +234,9 @@ def build_report(
                 "distinct_ids": sum(by_source.get(item["name"], {}).values()),
                 "ids_by_namespace": by_source.get(item["name"], {}),
                 "records": item["record_count"],
-                "record_delta": item["record_count"] - old["record_count"]
-                if old
-                else None,
+                "record_delta": (
+                    item["record_count"] - old["record_count"] if old else None
+                ),
                 "snapshot_changed": old is None or item["sha256"] != old["sha256"],
                 "downloaded_at": item["downloaded_at"],
                 "collection_status": health.get(item["name"], {}).get("status"),
@@ -261,9 +255,9 @@ def build_report(
         "previous_release": previous.get("release_tag"),
         "amdb_groups": groups,
         "total_external_ids": sum(providers.values()),
-        "external_ids_delta": sum(providers.values()) - sum(old_providers.values())
-        if previous
-        else None,
+        "external_ids_delta": (
+            sum(providers.values()) - sum(old_providers.values()) if previous else None
+        ),
         "namespaces": len(providers),
         "group_size_distribution": histogram,
         "counts": manifest["counts"],
@@ -273,17 +267,20 @@ def build_report(
             if key in old_counts
         },
         "safe_directed_routes": manifest["text_export"]["rows"],
-        "safe_directed_routes_delta": manifest["text_export"]["rows"]
-        - previous["text_export"]["rows"]
-        if "text_export" in previous
-        else None,
+        "safe_directed_routes_delta": (
+            manifest["text_export"]["rows"] - previous["text_export"]["rows"]
+            if "text_export" in previous
+            else None
+        ),
         "providers": [
             {
                 "namespace": key,
                 "ids": providers.get(key, 0),
-                "delta": providers.get(key, 0) - old_providers.get(key, 0)
-                if previous
-                else None,
+                "delta": (
+                    providers.get(key, 0) - old_providers.get(key, 0)
+                    if previous
+                    else None
+                ),
             }
             for key in sorted(
                 providers.keys() | old_providers.keys(),
@@ -639,21 +636,41 @@ def render(report: dict) -> str:
                     f"{values['mean_ms']:.4f} | {values['p95_ms']:.4f} | "
                     f"{values['p99_ms']:.4f} | {values['lookups_per_second']:,.0f} |"
                 )
-    # Keep the overview visible, wrap each later major section without
-    # removing any rows or changing the machine-readable report.
+    # Overview, downloadable files and measured lookup speed are the most useful
+    # release facts; keep all three visible. Long inventories/audits remain folded.
+    from re import sub
+
+    visible = {"Database overview", "Assets", "Local lookup performance"}
     collapsed = []
     opened = False
     for line in lines:
-        if line.startswith("## ") and line != "## Database overview":
-            if opened:
-                collapsed.extend(details_end())
-            collapsed.extend(details_start(line[3:]))
-            opened = True
-        else:
+        if not line.startswith("## "):
             collapsed.append(line)
+            continue
+        if opened:
+            collapsed.extend(details_end())
+            opened = False
+        title = line[3:]
+        slug = sub(r"[^a-z0-9]+", "-", title.casefold()).strip("-")
+        if title in visible:
+            collapsed.extend(["", f'<a id="{slug}"></a>', "", line, ""])
+        else:
+            collapsed.extend(details_start(title, anchor=slug))
+            opened = True
     if opened:
         collapsed.extend(details_end())
-    return "\n".join(collapsed).rstrip() + "\n"
+    navigation = [
+        "**Sections:** [Overview](#database-overview) · "
+        "[Source coverage](#coverage-by-namespace) · "
+        "[Ambiguity](#understanding-ambiguous-mappings) · "
+        "[Files](#assets) · "
+        "[Local speed](#local-lookup-performance) · "
+        "[Reused sessions](#reused-read-sessions)",
+        "",
+        "The main tables stay visible; detailed inventories can be expanded as needed.",
+        "",
+    ]
+    return "\n".join(navigation + collapsed).rstrip() + "\n"
 
 
 def main() -> None:

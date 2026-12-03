@@ -51,17 +51,14 @@ class ReleaseReportTests(unittest.TestCase):
             runtime = Path(directory) / "runtime.db"
             evidence = Path(directory) / "evidence.db"
             with closing(sqlite3.connect(runtime)) as db:
-                db.executescript(
-                    """
+                db.executescript("""
                     CREATE TABLE entities (id INTEGER);
                     INSERT INTO entities VALUES (1);
                     CREATE TABLE entity_nodes (entity_id INTEGER, node_id INTEGER);
                     INSERT INTO entity_nodes VALUES (1,1),(1,2);
-                    """
-                )
+                    """)
             with closing(sqlite3.connect(evidence)) as db:
-                db.executescript(
-                    """
+                db.executescript("""
                     CREATE TABLE datasets (id INTEGER, name TEXT);
                     INSERT INTO datasets VALUES (1,'fixture');
                     CREATE TABLE records (id INTEGER, dataset_id INTEGER);
@@ -70,8 +67,7 @@ class ReleaseReportTests(unittest.TestCase):
                     INSERT INTO nodes VALUES (1,'mal'),(2,'anilist');
                     CREATE TABLE edge_evidence (record_id INTEGER,a_node INTEGER,b_node INTEGER);
                     INSERT INTO edge_evidence VALUES (1,1,2),(2,1,2);
-                    """
-                )
+                    """)
             manifest = {
                 "release_tag": "v2",
                 "providers": {"mal": 1, "anilist": 1},
@@ -137,6 +133,9 @@ class ReleaseReportTests(unittest.TestCase):
             self.assertNotIn("<details open", notes)
             self.assertIn("| Source datasets |", notes.split("<details>", 1)[0])
             self.assertIn("<summary>Source contributions</summary>", notes)
-            self.assertIn("<summary>Local lookup performance</summary>", notes)
+            self.assertIn("## Local lookup performance", notes)
+            self.assertIn("## Assets", notes)
+            self.assertIn("[Overview](#database-overview)", notes)
+            self.assertNotIn("<summary>Assets</summary>", notes)
             self.assertIn("Benchmark results depend on hardware", notes)
             self.assertIn("<summary>Reused read sessions</summary>", notes)
