@@ -264,10 +264,11 @@ jobs:
         if: steps.preflight.outputs.build == 'true'
         env:
           RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          RELEASE_WORKERS: ${{ vars.MAPPINGS_RELEASE_WORKERS || '2' }}
         run: >-
           python -m anime_mapping_db package-release
           --tag "$RELEASE_TAG"
-          --output release --modules
+          --output release --modules --workers "$RELEASE_WORKERS"
 
       - name: Verify packaged source fingerprint
         if: steps.preflight.outputs.build == 'true'

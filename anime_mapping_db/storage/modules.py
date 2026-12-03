@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import logging
+import time
+from concurrent.futures import Executor, wait
 import re
 import sqlite3
 from contextlib import closing, contextmanager
@@ -231,7 +234,7 @@ def open_module(path: Path, registry: Path | None = None):
         yield conn
 
 
-def create_modules(runtime: Path, output: Path):
+def create_modules(runtime: Path, output: Path, *, executor: Executor | None = None):
     """Build Core plus a shared registry and four category files.
 
     Local cross-file references are checked at packaging; the registry hash
@@ -257,9 +260,14 @@ def create_modules(runtime: Path, output: Path):
         "build_id": meta["build_id"],
         "runtime_sha256": file_sha256(runtime),
     }
-    results = {}
-    try:
-        results["core"] = create_core_profile(runtime, paths["core"])
+
+    def timed(category, task, *args):
+        started = time.monotonic()
+        result = task(*args)
+        logging.info("Module %s: %.2fs", category, time.monotonic() - started)
+        return result
+
+    def build_registry():
         with closing(
             sqlite3.connect(paths["registry"].resolve().as_uri(), uri=True)
         ) as conn:
@@ -311,59 +319,100 @@ def create_modules(runtime: Path, output: Path):
                     raise RuntimeError("AMDB membership changed")
             _finish(conn)
         registry_hash = file_sha256(paths["registry"])
-        results["registry"] = {
+        return {
             "name": paths["registry"].name,
             "sha256": registry_hash,
             "bytes": paths["registry"].stat().st_size,
         }
-        for category, (tables, views) in MODULES.items():
-            with closing(
-                sqlite3.connect(paths[category].resolve().as_uri(), uri=True)
-            ) as conn:
-                # Shared attached before original, so unqualified view dependencies
-                # always resolve to the intended registry rather than source.
-                _attach(conn, paths["registry"], "shared")
-                _attach(conn, runtime, "original")
-                schema = _schema(conn)
-                conn.execute("PRAGMA foreign_keys=ON")
-                _metadata(
-                    conn,
-                    {**common, "category": category, "registry_sha256": registry_hash},
+
+    def build_category(category, registry_hash):
+        tables, views = MODULES[category]
+        with closing(
+            sqlite3.connect(paths[category].resolve().as_uri(), uri=True)
+        ) as conn:
+            # Shared attached before original, so unqualified view dependencies
+            # always resolve to the intended registry rather than source.
+            _attach(conn, paths["registry"], "shared")
+            _attach(conn, runtime, "original")
+            schema = _schema(conn)
+            conn.execute("PRAGMA foreign_keys=ON")
+            _metadata(
+                conn,
+                {**common, "category": category, "registry_sha256": registry_hash},
+            )
+            conn.execute(
+                "CREATE TABLE module_views(ordinal INTEGER PRIMARY KEY,name TEXT NOT NULL UNIQUE,ddl TEXT NOT NULL)"
+            )
+            for table in tables:
+                if table in schema:
+                    _copy_table(conn, table, schema, SHARED_TABLES)
+            definitions = [(name, schema[name][1]) for name in views if name in schema]
+            conn.executemany(
+                "INSERT INTO module_views VALUES(?,?,?)",
+                ((i, name, ddl) for i, (name, ddl) in enumerate(definitions)),
+            )
+            _finish(conn)
+        # Verify with only the exact registry attached, then add original
+        # in a separate connection for full equality checks.
+        with open_module(paths[category], paths["registry"]) as conn:
+            for name, _ in definitions:
+                conn.execute(f"SELECT * FROM temp.{q(name)} LIMIT 1").fetchall()
+        with closing(_connect(paths[category])) as conn:
+            _attach(conn, paths["registry"], "shared")
+            _views(conn, definitions)
+            _attach(conn, runtime, "original")
+            for name, _ in definitions:
+                _same(conn, f"temp.{q(name)}", f"original.{q(name)}")
+        return {
+            "name": paths[category].name,
+            "sha256": file_sha256(paths[category]),
+            "bytes": paths[category].stat().st_size,
+            "registry_sha256": registry_hash,
+            "views": [name for name, _ in definitions],
+        }
+
+    results = {}
+    pending = []
+    try:
+        if executor is None:
+            results["core"] = timed("core", create_core_profile, runtime, paths["core"])
+            results["registry"] = timed("registry", build_registry)
+            for category in MODULES:
+                results[category] = timed(
+                    category, build_category, category, results["registry"]["sha256"]
                 )
-                conn.execute(
-                    "CREATE TABLE module_views(ordinal INTEGER PRIMARY KEY,name TEXT NOT NULL UNIQUE,ddl TEXT NOT NULL)"
+        else:
+            registry = executor.submit(timed, "registry", build_registry)
+            pending.append(registry)
+            core = executor.submit(
+                timed, "core", create_core_profile, runtime, paths["core"]
+            )
+            pending.append(core)
+            results["registry"] = registry.result()
+            categories = {}
+            for category in MODULES:
+                future = executor.submit(
+                    timed,
+                    category,
+                    build_category,
+                    category,
+                    results["registry"]["sha256"],
                 )
-                for table in tables:
-                    if table in schema:
-                        _copy_table(conn, table, schema, SHARED_TABLES)
-                definitions = [
-                    (name, schema[name][1]) for name in views if name in schema
-                ]
-                conn.executemany(
-                    "INSERT INTO module_views VALUES(?,?,?)",
-                    ((i, name, ddl) for i, (name, ddl) in enumerate(definitions)),
-                )
-                _finish(conn)
-            # Verify with only the exact registry attached, then add original
-            # in a separate connection for full equality checks.
-            with open_module(paths[category], paths["registry"]) as conn:
-                for name, _ in definitions:
-                    conn.execute(f"SELECT * FROM temp.{q(name)} LIMIT 1").fetchall()
-            with closing(_connect(paths[category])) as conn:
-                _attach(conn, paths["registry"], "shared")
-                _views(conn, definitions)
-                _attach(conn, runtime, "original")
-                for name, _ in definitions:
-                    _same(conn, f"temp.{q(name)}", f"original.{q(name)}")
-            results[category] = {
-                "name": paths[category].name,
-                "sha256": file_sha256(paths[category]),
-                "bytes": paths[category].stat().st_size,
-                "registry_sha256": registry_hash,
-                "views": [name for name, _ in definitions],
-            }
-        return {"profile": MODULE_PROFILE, **common, "modules": results}
+                pending.append(future)
+                categories[category] = future
+            results["core"] = core.result()
+            for category, future in categories.items():
+                results[category] = future.result()
+        return {
+            "profile": MODULE_PROFILE,
+            **common,
+            "modules": {name: results[name] for name in names},
+        }
     except BaseException:
+        # Never delete a file while another worker can still be writing it.
+        for future in pending:
+            future.cancel()
+        wait(pending)
         for path in paths.values():
             path.unlink(missing_ok=True)
         raise

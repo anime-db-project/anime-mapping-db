@@ -186,12 +186,31 @@ class ModularTests(unittest.TestCase):
     def test_packaging_modules_and_notices(self):
         out = self.root / "release"
         manifest = package_release(
-            self.stage, self.ev, out, release_tag="vfixture", include_modules=True
+            self.stage,
+            self.ev,
+            out,
+            release_tag="vfixture",
+            include_modules=True,
+            workers=1,
         )
         for name in ("LICENSE", "DATA_LICENSE.md", "THIRD_PARTY_NOTICES.md"):
             self.assertTrue((out / name).is_file())
             self.assertIn(name, (out / "SHA256SUMS").read_text())
         self.assertEqual(len(manifest["modules"]["modules"]), 6)
+        parallel = package_release(
+            self.stage,
+            self.ev,
+            self.root / "parallel-release",
+            release_tag="vfixture",
+            include_modules=True,
+            workers=2,
+        )
+        self.assertEqual(manifest, parallel)
+        self.assertEqual(
+            (out / "SHA256SUMS").read_bytes(),
+            (self.root / "parallel-release" / "SHA256SUMS").read_bytes(),
+        )
+
         for category in manifest["modules"]["modules"]:
             self.assertTrue((out / f"mappings-{category}.db.zst").is_file())
 

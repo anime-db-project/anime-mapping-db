@@ -4,6 +4,9 @@ import csv
 import hashlib
 import io
 import json
+import logging
+import time
+from concurrent.futures import ThreadPoolExecutor, wait
 import sqlite3
 import shutil
 from collections import defaultdict
@@ -287,7 +290,9 @@ def _write_text_exports(
             )
             tsv_writer.writerow(TEXT_EXPORT_FIELDS)
             route_count = 0
-            processed: set[tuple[str, str, str]] = set()
+            # Only override routes need to be remembered. Tracking every
+            # exported key consumed memory proportional to millions of routes.
+            pending_overrides = set(overrides)
             current_key: tuple[str, str, str] | None = None
             candidates: dict[str, tuple[int, int, int, int]] = {}
 
@@ -298,7 +303,7 @@ def _write_text_exports(
                 nonlocal route_count
                 if key is None:
                     return
-                processed.add(key)
+                pending_overrides.discard(key)
                 route_override = overrides.get(key, {})
                 accepts = route_override.get("accept", set())
                 rejects = route_override.get("reject", set())
@@ -358,9 +363,8 @@ def _write_text_exports(
                 candidates[target_id] = tuple(int(value) for value in row[4:8])
 
             emit(current_key, candidates)
-            for key in sorted(overrides):
-                if key not in processed:
-                    emit(key, {})
+            for key in sorted(pending_overrides):
+                emit(key, {})
 
     return route_count
 
@@ -372,7 +376,10 @@ def package_release(
     *,
     release_tag: str,
     include_modules: bool = False,
+    workers: int = 1,
 ) -> dict[str, object]:
+    if workers not in (1, 2):
+        raise ValueError("Package workers must be 1 or 2")
     runtime_path = Path(runtime_path)
     evidence_path = Path(evidence_path)
     output_dir = Path(output_dir)
@@ -439,20 +446,85 @@ def package_release(
     tsv_zst = output_dir / "mappings.tsv.zst"
     jsonl_zst = output_dir / "mappings.jsonl.zst"
 
-    compact_runtime_database(runtime_path, runtime_asset)
     from anime_mapping_db.storage.provenance import create_source_registry
+    from tempfile import TemporaryDirectory
+    from anime_mapping_db.storage.modules import create_modules
 
-    create_source_registry(runtime_asset, evidence_path)
-    compact_evidence.unlink(missing_ok=True)
-    create_paired_evidence(evidence_path, runtime_asset, compact_evidence)
-    try:
-        _compress(runtime_asset, runtime_zst)
-        _compress(compact_evidence, evidence_zst)
-    finally:
-        compact_evidence.unlink(missing_ok=True)
-    # Text exports retain the complete build-time edge metrics and are therefore
-    # produced from the audited staging database rather than the compact copy.
-    text_route_count = _write_text_exports(runtime_path, tsv_zst, jsonl_zst)
+    def timed(label, task, *args):
+        started = time.monotonic()
+        result = task(*args)
+        logging.info("Package phase %s: %.2fs", label, time.monotonic() - started)
+        return result
+
+    def prepare_runtime():
+        compact_runtime_database(runtime_path, runtime_asset)
+        create_source_registry(runtime_asset, evidence_path)
+
+    def prepare_evidence():
+        try:
+            create_paired_evidence(evidence_path, runtime_asset, compact_evidence)
+            _compress(compact_evidence, evidence_zst)
+        finally:
+            compact_evidence.unlink(missing_ok=True)
+
+    def prepare_modules(executor=None):
+        if not include_modules:
+            return None
+        with TemporaryDirectory(dir=output_dir) as temporary:
+            manifest = create_modules(runtime_asset, Path(temporary), executor=executor)
+
+            def compress_module(item):
+                _compress(
+                    Path(temporary) / item["name"], output_dir / (item["name"] + ".zst")
+                )
+
+            if executor is None:
+                for item in manifest["modules"].values():
+                    compress_module(item)
+            else:
+                pending = []
+                try:
+                    for item in manifest["modules"].values():
+                        pending.append(executor.submit(compress_module, item))
+                    for future in pending:
+                        future.result()
+                finally:
+                    # Temporary files must outlive all compression workers.
+                    wait(pending)
+            return manifest
+
+    # Staging files are immutable throughout packaging. Text exports read the
+    # audited staging graph; every other task uses the finalized compact runtime.
+    # Each worker owns separate connections and output paths. Finish all workers
+    # (including on failure) before creating any manifest or checksums.
+    if workers == 1:
+        timed("runtime", prepare_runtime)
+        timed("evidence", prepare_evidence)
+        timed("runtime compression", _compress, runtime_asset, runtime_zst)
+        text_route_count = timed(
+            "text exports", _write_text_exports, runtime_path, tsv_zst, jsonl_zst
+        )
+        module_manifest = timed("modules", prepare_modules)
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            text_future = pool.submit(
+                timed,
+                "text exports",
+                _write_text_exports,
+                runtime_path,
+                tsv_zst,
+                jsonl_zst,
+            )
+            timed("runtime", prepare_runtime)
+            evidence_future = pool.submit(timed, "evidence", prepare_evidence)
+            # Do not execute a third heavy worker in the coordinating thread.
+            runtime_future = pool.submit(
+                timed, "runtime compression", _compress, runtime_asset, runtime_zst
+            )
+            module_manifest = timed("modules", prepare_modules, pool)
+            text_route_count = text_future.result()
+            evidence_future.result()
+            runtime_future.result()
 
     sources = _sources(evidence_path)
     assets = {
@@ -490,26 +562,18 @@ def package_release(
             "rows": text_route_count,
         },
     }
-    module_manifest = None
     module_assets = []
-    if include_modules:
-        from tempfile import TemporaryDirectory
-        from anime_mapping_db.storage.modules import create_modules
-
-        with TemporaryDirectory(dir=output_dir) as temporary:
-            module_manifest = create_modules(runtime_asset, Path(temporary))
-            for category, item in module_manifest["modules"].items():
-                src = Path(temporary) / item["name"]
-                dst = output_dir / (item["name"] + ".zst")
-                _compress(src, dst)
-                assets["module_" + category] = {
-                    "name": dst.name,
-                    "size": dst.stat().st_size,
-                    "sha256": sha256_file(dst),
-                    "uncompressed_sha256": item["sha256"],
-                    "uncompressed_size": item["bytes"],
-                }
-                module_assets.append(dst)
+    if module_manifest:
+        for category, item in module_manifest["modules"].items():
+            dst = output_dir / (item["name"] + ".zst")
+            assets["module_" + category] = {
+                "name": dst.name,
+                "size": dst.stat().st_size,
+                "sha256": sha256_file(dst),
+                "uncompressed_sha256": item["sha256"],
+                "uncompressed_size": item["bytes"],
+            }
+            module_assets.append(dst)
     notice_assets = []
     notice_dir = Path(__file__).resolve().parents[2]
     for name in ("LICENSE", "DATA_LICENSE.md", "THIRD_PARTY_NOTICES.md"):
@@ -631,8 +695,10 @@ def package_release(
         *notice_assets,
         *module_assets,
     ]
+    asset_hashes = {item["name"]: item["sha256"] for item in assets.values()}
     checksums = "".join(
-        f"{sha256_file(path)}  {path.name}\n" for path in checksum_paths
+        f"{asset_hashes[path.name] if path.name in asset_hashes else sha256_file(path)}  {path.name}\n"
+        for path in checksum_paths
     )
     (output_dir / "SHA256SUMS").write_text(checksums, encoding="utf-8")
     return manifest
