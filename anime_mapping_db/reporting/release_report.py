@@ -31,11 +31,13 @@ def build_report(
 ) -> dict:
     with closing(_connect(runtime)) as conn:
         groups = conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0]
-        histogram = dict(conn.execute("""
+        histogram = dict(
+            conn.execute("""
                 SELECT members, COUNT(*) FROM (
                     SELECT COUNT(*) AS members FROM entity_nodes GROUP BY entity_id
                 ) GROUP BY members ORDER BY members
-                """))
+                """)
+        )
         typed = {}
         ambiguity = ambiguity_summary(conn)
         if conn.execute(
