@@ -1,6 +1,12 @@
 """Fixed title catalogue endpoints shared by configuration and collectors."""
 
 CATALOGUES = {
+    "titles_soruly_chinese": (
+        "anilist",
+        "https://raw.githubusercontent.com/soruly/anilist-chinese/master/anilist-chinese.json",
+        "single",
+    ),
+    "titles_animego": ("animego", "https://animego.me/anime", "paginated"),
     "titles_bangumi": (
         "bangumi",
         "https://raw.githubusercontent.com/bangumi/Archive/master/aux/latest.json",

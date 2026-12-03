@@ -179,6 +179,12 @@ Anime Mapping DB выдаёт собственный стабильный ID т�
 - [Shikimori](https://shikimori.io/api/graphql) — GraphQL, нативный API; ID, названия и алиасы.
 - [Kitsu](https://kitsu.io/api/edge/anime) — JSON:API, нативный API; ID, названия и алиасы.
 - [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, нативный API; ID, названия и алиасы.
+- [soruly/anilist-chinese](https://github.com/soruly/anilist-chinese) — Китайские названия и синонимы по AniList ID (JSON-дамп; без новых рёбер).
+- [AnimeGo](https://animego.me/anime) — Публичные карточки: числовой ID, slug, названия, алиасы, URL и явные внешние ссылки. До живой проверки новые рёбра не создаются.
+
+**Определение языков сохраняет исходные метки: title_name_language_claims показывает source_language и language_basis. Неопределённые и противоречивые языки остаются und.**
+
+Переменные разрешения: `MAPPINGS_SORULY_CHINESE_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEGO_TITLES_PERMISSION_CONFIRMED=1` (устанавливать только при наличии соответствующего разрешения).
 - [AniDB](https://anidb.net/api/anime-titles.xml.gz) — официальный дамп названий.
 - [AniSearch](https://api.anisearch.com) — только известные ID, поэтапный обход.
 - [IMDb](https://developer.imdb.com/non-commercial-datasets/) — `title.basics.tsv.gz`, `title.akas.tsv.gz`: официальные дампы названий и алиасов только по известным IMDb ID аниме.

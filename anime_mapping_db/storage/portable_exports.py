@@ -43,7 +43,7 @@ CATEGORIES = {
         "ambiguity_scope_claims",
         "ambiguity_classifications",
     ),
-    "names": ("title_names",),
+    "names": ("title_names", "title_name_language_claims"),
     "urls": (
         "title_url_parts",
         "manual_url_domains",

@@ -269,6 +269,7 @@ class CollectionTests(unittest.TestCase):
                     "titles_mal",
                     "titles_shikimori",
                     "titles_anilist",
+                    "titles_animego",
                     "titles_kitsu",
                     "titles_anisearch",
                     "titles_wikidata",

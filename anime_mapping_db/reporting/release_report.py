@@ -143,6 +143,17 @@ def build_report(
                 )
             )
         if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='title_name_language_claims'"
+        ).fetchone():
+            typed["title_language_basis"] = dict(
+                conn.execute(
+                    "SELECT language_basis,COUNT(*) FROM title_name_language_claims GROUP BY 1"
+                )
+            )
+            typed["title_source_unknown"] = conn.execute(
+                "SELECT COUNT(*) FROM title_name_language_claims WHERE source_language='und'"
+            ).fetchone()[0]
+        if conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='scoped_anchor_links'"
         ).fetchone():
             typed["scoped_anchor_coverage"] = [
@@ -450,6 +461,13 @@ def render(report: dict) -> str:
                 lines.append(
                     f"Distinct IDs in the full registry: {typed['registry_ids']:,}"
                 )
+            if "title_language_basis" in typed:
+                lines.append(
+                    f"Source-unlabelled claims: {typed['title_source_unknown']:,}; inferred labels remain distinguishable from reported language."
+                )
+                lines.extend(["", "| Language basis | Claims |", "| --- | ---: |"])
+                for basis, count in sorted(typed["title_language_basis"].items()):
+                    lines.append(f"| {basis} | {count:,} |")
             lines.extend(["", "| Language | Name claims |", "| --- | ---: |"])
             for language, count in sorted(typed.get("title_languages", {}).items()):
                 lines.append(f"| {language} | {count:,} |")

@@ -877,6 +877,13 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
             anchor_stats.redirects,
         )
 
+        from anime_mapping_db.language_inference import infer_title_languages
+
+        with closing(sqlite3.connect(new_path)) as language_conn:
+            inferred = infer_title_languages(language_conn)
+            language_conn.commit()
+        logging.info("Inferred title languages: %s", inferred)
+
         if mappings_keep_previous():
             if db_path.exists():
                 shutil.copy2(db_path, previous_path)
