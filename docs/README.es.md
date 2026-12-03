@@ -14,6 +14,34 @@
 
 Base reproducible de correspondencias entre identificadores de anime de distintos servicios, con trazabilidad. Ofrece IDs estables propios y consultas SQLite compactas.
 
+<details>
+<summary>Contenido</summary>
+
+Los enlaces llevan a la sección; pulsa su título para desplegarla.
+
+- [La base de datos en cifras](#database-overview)
+- [Correspondencias ambiguas y diferencias de alcance](#database-ambiguity)
+- [Velocidad de consulta local](#database-performance)
+- [Funciones](#section-01)
+- [Identidad y reglas de correspondencia](#section-02)
+- [Fuentes de datos](#section-03)
+- [Recopilación independiente de títulos y alias](#section-04)
+- [Datos de entrada y procedencia](#section-05)
+- [Diseño de las bases](#section-06)
+- [Inicio rápido](#section-07)
+- [Uso del resolver](#section-08)
+- [Formas de utilizar la base](#section-09)
+- [Confianza y conflictos](#section-10)
+- [Bases de datos y versiones](#section-11)
+- [Archivos de publicación e integración](#section-12)
+- [Validación y desarrollo](#section-13)
+- [Documentación](#section-14)
+- [Licencia y atribuciones](#section-15)
+
+</details>
+
+<a name="database-overview"></a>
+
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## La base de datos en cifras
 
@@ -31,6 +59,11 @@ Esta versión contiene **35,017 grupos de identidades AMDB indexados**. Es una m
 | Relaciones de evidencia | **2,475,967** |
 | Tamaño SQLite | **283.9 MiB** |
 | SQLite comprimido | **65.4 MiB** |
+
+<a name="database-ambiguity"></a>
+
+<details>
+<summary>Correspondencias ambiguas y diferencias de alcance</summary>
 
 Una ruta ambigua significa que un ID de origen tiene varios candidatos aceptados en un espacio de destino, no necesariamente que se hayan relacionado obras distintas por error. Son causas frecuentes los distintos límites de series y temporadas, las temporadas divididas, los especiales, los rangos de episodios y las recopilaciones. También puede haber datos de origen obsoletos o contradictorios. Se bloquea la selección automática y se conservan las pruebas originales.
 
@@ -50,7 +83,12 @@ IDs externos afectados: **12,178**. Claves (proveedor, ID) duplicadas: **0**. No
 
 Una categoría concreta requiere pruebas explícitas para todos los candidatos en un conjunto de datos. Describe la estructura de la correspondencia, no su exactitud verificada de forma independiente.
 
-### Velocidad de consulta local
+</details>
+
+<a name="database-performance"></a>
+
+<details>
+<summary>Velocidad de consulta local</summary>
 
 | Indicador | Por consulta | Sesión abierta |
 | --- | ---: | ---: |
@@ -71,11 +109,19 @@ Se excluyen la apertura y el calentamiento; resultados idénticos verificados.
 
 Consultas secuenciales MappingResolver con caché caliente sobre SQLite publicada, Linux / Python 3.12 / SQLite 3.46.1. 300 IDs × 2 rondas. No es latencia de red/API.
 
+Los resultados dependen del hardware (CPU, RAM y almacenamiento), sistema operativo, versiones de SQLite/Python, estado de la caché y carga simultánea. Son mediciones del entorno de prueba, no un rendimiento garantizado.
+
+</details>
+
 Versión de referencia: **2026-12-03**, [v2026.12.03.63](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.03.63). [Manifiesto actual](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
-## Funciones
+<a name="funciones"></a>
+<a name="section-01"></a>
+
+<details>
+<summary>Funciones</summary>
 
 - IDs `amdb:<anchor_id>` estables entre compilaciones.
 - Correspondencias con evidencia, confianza y resolución prudente de conflictos.
@@ -83,7 +129,13 @@ Versión de referencia: **2026-12-03**, [v2026.12.03.63](https://github.com/anim
 - Bases separadas para ejecución y evidencias detalladas.
 - Versiones con bases comprimidas, exportaciones de texto, manifiestos y sumas SHA-256.
 
-## Identidad y reglas de correspondencia
+</details>
+
+<a name="identidad-y-reglas-de-correspondencia"></a>
+<a name="section-02"></a>
+
+<details>
+<summary>Identidad y reglas de correspondencia</summary>
 
 Anime Mapping DB ofrece `amdb:<anchor_id>` como identidad estable y propia de cada anime, independiente de MAL, AniList y otros servicios. Se puede conservar entre compilaciones. `entity_id`, en cambio, es una clave SQLite interna válida solo para una compilación concreta.
 
@@ -99,9 +151,23 @@ Las recompilaciones conservan anchors existentes cuando identifican las mismas e
               anchor redirects
 ```
 
-## Fuentes de datos
+</details>
 
-### Recopilación independiente de títulos y alias
+<a name="fuentes-de-datos"></a>
+<a name="section-03"></a>
+
+<details>
+<summary>Fuentes de datos</summary>
+
+
+
+</details>
+
+<a name="recopilación-independiente-de-títulos-y-alias"></a>
+<a name="section-04"></a>
+
+<details>
+<summary>Recopilación independiente de títulos y alias</summary>
 
 - [AnimeOn](https://api.animeon.cloud/api/anime) — API nativa; identificadores, títulos y alias.
 - [AllAnime](https://api.allanime.day/api) — GraphQL, API nativa; identificadores, títulos y alias.
@@ -149,7 +215,13 @@ El generador combina entradas configuradas entre datasets directos y catálogos 
 
 `amdb:<anchor_id>` identifica un título de forma estable. Los IDs externos son alias respaldados por evidencia; el `entity_id` interno solo vale para la compilación. No se eligen automáticamente relaciones ambiguas. [Identity contract](../docs/IDENTITY.md).
 
-## Datos de entrada y procedencia
+</details>
+
+<a name="datos-de-entrada-y-procedencia"></a>
+<a name="section-05"></a>
+
+<details>
+<summary>Datos de entrada y procedencia</summary>
 
 El generador importa datasets públicos, registra evidencia de origen y después materializa el grafo runtime. Cada observación mantiene una fuente y un grupo de evidencia, impidiendo contar espejos como confirmaciones independientes.
 
@@ -165,7 +237,13 @@ Las URLs, hashes y versiones de origen constan en el manifiesto. La configuraci�
 5. Auditar, compactar y publicar
 ```
 
-## Diseño de las bases
+</details>
+
+<a name="diseño-de-las-bases"></a>
+<a name="section-06"></a>
+
+<details>
+<summary>Diseño de las bases</summary>
 
 La base compacta `mappings.db` almacena nodos, relaciones, conflictos dirigidos, entidades estables, redirecciones y excepciones manuales. Está optimizada para consultas directas mediante índices, no recorridos arbitrarios del grafo.
 
@@ -182,7 +260,13 @@ mappings-evidence.db
   records · record_nodes · edge_evidence (view)
 ```
 
-## Inicio rápido
+</details>
+
+<a name="inicio-rápido"></a>
+<a name="section-07"></a>
+
+<details>
+<summary>Inicio rápido</summary>
 
 Python 3.11+:
 
@@ -194,7 +278,13 @@ python -m anime_mapping_db build --force
 python -m anime_mapping_db status
 ```
 
-## Uso del resolver
+</details>
+
+<a name="uso-del-resolver"></a>
+<a name="section-08"></a>
+
+<details>
+<summary>Uso del resolver</summary>
 
 Una consulta recibe namespace e ID externo y devuelve objetivos directos aceptados y no ambiguos. El mismo número en MAL y AniList no demuestra identidad sin una relación verificada.
 
@@ -215,7 +305,13 @@ python -m anime_mapping_db anchors
 python -m anime_mapping_db package-release --tag v1.0.0 --output release
 ```
 
-## Formas de utilizar la base
+</details>
+
+<a name="formas-de-utilizar-la-base"></a>
+<a name="section-09"></a>
+
+<details>
+<summary>Formas de utilizar la base</summary>
 
 Los archivos publicados se pueden consultar sin ejecutar el generador ni obtener claves API. Elija la integración adecuada:
 
@@ -276,7 +372,13 @@ zstd -dc mappings.tsv.zst | head -n 5
 
 Al integrar Timestamp DB, use releases compatibles y valide manifest y SHA-256.
 
-## Confianza y conflictos
+</details>
+
+<a name="confianza-y-conflictos"></a>
+<a name="section-10"></a>
+
+<details>
+<summary>Confianza y conflictos</summary>
 
 La confianza combina el peso más alto de la fuente, grupos de evidencia independientes y observaciones de apoyo. Una fuente suficientemente fiable o dos grupos independientes permiten aceptar una relación. Los candidatos débiles no aparecen en la resolución habitual.
 
@@ -293,7 +395,13 @@ accepted: max_weight >= 80 OR distinct_evidence_groups >= 2
 candidate: unconfirmed relationships
 ```
 
-## Bases de datos y versiones
+</details>
+
+<a name="bases-de-datos-y-versiones"></a>
+<a name="section-11"></a>
+
+<details>
+<summary>Bases de datos y versiones</summary>
 
 Para integraciones, descargue `mappings.db.zst` y `manifest.json` de la última versión. `mappings-evidence.db.zst` conserva evidencia; `mappings.tsv.zst` y `mappings.jsonl.zst` son exportaciones portables. La publicación programada depende de cambios en las fuentes.
 
@@ -306,7 +414,13 @@ data/mappings/mappings.db
 data/mappings/mappings-evidence.db
 ```
 
-## Archivos de publicación e integración
+</details>
+
+<a name="archivos-de-publicación-e-integración"></a>
+<a name="section-12"></a>
+
+<details>
+<summary>Archivos de publicación e integración</summary>
 
 Los lanzamientos contienen las bases runtime y de evidencia, compresión zstd, exportaciones textuales portables, manifiesto y SHA-256. Los textos son rutas dirigidas y filtradas, no aristas sin verificar.
 
@@ -338,7 +452,13 @@ origin
 
 `source_provider` — Proveedor inicial; `source_id` — ID inicial; `target_provider` — Proveedor destino; `target_id` — ID destino; `confidence` — Confianza; `evidence_count` — Registros de evidencia; `evidence_group_count` — Grupos independientes; `max_weight` — Peso máximo; `origin` — Procedencia
 
-## Validación y desarrollo
+</details>
+
+<a name="validación-y-desarrollo"></a>
+<a name="section-13"></a>
+
+<details>
+<summary>Validación y desarrollo</summary>
 
 CI comprueba pruebas, formato, integridad SQLite, anchors, redirecciones, confianza, conflictos y artefactos de release. Acompañe cada importador nuevo con pruebas.
 
@@ -351,12 +471,26 @@ python -m ruff check .
 
 [Contrato de identidad](../docs/IDENTITY.md)
 
-## Documentación
+</details>
+
+<a name="documentación"></a>
+<a name="section-14"></a>
+
+<details>
+<summary>Documentación</summary>
 
 - [Identity and matching](../docs/IDENTITY.md)
 - [Data licensing](../DATA_LICENSE.md) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
 - [anime-db-bot](https://github.com/anime-db-project/anime-db-bot) · [anime-timestamp-db](https://github.com/anime-db-project/anime-timestamp-db)
 
-## Licencia y atribuciones
+</details>
+
+<a name="licencia-y-atribuciones"></a>
+<a name="section-15"></a>
+
+<details>
+<summary>Licencia y atribuciones</summary>
 
 Código bajo Apache-2.0. La base compilada contiene datos sujetos a términos externos, incluidos ODbL/DbCL y obligaciones de atribución. Lea ambos documentos antes de redistribuir. [Apache-2.0](../LICENSE) · [DATA_LICENSE.md](../DATA_LICENSE.md) · [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+</details>

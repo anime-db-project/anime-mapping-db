@@ -141,6 +141,46 @@ class ReadmeStatisticsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             refresh_readmes(self.root, self.manifest, self.db, self.performance)
 
+    def test_generated_details_stay_closed_after_refresh(self) -> None:
+        from scripts.update_readme_stats import HARDWARE_NOTES
+
+        refresh_readmes(self.root, self.manifest, self.db, self.performance)
+        for lang in LANGUAGES:
+            path = self.root / (
+                "README.md" if lang == "en" else f"docs/README.{lang}.md"
+            )
+            text = path.read_text(encoding="utf-8")
+            section = text.split(BEGIN, 1)[1].split(END, 1)[0]
+            self.assertEqual(section.count("<details>"), 2)
+            self.assertEqual(section.count("</details>"), 2)
+            self.assertNotIn("<details open", section)
+            self.assertIn("**42**", section.split("<details>", 1)[0])
+            self.assertIn('name="database-ambiguity"', section)
+            self.assertIn('name="database-performance"', section)
+            self.assertIn(
+                HARDWARE_NOTES[lang],
+                section.split('<a name="database-performance">', 1)[1],
+            )
+        self.assertEqual(
+            refresh_readmes(self.root, self.manifest, self.db, self.performance), []
+        )
+
+    def test_repository_readme_navigation(self) -> None:
+        import re
+
+        root = Path(__file__).resolve().parents[1]
+        for lang in LANGUAGES:
+            path = root / ("README.md" if lang == "en" else f"docs/README.{lang}.md")
+            text = path.read_text(encoding="utf-8")
+            self.assertEqual(text.count("<details>"), text.count("</details>"))
+            self.assertNotIn("<details open", text)
+            targets = re.findall(r"\]\(#((?:database-|section-)[a-z0-9-]+)\)", text)
+            self.assertGreater(len(targets), 10)
+            for target in targets:
+                self.assertEqual(text.count(f'<a name="{target}"></a>'), 1)
+            section = text.split(BEGIN, 1)[1].split(END, 1)[0]
+            self.assertIn("|", section.split("<details>", 1)[0])
+
     def test_new_release_updates_every_translation(self) -> None:
         refresh_readmes(self.root, self.manifest, self.db, self.performance)
         updated = dict(self.manifest)

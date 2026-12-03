@@ -20,6 +20,59 @@ END = "<!-- END AUTO-GENERATED DATABASE STATS -->"
 REPO = "anime-db-project/anime-mapping-db"
 LANGUAGES = ("en", "ru", "ja", "de", "es", "fr", "it")
 
+# Stable explicit links are independent of translated heading slugs.
+HARDWARE_NOTES = {
+    "en": "Benchmark results depend on hardware (CPU, RAM and storage), operating system, SQLite/Python versions, cache state and concurrent load. These measurements describe the tested environment, not guaranteed performance.",
+    "ru": "Результаты замеров зависят от оборудования (процессора, ОЗУ и накопителя), ОС, версий SQLite/Python, состояния кэша и текущей нагрузки. Это результаты конкретного тестового окружения, а не гарантированная скорость.",
+    "ja": "ベンチマーク結果はハードウェア（CPU、メモリ、ストレージ）、OS、SQLite/Python のバージョン、キャッシュ状態、同時負荷に依存します。測定環境の結果であり、性能を保証するものではありません。",
+    "de": "Benchmark-Ergebnisse hängen von Hardware (CPU, RAM und Speicher), Betriebssystem, SQLite-/Python-Versionen, Cache-Zustand und gleichzeitiger Last ab. Die Messwerte gelten für die Testumgebung und garantieren keine bestimmte Leistung.",
+    "es": "Los resultados dependen del hardware (CPU, RAM y almacenamiento), sistema operativo, versiones de SQLite/Python, estado de la caché y carga simultánea. Son mediciones del entorno de prueba, no un rendimiento garantizado.",
+    "fr": "Les résultats dépendent du matériel (CPU, RAM et stockage), du système d’exploitation, des versions de SQLite/Python, de l’état du cache et de la charge concurrente. Ces mesures décrivent l’environnement de test, sans garantir les performances.",
+    "it": "I risultati dipendono dall’hardware (CPU, RAM e archiviazione), dal sistema operativo, dalle versioni di SQLite/Python, dallo stato della cache e dal carico concorrente. Le misurazioni descrivono l’ambiente di test, non prestazioni garantite.",
+}
+AMBIGUITY_TITLES = {
+    "en": "Ambiguous mappings and scope differences",
+    "ru": "Неоднозначные сопоставления и различия охвата",
+    "ja": "曖昧な対応と範囲の違い",
+    "de": "Mehrdeutige Zuordnungen und Umfangsunterschiede",
+    "es": "Correspondencias ambiguas y diferencias de alcance",
+    "fr": "Correspondances ambiguës et différences de portée",
+    "it": "Corrispondenze ambigue e differenze di ambito",
+}
+
+
+def collapse_stats(section: str, locale: str) -> str:
+    """Format the generated snapshot without changing any measured values."""
+    from html import escape
+
+    ambiguity = AMBIGUITY_WORDS[locale]["note"]
+    bench = "### " + WORDS[locale]["bench"]
+    snapshot = WORDS[locale]["snapshot"] + ":"
+    start = section.index(ambiguity)
+    performance = section.index(bench, start)
+    end = section.index(snapshot, performance)
+    prefix = section[:start].rstrip()
+    scope = section[start:performance].strip()
+    speed = section[performance + len(bench) : end].strip()
+
+    def block(anchor, title, body):
+        return f'<a name="{anchor}"></a>\n\n<details>\n<summary>{escape(title)}</summary>\n\n{body}\n\n</details>'
+
+    return (
+        prefix
+        + "\n\n"
+        + block("database-ambiguity", AMBIGUITY_TITLES[locale], scope)
+        + "\n\n"
+        + block(
+            "database-performance",
+            WORDS[locale]["bench"],
+            speed + "\n\n" + HARDWARE_NOTES[locale],
+        )
+        + "\n\n"
+        + section[end:]
+    )
+
+
 # Titles identify the older hand-maintained statistics block on first upgrade.
 WORDS: dict[str, dict[str, str | list[str]]] = {
     "en": {
@@ -670,7 +723,7 @@ def render_stats(
             "",
         ]
     )
-    return "\n".join(lines)
+    return collapse_stats("\n".join(lines), locale)
 
 
 def refresh_readmes(

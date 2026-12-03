@@ -14,6 +14,34 @@
 
 アニメ作品のサービス間 ID 対応を、出典とともに再現可能な形でまとめるデータベースです。安定した独自 ID と軽量な SQLite 検索を提供します。
 
+<details>
+<summary>目次</summary>
+
+リンクで項目へ移動し、見出しをクリックして展開できます。
+
+- [データベースの規模](#database-overview)
+- [曖昧な対応と範囲の違い](#database-ambiguity)
+- [ローカル検索速度](#database-performance)
+- [主な機能](#section-01)
+- [作品 ID と対応規則](#section-02)
+- [データソース](#section-03)
+- [タイトルと別名の独立した収集](#section-04)
+- [入力データと出典](#section-05)
+- [データベース設計](#section-06)
+- [クイックスタート](#section-07)
+- [リゾルバーの利用](#section-08)
+- [データベースの利用方法](#section-09)
+- [信頼度と競合](#section-10)
+- [データベースとリリース](#section-11)
+- [リリースと導入](#section-12)
+- [検証と開発](#section-13)
+- [ドキュメント](#section-14)
+- [ライセンスと出典](#section-15)
+
+</details>
+
+<a name="database-overview"></a>
+
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## データベースの規模
 
@@ -31,6 +59,11 @@
 | 証拠関係 | **2,475,967** |
 | SQLite サイズ | **283.9 MiB** |
 | 圧縮 SQLite サイズ | **65.4 MiB** |
+
+<a name="database-ambiguity"></a>
+
+<details>
+<summary>曖昧な対応と範囲の違い</summary>
 
 曖昧な経路とは、ある ID に対して別の ID 空間に複数の採用済み候補があることを意味し、無関係な作品の誤対応を示すとは限りません。シリーズやシーズンの区分、分割シーズン、特別編、話数範囲、総集編の違いが原因となる場合があります。古い対応や入力データの不一致もあり得ます。曖昧な候補の自動選択は行わず、元の根拠を保持します。
 
@@ -50,7 +83,12 @@
 
 具体的な分類には、単一のデータセットで全候補の明示的な区分情報が必要です。分類は対応の構造を示すものであり、正しさを独立に検証したものではありません。
 
-### ローカル検索速度
+</details>
+
+<a name="database-performance"></a>
+
+<details>
+<summary>ローカル検索速度</summary>
 
 | 指標 | 呼び出しごと | 接続再利用 |
 | --- | ---: | ---: |
@@ -71,11 +109,19 @@
 
 リリース SQLite に対するキャッシュ済み MappingResolver の逐次読み取り、Linux / Python 3.12 / SQLite 3.46.1。300 ID × 2 回。ネットワーク API の遅延ではありません。
 
+ベンチマーク結果はハードウェア（CPU、メモリ、ストレージ）、OS、SQLite/Python のバージョン、キャッシュ状態、同時負荷に依存します。測定環境の結果であり、性能を保証するものではありません。
+
+</details>
+
 リリース時点: **2026-12-03**, [v2026.12.03.63](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.03.63). [最新マニフェスト](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
-## 主な機能
+<a name="主な機能"></a>
+<a name="section-01"></a>
+
+<details>
+<summary>主な機能</summary>
 
 - ビルドをまたいで維持される `amdb:<anchor_id>`。
 - 根拠と信頼度を記録した複数サービスの ID 対応。
@@ -83,7 +129,13 @@
 - 実行用の軽量 DB と検証・出典用 DB の分離。
 - 圧縮 DB、テキスト出力、マニフェスト、チェックサムを含む GitHub Releases。
 
-## 作品 ID と対応規則
+</details>
+
+<a name="作品-id-と対応規則"></a>
+<a name="section-02"></a>
+
+<details>
+<summary>作品 ID と対応規則</summary>
 
 Anime Mapping DB は外部サービスに依存しない安定した作品 ID `amdb:<anchor_id>` を提供します。これは再ビルド後も保持できます。一方、SQLite の `entity_id` はビルドごとの内部キーであり、公開 ID として保存してはいけません。
 
@@ -99,9 +151,23 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
               anchor redirects
 ```
 
-## データソース
+</details>
 
-### タイトルと別名の独立した収集
+<a name="データソース"></a>
+<a name="section-03"></a>
+
+<details>
+<summary>データソース</summary>
+
+
+
+</details>
+
+<a name="タイトルと別名の独立した収集"></a>
+<a name="section-04"></a>
+
+<details>
+<summary>タイトルと別名の独立した収集</summary>
 
 - [AnimeOn](https://api.animeon.cloud/api/anime) — ネイティブ API：ID、タイトル、別名.
 - [AllAnime](https://api.allanime.day/api) — GraphQL, ネイティブ API：ID、タイトル、別名.
@@ -149,7 +215,13 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
 
 `amdb:<anchor_id>` は安定した作品 ID です。外部 ID は根拠のある別名として扱い、内部 `entity_id` はビルドごとの値です。競合する対応先は自動選択しません。 [Identity contract](../docs/IDENTITY.md).
 
-## 入力データと出典
+</details>
+
+<a name="入力データと出典"></a>
+<a name="section-05"></a>
+
+<details>
+<summary>入力データと出典</summary>
 
 公開バルクデータを読み込み、実行用の対応グラフを作る前に出典情報を記録します。各レコードに元データと独立した証拠グループを結び付け、ミラーを別々の証拠として数えません。
 
@@ -165,7 +237,13 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
 5. 監査、軽量化、リリース作成
 ```
 
-## データベース設計
+</details>
+
+<a name="データベース設計"></a>
+<a name="section-06"></a>
+
+<details>
+<summary>データベース設計</summary>
 
 軽量な `mappings.db` は ID ノード、対応エッジ、方向付き競合、安定した作品、リダイレクトと手動修正を持ちます。無制限のグラフ探索ではなく、直接のインデックス検索向けです。
 
@@ -182,7 +260,13 @@ mappings-evidence.db
   records · record_nodes · edge_evidence (view)
 ```
 
-## クイックスタート
+</details>
+
+<a name="クイックスタート"></a>
+<a name="section-07"></a>
+
+<details>
+<summary>クイックスタート</summary>
 
 Python 3.11+:
 
@@ -194,7 +278,13 @@ python -m anime_mapping_db build --force
 python -m anime_mapping_db status
 ```
 
-## リゾルバーの利用
+</details>
+
+<a name="リゾルバーの利用"></a>
+<a name="section-08"></a>
+
+<details>
+<summary>リゾルバーの利用</summary>
 
 照会はプロバイダー名と外部 ID を受け取り、確認済みで曖昧でない直接の対応先のみを返します。MAL と AniList の同じ数値は、それだけでは同一作品を意味しません。
 
@@ -215,7 +305,13 @@ python -m anime_mapping_db anchors
 python -m anime_mapping_db package-release --tag v1.0.0 --output release
 ```
 
-## データベースの利用方法
+</details>
+
+<a name="データベースの利用方法"></a>
+<a name="section-09"></a>
+
+<details>
+<summary>データベースの利用方法</summary>
 
 公開済みのファイルを利用すれば、ID 検索のためにビルダーや API トークンは必要ありません。用途に合う方法を選べます。
 
@@ -276,7 +372,13 @@ zstd -dc mappings.tsv.zst | head -n 5
 
 Timestamp DB と併用する場合は互換のあるリリースとマニフェストを確認し、SHA-256 を検証してください。
 
-## 信頼度と競合
+</details>
+
+<a name="信頼度と競合"></a>
+<a name="section-10"></a>
+
+<details>
+<summary>信頼度と競合</summary>
 
 信頼度はソースの最大重み、独立した証拠グループ数、補助記録から計算します。十分強い一つのソースか二つの独立グループがあれば受理できます。弱いリンクは候補として残ります。
 
@@ -293,7 +395,13 @@ accepted: max_weight >= 80 OR distinct_evidence_groups >= 2
 candidate: unconfirmed relationships
 ```
 
-## データベースとリリース
+</details>
+
+<a name="データベースとリリース"></a>
+<a name="section-11"></a>
+
+<details>
+<summary>データベースとリリース</summary>
 
 アプリから使う場合は最新リリースの `mappings.db.zst` と `manifest.json` を取得してください。`mappings-evidence.db.zst` は出典、`mappings.tsv.zst` と `mappings.jsonl.zst` は移植用の出力です。定期リリースはソース変更時に公開されます。
 
@@ -306,7 +414,13 @@ data/mappings/mappings.db
 data/mappings/mappings-evidence.db
 ```
 
-## リリースと導入
+</details>
+
+<a name="リリースと導入"></a>
+<a name="section-12"></a>
+
+<details>
+<summary>リリースと導入</summary>
 
 リリースには実行用・証拠用 SQLite、zstd 圧縮版、移植可能なテキスト出力、マニフェスト、SHA-256 が含まれます。テキスト出力は矛盾を除いた方向付きルートであり、未加工のグラフではありません。
 
@@ -338,7 +452,13 @@ origin
 
 `source_provider` — 元プロバイダー; `source_id` — 元 ID; `target_provider` — 先プロバイダー; `target_id` — 先 ID; `confidence` — 信頼度; `evidence_count` — 証拠レコード数; `evidence_group_count` — 独立グループ数; `max_weight` — 最大重み; `origin` — ルートの出典
 
-## 検証と開発
+</details>
+
+<a name="検証と開発"></a>
+<a name="section-13"></a>
+
+<details>
+<summary>検証と開発</summary>
 
 CI はテスト、書式、SQLite の整合性、anchor とリダイレクト、信頼度、競合、出力、パッケージを確認します。新しいインポーターには対応するテストも追加してください。
 
@@ -351,12 +471,26 @@ python -m ruff check .
 
 [ID の仕様](../docs/IDENTITY.md)
 
-## ドキュメント
+</details>
+
+<a name="ドキュメント"></a>
+<a name="section-14"></a>
+
+<details>
+<summary>ドキュメント</summary>
 
 - [Identity and matching](../docs/IDENTITY.md)
 - [Data licensing](../DATA_LICENSE.md) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
 - [anime-db-bot](https://github.com/anime-db-project/anime-db-bot) · [anime-timestamp-db](https://github.com/anime-db-project/anime-timestamp-db)
 
-## ライセンスと出典
+</details>
+
+<a name="ライセンスと出典"></a>
+<a name="section-15"></a>
+
+<details>
+<summary>ライセンスと出典</summary>
 
 コードは Apache-2.0 です。生成データには ODbL/DbCL や出典表示義務を含む外部の条件が適用されます。再配布前にライセンス文書を確認してください。 [Apache-2.0](../LICENSE) · [DATA_LICENSE.md](../DATA_LICENSE.md) · [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+</details>

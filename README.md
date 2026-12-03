@@ -14,6 +14,47 @@
 
 A reproducible, provenance-aware database of cross-service anime title identifiers. It provides a stable project identity and compact SQLite lookups for other applications.
 
+<details>
+<summary>Contents</summary>
+
+Links jump to the section; click its title to expand it.
+
+- [Database at a glance](#database-overview)
+- [Ambiguous mappings and scope differences](#database-ambiguity)
+- [Local lookup performance](#database-performance)
+- [Features](#section-01)
+- [Extended JSON lookup](#section-02)
+- [Identity and matching rules](#section-03)
+- [Data sources](#section-04)
+- [Typed identifiers and references](#section-05)
+- [AnimeOn and AllAnime](#section-06)
+- [MALSync native catalogue collection](#section-07)
+- [Input pipeline and provenance](#section-08)
+- [Database design](#section-09)
+- [Quick start](#section-10)
+- [Using the resolver](#section-11)
+- [Ways to use the database](#section-12)
+- [Confidence and ambiguous mappings](#section-13)
+- [Database and releases](#section-14)
+- [Release assets and consumption](#section-15)
+- [Validation and development](#section-16)
+- [Documentation](#section-17)
+- [License and attribution](#section-18)
+- [Complete identifier inventory](#section-19)
+- [Additional direct title catalogues](#section-20)
+- [Reuse read connections for batches](#section-21)
+- [Modular SQLite and portable exports](#section-22)
+- [Reading the evidence database](#section-23)
+- [Collector configuration](#section-24)
+- [Title language normalization](#section-25)
+- [Title card URLs](#section-26)
+- [Curated and automatically discovered source URLs](#section-27)
+- [Scoped AMDB associations and conservative graph enrichment](#section-28)
+
+</details>
+
+<a name="database-overview"></a>
+
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## Database at a glance
 
@@ -31,6 +72,11 @@ This release contains **35,017 indexed AMDB identity groups**. This measures ind
 | Evidence relationships | **2,475,967** |
 | Runtime SQLite size | **283.9 MiB** |
 | Compressed SQLite size | **65.4 MiB** |
+
+<a name="database-ambiguity"></a>
+
+<details>
+<summary>Ambiguous mappings and scope differences</summary>
 
 An ambiguous route means one source ID has multiple accepted candidates in a target namespace, not that several unrelated titles are incorrectly mapped. Different series/season boundaries, split seasons, specials, episode ranges and compilations can legitimately cause such relations. Stale or inconsistent upstream mappings are also possible. Ambiguous automatic lookups remain blocked; the original evidence is retained.
 
@@ -50,7 +96,12 @@ Affected external IDs: **12,178**. Duplicate (provider, ID) node keys: **0**. Co
 
 Specific categories require explicit scope evidence for every candidate in one dataset. They describe the structure of the mapping, not independently verified correctness.
 
-### Local lookup performance
+</details>
+
+<a name="database-performance"></a>
+
+<details>
+<summary>Local lookup performance</summary>
 
 | Metric | Per call | Open session |
 | --- | ---: | ---: |
@@ -71,11 +122,19 @@ Session setup and warmup excluded; identical results verified.
 
 Warm-cache, sequential, read-only MappingResolver calls against the released SQLite on Linux / Python 3.12 / SQLite 3.46.1. 300 IDs × 2 rounds. Not network/API latency.
 
+Benchmark results depend on hardware (CPU, RAM and storage), operating system, SQLite/Python versions, cache state and concurrent load. These measurements describe the tested environment, not guaranteed performance.
+
+</details>
+
 Release snapshot: **2026-12-03**, [v2026.12.03.63](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.03.63). [Current release manifest](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
-## Features
+<a name="features"></a>
+<a name="section-01"></a>
+
+<details>
+<summary>Features</summary>
 
 - Stable `amdb:<anchor_id>` identifiers across database rebuilds.
 - Cross-provider mappings with evidence-aware confidence and conservative conflict handling.
@@ -83,13 +142,25 @@ Release snapshot: **2026-12-03**, [v2026.12.03.63](https://github.com/anime-db-p
 - Separate compact runtime database and detailed evidence database.
 - Versioned GitHub Releases with compressed databases, text exports, manifests, and checksums.
 
-## Extended JSON lookup
+</details>
+
+<a name="extended-json-lookup"></a>
+<a name="section-02"></a>
+
+<details>
+<summary>Extended JSON lookup</summary>
 
 `python -m anime_mapping_db resolve-json mal 1 --db mappings.db`
 
 Returns stable AMDB membership separately from direct mappings, source-attributed names, typed aliases, labels, scoped references and related Kodik materials/translations. It does not turn related objects into equivalent anime IDs. Wikidata labels and aliases (CC0) refresh for existing QIDs, using the public entity API without a token. AniDB title XML is downloaded without an API client; source-specific redistribution conditions still apply.
 
-## Identity and matching rules
+</details>
+
+<a name="identity-and-matching-rules"></a>
+<a name="section-03"></a>
+
+<details>
+<summary>Identity and matching rules</summary>
 
 Anime Mapping DB provides `amdb:<anchor_id>` as a project-owned, stable title identity, independent of MAL, AniList or any other external catalog. A consumer may store this ID across rebuilds. By contrast, the SQLite `entity_id` is a dense internal key scoped to one database build and must never be persisted as a public identity.
 
@@ -105,7 +176,13 @@ During rebuilds, existing anchors are retained for matching or enriched entities
               anchor redirects
 ```
 
-## Data sources
+</details>
+
+<a name="data-sources"></a>
+<a name="section-04"></a>
+
+<details>
+<summary>Data sources</summary>
 
 - [AnimeOn](https://api.animeon.cloud/api/anime) — native catalogue, scoped IDs, slugs and names.
 - [AllAnime](https://api.allanime.day/api) — GraphQL IDs and names; full live catalogue collection not yet verified.
@@ -156,7 +233,13 @@ Optional [media-index](https://github.com/anilifecommunity/media-index) enrichme
 
 An `amdb:<anchor_id>` is a durable title identifier; provider IDs are aliases backed by evidence, while internal `entity_id` values are build-local. Conflicting source-to-target matches are not silently selected. [Identity contract](docs/IDENTITY.md).
 
-### Typed identifiers and references
+</details>
+
+<a name="typed-identifiers-and-references"></a>
+<a name="section-05"></a>
+
+<details>
+<summary>Typed identifiers and references</summary>
 
 SQLite retains the legacy one-to-one identity graph. The additive
 `identifier_namespaces`, `identifier_aliases`, `identifier_labels`, and
@@ -176,7 +259,13 @@ print(resolver.related("shikimori", "40748"))
 print(resolver.labels("kodik_translation", "10"))
 ```
 
-### AnimeOn and AllAnime
+</details>
+
+<a name="animeon-and-allanime"></a>
+<a name="section-06"></a>
+
+<details>
+<summary>AnimeOn and AllAnime</summary>
 
 AnimeOn uses its native paginated catalogue (50 titles per page), plus up to 1,500 detail requests per collection, resuming from the previous successful snapshot. Title IDs and explicit Shikimori references are imported conservatively. Detail metadata preserves IMDb, Kinopoisk, Kodik material IDs, and other explicitly supplied supported ID fields in the indexed `source_references` table of both SQLite databases. These references are not equivalence edges: series-level IDs may repeat across seasons. Detail rows refresh after 30 days. AllAnime uses its native GraphQL metadata query with `_id`, `malId` and `aniListId`, collecting the advertised `sub` catalogue with adult and unknown entries excluded; the observed 5,000 limit is not proof of a complete global catalogue. Both collectors default to enabled, require no keys for the observed endpoints, and stop on schema drift, access denial or incomplete pagination. Public redistribution remains subject to upstream terms. No video or playback data is retained.
 
@@ -186,12 +275,23 @@ FROM source_references
 WHERE source_provider = 'animeon' AND source_id = ?;
 ```
 
-### MALSync native catalogue collection
+</details>
+
+<a name="malsync-native-catalogue-collection"></a>
+<a name="section-07"></a>
+
+<details>
+<summary>MALSync native catalogue collection</summary>
 
 Each source has a fixed collection method. Anime365, Docchi, AnimeLib and YummyAnime use their native APIs; Crunchyroll and Netflix retain explicit public MALSync season overrides. TioAnime uses its paginated directory. AnimeUnity uses its native paginated archive API and explicit title-page MAL references. Aniyan, AniDream, Aninexus, animepahe, AnimeOnsen, AnimeWho, HinataSoul, WitAnime and Miruro use direct title-page metadata discovered through public sitemaps, with per-source extractors based on upstream MALSync adapters. A live bounded GitHub Actions audit found access or index failures for these sources; none has completed a live full collection yet. TioAnime's directory was accessible. These web collectors are implemented but full live catalogue access is not yet verified. They stop on robots restrictions, inaccessible pages, missing catalogue indexes or unrecognized metadata. No playback or episode links are collected. ADKami, AnimeKO, Animeworld, FireAnime, Gojo, AniKoto and AnimeStream remain audit candidates until a valid accessible catalogue and safe identity scope are established. No custom API gateway or user-supplied export URLs. A collector is enabled by default; optional settings are `MAPPINGS_ENABLE_<PROVIDER>=0` and `MAPPINGS_<PROVIDER>_INTERVAL_HOURS`. Existing documented API credentials remain GitHub Secrets. Public redistribution must respect upstream terms.
 
+</details>
 
-## Input pipeline and provenance
+<a name="input-pipeline-and-provenance"></a>
+<a name="section-08"></a>
+
+<details>
+<summary>Input pipeline and provenance</summary>
 
 The builder imports public bulk datasets and creates evidence records before materializing a runtime mapping graph. Input records carry source identity and evidence-group lineage. Correlated mirrors do not automatically count as independent sources.
 
@@ -207,7 +307,13 @@ Source fetching, hashes and versions are recorded in the release manifest. The c
 5. Audit, compact and package release assets
 ```
 
-## Database design
+</details>
+
+<a name="database-design"></a>
+<a name="section-09"></a>
+
+<details>
+<summary>Database design</summary>
 
 The compact runtime `mappings.db` stores the resolver's nodes, accepted/candidate edges, directional conflicts, stable entities, redirects and optional manual overrides. It is optimized for indexed direct lookups, not for exploring every possible transitive path.
 
@@ -224,7 +330,13 @@ mappings-evidence.db
   paired runtime provides nodes and edge_evidence (TEMP views)
 ```
 
-## Quick start
+</details>
+
+<a name="quick-start"></a>
+<a name="section-10"></a>
+
+<details>
+<summary>Quick start</summary>
 
 Python 3.11+:
 
@@ -243,7 +355,13 @@ python -m anime_mapping_db.pipeline.snapshots collect --directory snapshots
 python -m anime_mapping_db build --snapshot-dir snapshots
 ```
 
-## Using the resolver
+</details>
+
+<a name="using-the-resolver"></a>
+<a name="section-11"></a>
+
+<details>
+<summary>Using the resolver</summary>
 
 A lookup starts with a source namespace and an external ID. It returns only independently accepted, unambiguous direct targets. For example, the same number used by MAL and AniList has no relationship unless an evidence-backed mapping explicitly connects them.
 
@@ -264,7 +382,13 @@ python -m anime_mapping_db anchors
 python -m anime_mapping_db package-release --tag v1.0.0 --output release
 ```
 
-## Ways to use the database
+</details>
+
+<a name="ways-to-use-the-database"></a>
+<a name="section-12"></a>
+
+<details>
+<summary>Ways to use the database</summary>
 
 The release artifacts are ordinary files; applications do not need to run the dataset builder or keep an API token just to perform local ID lookups. Choose a consumption method based on your application:
 
@@ -325,7 +449,13 @@ zstd -dc mappings.tsv.zst | head -n 5
 
 If using both databases, pin compatible release versions and verify checksums/manifest metadata before joining records.
 
-## Confidence and ambiguous mappings
+</details>
+
+<a name="confidence-and-ambiguous-mappings"></a>
+<a name="section-13"></a>
+
+<details>
+<summary>Confidence and ambiguous mappings</summary>
 
 Evidence-aware confidence combines the strongest source weight, distinct evidence groups and corroborating records. A strong enough single source or two independent evidence groups can establish an accepted edge. Lower-confidence relationships remain candidates and are not exposed as safe direct routes.
 
@@ -346,7 +476,13 @@ accepted: max_weight >= 80 OR distinct_evidence_groups >= 2
 candidate: unconfirmed relationships
 ```
 
-## Database and releases
+</details>
+
+<a name="database-and-releases"></a>
+<a name="section-14"></a>
+
+<details>
+<summary>Database and releases</summary>
 
 Download `mappings.db.zst` and `manifest.json` from the latest Release for applications. `mappings-evidence.db.zst` holds detailed provenance; `mappings.tsv.zst` and `mappings.jsonl.zst` are portable exports. Scheduled releases are published when inputs change, with other builds available on code changes and manual dispatch. Retention keeps the ten newest published dated data releases (including the protected GitHub latest release). Git tags, drafts and prereleases are not removed.
 
@@ -359,7 +495,13 @@ data/mappings/mappings.db
 data/mappings/mappings-evidence.db
 ```
 
-## Release assets and consumption
+</details>
+
+<a name="release-assets-and-consumption"></a>
+<a name="section-15"></a>
+
+<details>
+<summary>Release assets and consumption</summary>
 
 Each published release includes runtime and evidence databases, zstd-compressed assets, portable resolver-safe text routes, a machine-readable manifest and SHA-256 checksums. Text exports contain directed, ambiguity-filtered results rather than raw graph edges.
 
@@ -391,7 +533,13 @@ origin
 
 `source_provider` — Source provider; `source_id` — Source ID; `target_provider` — Target provider; `target_id` — Target ID; `confidence` — Confidence; `evidence_count` — Evidence record count; `evidence_group_count` — Independent evidence groups; `max_weight` — Strongest source weight; `origin` — Route provenance
 
-## Validation and development
+</details>
+
+<a name="validation-and-development"></a>
+<a name="section-16"></a>
+
+<details>
+<summary>Validation and development</summary>
 
 CI checks tests, formatting, database integrity, anchors and redirects, source confidence, conflict behavior, portable lookups and release packages. A successful build must produce non-empty accepted mappings without violating data and identity rules. Contributors should adjust importers and tests together.
 
@@ -404,23 +552,47 @@ python -m ruff check .
 
 [Identity contract](docs/IDENTITY.md)
 
-## Documentation
+</details>
+
+<a name="documentation"></a>
+<a name="section-17"></a>
+
+<details>
+<summary>Documentation</summary>
 
 - [Identity and matching](docs/IDENTITY.md)
 - [Data licensing](DATA_LICENSE.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [anime-db-bot](https://github.com/anime-db-project/anime-db-bot) · [anime-timestamp-db](https://github.com/anime-db-project/anime-timestamp-db)
 
-## License and attribution
+</details>
+
+<a name="license-and-attribution"></a>
+<a name="section-18"></a>
+
+<details>
+<summary>License and attribution</summary>
 
 Code: Apache-2.0. Compiled databases contain third-party data with separate terms, including ODbL/DbCL and attribution obligations. Consult both license documents before redistribution. [Apache-2.0](LICENSE) · [DATA_LICENSE.md](DATA_LICENSE.md) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 YummyAnime catalogue titles are supplemented by up to 100 detail lookups per collection (`MAPPINGS_YUMMYANI_DETAIL_LIMIT`), within the existing request budget. Only original and alternate names are retained; checkpoints preserve successful names for unchanged IDs/slugs and refresh after 30 days.
 
-### Complete identifier inventory
+</details>
+
+<a name="complete-identifier-inventory"></a>
+<a name="section-19"></a>
+
+<details>
+<summary>Complete identifier inventory</summary>
 
 The runtime database exposes `identifier_registry` and `identifier_status` (mapped, conflicting, ambiguous alias, scoped reference, or unmatched). `title_catalogue_ids` records source membership even for unlinked native IDs. Kinopoisk, World Art, Kodik and other scoped identifiers are independently searchable without treating a shared series or translation as title equivalence. Names, catalogue IDs, statuses, aliases, labels and references are stored in SQLite; no separate export files are produced. Ten previously unavailable web sources are disabled by default; enable only after verifying permitted access. No playback data is collected.
 
-### Additional direct title catalogues
+</details>
+
+<a name="additional-direct-title-catalogues"></a>
+<a name="section-20"></a>
+
+<details>
+<summary>Additional direct title catalogues</summary>
 
 Bangumi (official weekly Archive, anime subjects only), AnimeThemes (API anime names, synonyms and external resources), Hikka (catalogue with Ukrainian titles and rotating detail enrichment), SIMKL (known anime IDs, rotating detail enrichment), TMDB movie and TV (separate namespaces, known anime-associated IDs, rotating detail enrichment). Direct bulk collection and distribution require the corresponding `MAPPINGS_<PROVIDER>_TITLES_PERMISSION_CONFIRMED=1` repository variable. SIMKL requires `MAPPINGS_SIMKL_CLIENT_ID`; TMDB requires `MAPPINGS_TMDB_ACCESS_TOKEN` as secrets. TMDB and SIMKL are seeded enrichment, not complete independent catalogue discovery. Names and ID references are stored only in the existing SQLite database.
 
@@ -428,7 +600,13 @@ TMDB movie and TV collectors are disabled by default; set `MAPPINGS_ENABLE_TMDB_
 
 Release storage `compact-v13` dictionary-encodes language tags, repeated title strings, source names, combined title kind/source/field claims, relationship scopes, catalogue identifiers and repeated sets of catalogue sources, edge metrics and name provenance sets. The identity dictionary is shared by graph and catalogue data; `nodes` is a compatibility view over graph membership. Graph node numbers remain unchanged, including those referenced by paired evidence. Namespaces use integer dictionary keys; exactly round-trippable decimal IDs use integer storage, with original strings exposed by indexed compatibility views. Other IDs, including leading-zero strings, remain text. Scope claims use shared dictionaries and identical normalized title text is stored only once. Homogeneous standard conflict reasons are exposed through a virtual generated column; mixed reasons retain ordinary text storage. Original read-only SQL views retain the logical schema and source provenance. SQLite assets use Zstandard level 15 with a 32 MiB long-distance window and two worker threads; text exports retain level 9. The writable build database remains separate; no additional release assets are created.
 
-### Reuse read connections for batches
+</details>
+
+<a name="reuse-read-connections-for-batches"></a>
+<a name="section-21"></a>
+
+<details>
+<summary>Reuse read connections for batches</summary>
 
 The default resolvers continue to open and close read-only SQLite connections for each call. For repeated lookups in a single synchronous thread, opt in to a bounded session:
 
@@ -455,7 +633,13 @@ Core retains the direct ID resolver, anchors, ambiguity and aliases, not title n
 
 Evidence record keys use lossless decimal templates when a literal pattern repeats frequently. Arbitrary keys are preserved as text; the SQL view `records` returns the exact original key, source, weight and record ID. Evidence membership stores the first two sorted nodes in the existing packed record row and excess nodes separately, with the original record_nodes and edge_evidence projections. The paired evidence layout and runtime checksum contract are unchanged. Use the current builder for efficient replay of packed membership; its temporary lookup tables are never published. Use the compact-v11 or newer builder when retaining datasets from this release: earlier builders checked for a physical records table and cannot import the new view.
 
-### Modular SQLite and portable exports
+</details>
+
+<a name="modular-sqlite-and-portable-exports"></a>
+<a name="section-22"></a>
+
+<details>
+<summary>Modular SQLite and portable exports</summary>
 
 Release builds include compressed Core, Registry, Names, URLs, Catalogues and Provenance modules. Full and Core remain standalone; the four metadata categories share the exact Registry file. Registry stores the complete identity dictionary, source registry, current AMDB membership and anchor history. Catalogue-only IDs are retained even when their AMDB anchor is absent. Integer dictionary keys are release-local; only public anchor IDs and provider/external ID pairs are portable between generations.
 
@@ -480,7 +664,13 @@ PostgreSQL and Parquet are opt-in exports from a verified paired release, not in
 
 Parquet is a tar archive of Zstandard-compressed logical tables under runtime/ and evidence/, with a manifest and license notices. Both formats preserve logical rows and original string IDs, not SQLite-specific packed DDL or resolver implementation. The exporter restores/reads all exported tables and verifies their row fingerprints. Install pyarrow==19.0.1 for Parquet; PostgreSQL requires Docker. All formats retain the upstream data licensing obligations.
 
-### Reading the evidence database
+</details>
+
+<a name="reading-the-evidence-database"></a>
+<a name="section-23"></a>
+
+<details>
+<summary>Reading the evidence database</summary>
 
 Use the matching runtime from the same release; the compressed evidence filename has not changed. SQLite does not allow persistent views across attached databases, so the public read helper constructs temporary views in a validated, read-only connection:
 
@@ -498,17 +688,35 @@ For batches, use `MappingResolver.resolve_many(identities)` to retain strict sca
 
 Sessions reuse the SQLite page and statement caches in the current thread, close on normal or exceptional exit, and do not change the matching rules. Keep a session scoped to a batch; reopen it after atomically replacing a database file. Do not hold a session across asynchronous task boundaries.
 
-### Collector configuration
+</details>
+
+<a name="collector-configuration"></a>
+<a name="section-24"></a>
+
+<details>
+<summary>Collector configuration</summary>
 
 Request budgets, per-second/minute/hour limits, randomized delays and 429 retry limits are in `anime_mapping_db/config/crawler_sources.json`. The collector implementation lives under `anime_mapping_db/collectors/`; source declarations are in `anime_mapping_db/config/sources.py`. Collection and packaging are in `anime_mapping_db/pipeline/`, storage helpers in `anime_mapping_db/storage/`, and audit/reporting in `anime_mapping_db/reporting/`.
 
 The slowest successful collectors use moderately increased local pacing limits, without changing permission checks, request budgets or Retry-After handling. Provider limits and terms take precedence. Bahamut IDs are collected via the Wikidata SPARQL source (QLever, then WDQS); previous validated snapshots are retained if the endpoints fail. No bundled snapshot is used.
 
-### Title language normalization
+</details>
+
+<a name="title-language-normalization"></a>
+<a name="section-25"></a>
+
+<details>
+<summary>Title language normalization</summary>
 
 Published title claims use base language codes (for example `ru`, `en`, `pt`) rather than separate regional buckets. Explicit scripts remain distinct (`ja-Latn`, `ja-Kana`, `zh-Hans`, `zh-Hant`); Mandarin and Cantonese remain separate. Known provider-specific aliases are normalized at import, including retained snapshots; ambiguous or non-language labels become `und`. Original name strings and dataset/source-field attribution are retained. Different translations are not deleted, and identical claims from different sources remain attributable. The source snapshots remain unchanged. The manifest tracks `storage.title_language_profile` independently of the physical storage profile to rebuild a release when normalization changes.
 
-### Title card URLs
+</details>
+
+<a name="title-card-urls"></a>
+<a name="section-26"></a>
+
+<details>
+<summary>Title card URLs</summary>
 
 ```python
 from anime_mapping_db import URLResolver
@@ -536,7 +744,13 @@ link; neither implies live page availability or title equivalence.
 Player/embed/API URLs, credentials, fragments and unapproved query parameters
 are excluded. No additional requests to existing native providers are made.
 
-### Curated and automatically discovered source URLs
+</details>
+
+<a name="curated-and-automatically-discovered-source-urls"></a>
+<a name="section-27"></a>
+
+<details>
+<summary>Curated and automatically discovered source URLs</summary>
 
 The small packaged registry
 [`anime_mapping_db/config/source_urls.json`](anime_mapping_db/config/source_urls.json)
@@ -560,7 +774,13 @@ explicit opt-in for AMDB-wide generated fallbacks. No generated link adds a
 mapping edge, identity, or observed URL claim. The config hash is part of the
 release URL profile, so manual edits invalidate the release fingerprint.
 
-### Scoped AMDB associations and conservative graph enrichment
+</details>
+
+<a name="scoped-amdb-associations-and-conservative-graph-enrichment"></a>
+<a name="section-28"></a>
+
+<details>
+<summary>Scoped AMDB associations and conservative graph enrichment</summary>
 
 `ScopedLinkResolver(db).anchors_for(provider, id)` and
 `references_for(amdb_id)` expose explicit related title IDs, source lineages,
@@ -586,3 +806,5 @@ by a Kodik material referencing the same group, without conflicting IDs.
 Legacy snapshots without these fields retain scoped references only. Repeated
 translations are not independent evidence. Existing source quotas and
 authorization rules are unchanged. No new crawler or paid API is required.
+
+</details>
