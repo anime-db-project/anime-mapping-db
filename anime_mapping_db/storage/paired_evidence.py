@@ -12,6 +12,11 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
+from anime_mapping_db.storage.evidence_membership import (
+    MEMBERSHIP_STORAGE,
+    pack_membership,
+    packed_edge_sql,
+)
 from anime_mapping_db.storage.evidence_records import (
     RECORD_STORAGE,
     create_packed_records,
@@ -154,12 +159,20 @@ def validate_attached_pair(conn, evidence_schema, runtime_schema, *, verify_node
 
 
 def edge_sql(
-    evidence_schema: str, runtime_schema: str, *, nodes_relation: str | None = None
+    evidence_schema: str,
+    runtime_schema: str,
+    *,
+    nodes_relation: str | None = None,
+    members_relation: str | None = None,
+    packed: bool = False,
 ) -> str:
     nodes_relation = nodes_relation or f"{runtime_schema}.nodes"
+    if packed:
+        return packed_edge_sql(evidence_schema, nodes_relation)
+    members_relation = members_relation or f"{evidence_schema}.record_nodes"
     return f"""SELECT l.record_id,l.node_id AS a_node,r.node_id AS b_node
-        FROM {evidence_schema}.record_nodes l
-        JOIN {evidence_schema}.record_nodes r
+        FROM {members_relation} l
+        JOIN {members_relation} r
           ON r.record_id=l.record_id AND r.node_id>l.node_id
         JOIN {nodes_relation} a ON a.id=l.node_id
         JOIN {nodes_relation} b ON b.id=r.node_id
@@ -202,7 +215,10 @@ def open_evidence(
                 "CREATE TEMP VIEW nodes AS SELECT id,provider,external_id FROM runtime.nodes"
             )
             conn.execute(
-                "CREATE TEMP VIEW edge_evidence AS " + edge_sql("main", "runtime")
+                "CREATE TEMP VIEW edge_evidence AS "
+                + edge_sql(
+                    "main", "runtime", packed=_has(conn, "main", "record_node_pairs")
+                )
             )
             for name in (*SHARED_OBJECTS, *SHARED_VIEWS):
                 if _has(conn, "runtime", name):
@@ -248,7 +264,12 @@ def create_paired_evidence(source: Path, runtime: Path, destination: Path) -> No
                 - set(SHARED_OBJECTS)
                 - LEGACY_PHYSICAL
                 - (
-                    {"records_packed", "record_key_templates"}
+                    {
+                        "records_packed",
+                        "record_key_templates",
+                        "record_node_pairs",
+                        "record_node_tail",
+                    }
                     if is_paired(conn, "original")
                     else set()
                 )
@@ -261,7 +282,11 @@ def create_paired_evidence(source: Path, runtime: Path, destination: Path) -> No
             _check_generation(ev, rt)
             if is_paired(conn, "original"):
                 validate_attached_pair(conn, "original", "runtime")
-                original_edges = edge_sql("original", "runtime")
+                original_edges = edge_sql(
+                    "original",
+                    "runtime",
+                    packed=_has(conn, "original", "record_node_pairs"),
+                )
             else:
                 _equal(conn, "original", "runtime", "nodes")
                 original_edges = (
@@ -310,9 +335,12 @@ def create_paired_evidence(source: Path, runtime: Path, destination: Path) -> No
                 "SELECT 1 FROM main.record_nodes m LEFT JOIN runtime.nodes n ON n.id=m.node_id WHERE n.id IS NULL LIMIT 1"
             ).fetchone():
                 raise RuntimeError("Evidence contains a missing runtime node")
-            decoded = edge_sql("main", "runtime")
+            pack_membership(conn)
+            decoded = edge_sql("main", "runtime", packed=True)
             for a, b in ((original_edges, decoded), (decoded, original_edges)):
-                if conn.execute(f"{a} EXCEPT {b} LIMIT 1").fetchone():
+                if conn.execute(
+                    f"SELECT * FROM ({a}) EXCEPT SELECT * FROM ({b}) LIMIT 1"
+                ).fetchone():
                     raise RuntimeError("Evidence edges changed during pairing")
             conn.executemany(
                 "INSERT OR REPLACE INTO main.metadata VALUES(?,?)",
@@ -321,6 +349,7 @@ def create_paired_evidence(source: Path, runtime: Path, destination: Path) -> No
                     ("storage_profile", rt.get("storage_profile", "unknown")),
                     ("edge_evidence_storage", "paired-record-nodes"),
                     ("record_storage", RECORD_STORAGE),
+                    ("record_membership_storage", MEMBERSHIP_STORAGE),
                     ("paired_runtime_sha256", file_sha256(runtime)),
                     ("runtime_node_sha256", node_sha256(conn, "runtime")),
                 ),

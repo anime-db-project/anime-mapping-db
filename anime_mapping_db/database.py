@@ -476,13 +476,32 @@ class MappingDatabaseBuilder:
                     self.evidence_conn.execute(
                         "CREATE UNIQUE INDEX temp.source_pair_nodes_lookup ON source_pair_nodes(provider,external_id)"
                     )
+                    self.evidence_conn.execute(
+                        "DROP TABLE IF EXISTS temp.source_pair_members"
+                    )
+                    if self.evidence_conn.execute(
+                        "SELECT 1 FROM source_db.sqlite_master WHERE name='record_node_pairs' AND type IN ('table','view')"
+                    ).fetchone():
+                        self.evidence_conn.execute(
+                            "CREATE TEMP TABLE source_pair_members(record_id INTEGER NOT NULL,node_id INTEGER NOT NULL,PRIMARY KEY(record_id,node_id)) WITHOUT ROWID"
+                        )
+                        self.evidence_conn.execute(
+                            "INSERT INTO temp.source_pair_members SELECT record_id,node_id FROM source_db.record_nodes"
+                        )
                     self.evidence_conn.commit()
                     self._evidence_node_cache_key = key
                 nodes_table = "temp.source_pair_nodes"
                 self.evidence_conn.execute(
                     "CREATE TEMP VIEW source_paired_edges AS "
                     + edge_sql(
-                        "source_db", "source_runtime", nodes_relation=nodes_table
+                        "source_db",
+                        "source_runtime",
+                        nodes_relation=nodes_table,
+                        members_relation="temp.source_pair_members"
+                        if self.evidence_conn.execute(
+                            "SELECT 1 FROM temp.sqlite_master WHERE name='source_pair_members'"
+                        ).fetchone()
+                        else None,
                     )
                 )
                 edge_table = "temp.source_paired_edges"
