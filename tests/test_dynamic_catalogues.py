@@ -13,6 +13,7 @@ import httpx
 
 from anime_mapping_db.collectors.dynamic_catalogues import (
     AZ_INDEX,
+    CatalogueReader,
     TS_BROWSE,
     applicable_disallows,
     collect_pages,
@@ -181,6 +182,7 @@ class DynamicCatalogueTests(unittest.TestCase):
         with self.client(route) as c, self.assertRaisesRegex(ValueError, "robots.txt"):
             fetch_anizone(c, AZ_INDEX)
 
+    @patch.dict("os.environ", {}, clear=True)
     @patch("anime_mapping_db.collectors.crawler_policy.PacedClient._pace")
     def test_tsukuyomi_robots_denies_api_even_with_allow(self, _pace):
         def route(r):
@@ -189,6 +191,102 @@ class DynamicCatalogueTests(unittest.TestCase):
 
         with self.client(route) as c, self.assertRaisesRegex(ValueError, "robots.txt"):
             fetch_tsukuyomi(c, TS_BROWSE)
+
+    @patch.dict(
+        "os.environ",
+        {
+            "MAPPINGS_ENABLE_TSUKUYOMI_TITLES": "1",
+            "MAPPINGS_TSUKUYOMI_TITLES_PERMISSION_CONFIRMED": "1",
+        },
+        clear=True,
+    )
+    @patch("anime_mapping_db.collectors.crawler_policy.PacedClient._pace")
+    def test_tsukuyomi_authorized_browse_only(self, _pace):
+        calls = []
+
+        def route(r):
+            calls.append(r.url.path)
+            if r.url.path == "/robots.txt":
+                return httpx.Response(200, text=ROBOTS + "Disallow: /api/\n")
+            self.assertEqual(r.url.path, "/api/library/media/browse")
+            return httpx.Response(
+                200,
+                json={
+                    "data": {
+                        "Page": {
+                            "pageInfo": {
+                                "total": 1,
+                                "currentPage": 1,
+                                "lastPage": 1,
+                                "hasNextPage": False,
+                                "perPage": 50,
+                            },
+                            "media": [ts_item("example-AbC123", 123, 123)],
+                        }
+                    }
+                },
+            )
+
+        with self.client(route) as c:
+            self.assertEqual(fetch_tsukuyomi(c, TS_BROWSE)[0]["id"], "AbC123")
+            reader = CatalogueReader(c, "titles_tsukuyomi", "https://tsukuyomi.tv")
+            for url in [
+                "https://tsukuyomi.tv/api/other",
+                "https://tsukuyomi.tv/api/library/media/browse?unapproved=1",
+                "https://example.invalid/api/library/media/browse",
+            ]:
+                with self.assertRaises(ValueError):
+                    reader.get(url)
+        self.assertEqual(
+            calls, ["/robots.txt", "/api/library/media/browse", "/robots.txt"]
+        )
+
+    @patch.dict(
+        "os.environ",
+        {
+            "MAPPINGS_ENABLE_TSUKUYOMI_TITLES": "1",
+            "MAPPINGS_TSUKUYOMI_TITLES_PERMISSION_CONFIRMED": "1",
+        },
+        clear=True,
+    )
+    @patch("anime_mapping_db.collectors.crawler_policy.PacedClient._pace")
+    def test_tsukuyomi_explicit_denial_remains(self, _pace):
+        for robots in (
+            ROBOTS + "Disallow: /api/\nDisallow: /api/library/media/browse\n",
+            ROBOTS + "Disallow: /api/\nUser-agent: anime-mapping-db\nDisallow: /api/\n",
+        ):
+
+            def route(r):
+                self.assertEqual(r.url.path, "/robots.txt")
+                return httpx.Response(200, text=robots)
+
+            with (
+                self.client(route) as c,
+                self.assertRaisesRegex(ValueError, "robots.txt"),
+            ):
+                fetch_tsukuyomi(c, TS_BROWSE)
+
+    @patch.dict(
+        "os.environ",
+        {
+            "MAPPINGS_ENABLE_TSUKUYOMI_TITLES": "1",
+            "MAPPINGS_TSUKUYOMI_TITLES_PERMISSION_CONFIRMED": "1",
+        },
+        clear=True,
+    )
+    @patch("anime_mapping_db.collectors.crawler_policy.PacedClient._pace")
+    def test_tsukuyomi_http_denial_remains(self, _pace):
+        calls = []
+
+        def route(r):
+            calls.append(r.url.path)
+            if r.url.path == "/robots.txt":
+                return httpx.Response(200, text=ROBOTS + "Disallow: /api/\n")
+            return httpx.Response(403, text="Forbidden")
+
+        with self.client(route) as c, self.assertRaises(httpx.HTTPStatusError):
+            fetch_tsukuyomi(c, TS_BROWSE)
+        self.assertEqual(calls, ["/robots.txt", "/api/library/media/browse"])
 
     @patch("anime_mapping_db.collectors.crawler_policy.PacedClient._pace")
     def test_tsukuyomi_short_page_and_explicit_mal(self, _pace):
