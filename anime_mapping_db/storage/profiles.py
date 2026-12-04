@@ -30,6 +30,8 @@ CORE_TABLES = (
     "ambiguity_source_snapshots",
     "ambiguity_scope_claims",
     "ambiguity_classifications",
+    "source_namespaces",
+    "source_identifier_keys",
     "identifier_namespaces",
     "kodik_material_ids",
 )
@@ -111,6 +113,8 @@ def _copy_profile(
                     "ambiguity_scope_claims_packed",
                 )
                 views = (*views, "ambiguity_scope_claims")
+            if aliases and schema.get("identifier_namespaces", ("", ""))[0] == "view":
+                tables = tuple(t for t in tables if t != "identifier_namespaces")
             shared_nodes = aliases and schema["nodes"][0] == "view"
             copied = []
             # Preserve the source table's DDL and all its explicit indexes.
