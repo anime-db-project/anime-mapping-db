@@ -19,20 +19,20 @@ Catalogo SQLite riutilizzabile per collegare ID anime tra servizi. Conserva iden
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## Il database in numeri
 
-Questa versione contiene **35,040 gruppi di identità AMDB indicizzati**. È una misura del database, **non un conteggio verificato di titoli anime unici**.
+Questa versione contiene **35,042 gruppi di identità AMDB indicizzati**. È una misura del database, **non un conteggio verificato di titoli anime unici**.
 
 | Indicatore | Valore |
 | --- | ---: |
-| Gruppi di identità AMDB indicizzati | **35,040** |
+| Gruppi di identità AMDB indicizzati | **35,042** |
 | Namespace di ID | **72** |
-| Dataset sorgenti | **40** |
-| Collegamenti accettati | **1,352,914** |
-| Percorsi diretti sicuri | **2,637,539** |
+| Dataset sorgenti | **41** |
+| Collegamenti accettati | **1,352,930** |
+| Percorsi diretti sicuri | **2,637,571** |
 | Percorsi di corrispondenza ambigui | **22,916** |
-| Record sorgenti | **926,590** |
-| Relazioni di prova | **2,477,244** |
-| Dimensione SQLite | **208.3 MiB** |
-| SQLite compresso | **53.5 MiB** |
+| Record sorgenti | **926,607** |
+| Relazioni di prova | **2,477,261** |
+| Dimensione SQLite | **207.5 MiB** |
+| SQLite compresso | **53.3 MiB** |
 
 <a name="database-ambiguity"></a>
 
@@ -66,20 +66,20 @@ Una categoria specifica richiede prove esplicite per tutti i candidati in un uni
 
 | Indicatore | Per query | Sessione aperta |
 | --- | ---: | ---: |
-| Mediana | **0.769 ms** | **0.049 ms** |
-| Media | **0.777 ms** | **0.052 ms** |
-| p95 | **0.825 ms** | **0.073 ms** |
-| p99 | **0.864 ms** | **0.100 ms** |
-| Query sequenziali/s | **1,287** | **19,374** |
+| Mediana | **0.763 ms** | **0.049 ms** |
+| Media | **0.783 ms** | **0.052 ms** |
+| p95 | **0.837 ms** | **0.075 ms** |
+| p99 | **1.170 ms** | **0.105 ms** |
+| Query sequenziali/s | **1,276** | **19,368** |
 
 Apertura e riscaldamento esclusi; risultati identici verificati.
 
 | Operazione — Mediana (ms) | Per query | Sessione aperta |
 | --- | ---: | ---: |
-| Titoli | **0.680 ms** | **0.026 ms** |
-| Ricerca titoli | **0.624 ms** | **0.025 ms** |
+| Titoli | **0.675 ms** | **0.026 ms** |
+| Ricerca titoli | **0.617 ms** | **0.022 ms** |
 | Ricerca per lingua | **0.634 ms** | **0.025 ms** |
-| Gruppo AMDB | **0.633 ms** | **0.025 ms** |
+| Gruppo AMDB | **0.639 ms** | **0.025 ms** |
 
 Query sequenziali MappingResolver con cache calda sul DB della release, Linux / Python 3.12 / SQLite 3.46.1. 300 ID × 2 round; non misura la latenza delle API.
 
@@ -87,7 +87,7 @@ I risultati dipendono dall’hardware (CPU, RAM e archiviazione), dal sistema op
 
 </details>
 
-Snapshot della release: **2026-12-03**, [v2026.12.03.64](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.03.64). [Manifest attuale](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+Snapshot della release: **2026-12-04**, [v2026.12.04.65](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.04.65). [Manifest attuale](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
