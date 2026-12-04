@@ -58,6 +58,8 @@ CATEGORIES = {
         "identifier_aliases",
         "typed_identifier_aliases",
         "identifier_labels",
+        "typed_identifier_labels",
+        "typed_source_references",
         "kodik_material_ids",
         "kodik_translation_types",
         "scoped_anchor_link_claims",
