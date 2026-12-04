@@ -1,0 +1,176 @@
+"""Source-centric identifier projection over stable legacy graph keys.
+
+Legacy keys are storage/routing identifiers, not public source namespaces.
+No typed relationship is promoted to an AMDB equivalence edge.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+
+# Only explicitly known representations are classified as slugs.
+SLUG_KEYS = frozenset({
+    "animeon_slug",
+    "animego_slug",
+    "animevost_slug",
+    "aniliberty_slug",
+    "animethemes_slug",
+    "hikka",
+    "bsto_series",
+})
+ALIAS_ONLY_KEYS = SLUG_KEYS - {"hikka", "bsto_series"}
+
+
+def descriptor(key: str, source: str, scope: str) -> tuple[str, str, str]:
+    if scope in {"slug", "title_slug"}:
+        scope = "title"
+    kind = (
+        "slug" if key in SLUG_KEYS else
+        "season_key" if key == "bsto_season" else "id"
+    )
+    return source, scope, kind
+
+
+def _exists(conn: sqlite3.Connection, relation: str) -> bool:
+    return conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE name=? AND type IN ('table','view')",
+        (relation,),
+    ).fetchone() is not None
+
+
+def descriptors(conn: sqlite3.Connection) -> dict[str, tuple[str, str, str]]:
+    from anime_mapping_db.identifier_types import NAMESPACE_TYPES
+
+    result = {
+        key: descriptor(key, source, scope)
+        for key, (source, scope, _) in NAMESPACE_TYPES.items()
+    }
+    if _exists(conn, "identifier_namespaces"):
+        for key, source, scope in conn.execute(
+            "SELECT namespace,source,identifier_type FROM identifier_namespaces"
+        ):
+            result[key] = descriptor(key, source, scope)
+    return result
+
+
+def _known(conn: sqlite3.Connection, key: str, value: str) -> bool:
+    for relation, field in (("nodes", "provider"), ("title_catalogue_ids", "provider")):
+        if _exists(conn, relation) and conn.execute(
+            f"SELECT 1 FROM {relation} WHERE {field}=? AND external_id=? LIMIT 1",
+            (key, value),
+        ).fetchone():
+            if relation == "nodes" or key not in ALIAS_ONLY_KEYS:
+                return True
+    if key in ALIAS_ONLY_KEYS:
+        return False
+    return _exists(conn, "identifier_aliases") and conn.execute(
+        "SELECT 1 FROM identifier_aliases WHERE canonical_provider=? "
+        "AND canonical_id=? LIMIT 1", (key, value),
+    ).fetchone() is not None
+
+
+def resolve_typed(
+    conn: sqlite3.Connection,
+    namespace: str,
+    value: str,
+    *,
+    entity_type: str | None = None,
+    id_type: str | None = None,
+) -> tuple[str, str] | None:
+    """Return one legacy canonical key; fail closed on ambiguous typed claims."""
+    from anime_mapping_db.identifier_types import canonical_alias
+
+    candidates = set()
+    for key, (source, scope, kind) in descriptors(conn).items():
+        if source != namespace or (entity_type is not None and scope != entity_type):
+            continue
+        if id_type is not None and kind != id_type:
+            continue
+        alias = canonical_alias(conn, key, value)
+        if alias is not None:
+            candidates.add(alias)
+            continue
+        if _exists(conn, "identifier_aliases") and conn.execute(
+            "SELECT 1 FROM identifier_aliases WHERE namespace=? AND external_id=? LIMIT 1",
+            (key, value),
+        ).fetchone():
+            # Includes reused historical slugs and shadowed canonical identifiers.
+            return None
+        if _known(conn, key, value):
+            candidates.add((key, value))
+    return next(iter(candidates)) if len(candidates) == 1 else None
+
+
+def identifier_rows(
+    conn: sqlite3.Connection, canonical: tuple[str, str]
+) -> list[dict[str, str]]:
+    """Only explicit aliases of this identity, not merely related entities."""
+    types = descriptors(conn)
+    key, value = canonical
+    source, scope, kind = types.get(key, (key, "legacy_unverified", "id"))
+    rows = [{
+        "namespace": source, "entity_type": scope, "id_type": kind,
+        "value": value, "status": "canonical",
+    }]
+    if not _exists(conn, "identifier_aliases"):
+        return rows
+    for alias_key, alias_value, status, dataset in conn.execute(
+        "SELECT namespace,external_id,status,dataset FROM identifier_aliases "
+        "WHERE canonical_provider=? AND canonical_id=? ORDER BY namespace,external_id",
+        canonical,
+    ):
+        alias_source, alias_scope, alias_kind = types.get(
+            alias_key, (alias_key, "legacy_unverified", "id")
+        )
+        rows.append({
+            "namespace": alias_source, "entity_type": alias_scope,
+            "id_type": alias_kind, "value": alias_value, "status": status,
+            "dataset": dataset,
+        })
+    return rows
+
+
+def create_source_views(conn: sqlite3.Connection) -> None:
+    """Install lossless public projections after physical compaction.
+
+    Core profiles expose aliases but not a partial catalogue inventory.
+    """
+    if not _exists(conn, "identifier_namespaces"):
+        return
+    slug_keys = ",".join("'" + key + "'" for key in sorted(SLUG_KEYS))
+    conn.execute(f"""
+        CREATE VIEW IF NOT EXISTS source_identifier_types AS
+        SELECT source AS namespace, namespace AS legacy_namespace,
+            CASE WHEN identifier_type IN ('slug','title_slug') THEN 'title'
+                 ELSE identifier_type END AS entity_type,
+            CASE WHEN namespace IN ({slug_keys}) THEN 'slug'
+                 WHEN namespace='bsto_season' THEN 'season_key'
+                 ELSE 'id' END AS id_type,
+            cardinality
+        FROM identifier_namespaces
+    """)
+    conn.execute("""
+        CREATE VIEW IF NOT EXISTS source_namespaces AS
+        SELECT DISTINCT namespace FROM source_identifier_types
+    """)
+    if _exists(conn, "identifier_aliases"):
+        conn.execute("""
+            CREATE VIEW IF NOT EXISTS typed_identifier_aliases AS
+            SELECT a.namespace, a.entity_type, a.id_type, x.external_id AS value,
+                c.namespace AS canonical_namespace,
+                c.entity_type AS canonical_entity_type,
+                c.id_type AS canonical_id_type, x.canonical_id,
+                x.status, x.dataset
+            FROM identifier_aliases x
+            JOIN source_identifier_types a ON a.legacy_namespace=x.namespace
+            JOIN source_identifier_types c ON c.legacy_namespace=x.canonical_provider
+        """)
+    if _exists(conn, "title_catalogue_ids") and _exists(conn, "nodes"):
+        conn.execute("""
+            CREATE VIEW IF NOT EXISTS typed_identifier_registry AS
+            SELECT DISTINCT t.namespace,t.entity_type,t.id_type,i.external_id AS value
+            FROM (
+                SELECT provider,external_id FROM title_catalogue_ids
+                UNION SELECT provider,external_id FROM nodes
+            ) i JOIN source_identifier_types t ON t.legacy_namespace=i.provider
+        """)
