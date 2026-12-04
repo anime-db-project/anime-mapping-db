@@ -171,10 +171,24 @@ class SourceLinksTests(unittest.TestCase):
                     "AND url='https://t.me/animeon_bot'"
                 ).fetchone()
             )
+            for source, kind, url in (
+                ("animeon", "website", "https://animeon.cc"),
+                ("animeon", "legacy", "https://v1.animeon.co"),
+                ("animeon", "legacy", "https://v2.animeon.co"),
+                ("animeon", "mirror", "https://v3.animeon.co"),
+                ("animeon", "mirror", "https://v4.animeon.co"),
+                ("animeone", "website", "https://animeone.click"),
+            ):
+                self.assertIsNotNone(
+                    c.execute(
+                        "SELECT 1 FROM source_links WHERE source=? AND link_type=? AND url=?",
+                        (source, kind, url),
+                    ).fetchone()
+                )
             self.assertIsNone(
                 c.execute(
                     "SELECT 1 FROM source_links WHERE source='animeon' "
-                    "AND url='https://animeon.cc'"
+                    "AND url IN ('https://animeon.ru','https://animeon.click','https://animeon.cloud','https://animeone.click')"
                 ).fetchone()
             )
             self.assertEqual(c.execute("PRAGMA foreign_key_check").fetchall(), [])

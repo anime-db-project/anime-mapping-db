@@ -243,38 +243,128 @@
     "animeon": {
       "origins": [
         {
+          "url": "https://animeon.cc",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://t.me/animeon; public homepage verified 2026-12-05; user confirms shared service with configured API"
+        },
+        {
+          "url": "https://v1.animeon.co",
+          "kind": "legacy",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; historical versioned domain (user-supplied context)"
+        },
+        {
+          "url": "https://v2.animeon.co",
+          "kind": "legacy",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; historical versioned domain (user-supplied context)"
+        },
+        {
+          "url": "https://v3.animeon.co",
+          "kind": "mirror",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; https://t.me/animeon"
+        },
+        {
+          "url": "https://v4.animeon.co",
+          "kind": "mirror",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; versioned mirror, current priority not independently established"
+        },
+        {
           "url": "https://animeon.cloud",
           "kind": "candidate",
           "preferred": false,
-          "evidence": "Known provider homepage"
+          "evidence": "User identifies catalogue domain; root inaccessible during 2026-12-05 probe. Configured API: https://api.animeon.cloud/api/anime"
         }
       ],
       "templates": [],
-      "note": "Native API remains configured; animeon.cc identity not independently established for api.animeon.cloud."
+      "note": "Shared service confirmed by user; versioned mirrors return current website. Bare animeon.cloud, animeon.ru and animeon.click were not reachable in this audit. animeon.ru uses a different indexed numeric card route; identity equivalence not established. Do not infer native object ID or slug URL patterns from domain aliases."
     },
     "animeon_franchise": {
       "origins": [
         {
-          "url": "https://animeon.cloud",
-          "kind": "candidate",
+          "url": "https://animeon.cc",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://t.me/animeon; public homepage verified 2026-12-05; user confirms shared service with configured API"
+        },
+        {
+          "url": "https://v1.animeon.co",
+          "kind": "legacy",
           "preferred": false,
-          "evidence": "Known provider homepage"
-        }
-      ],
-      "templates": [],
-      "note": "Franchise ID is not a title card"
-    },
-    "animeon_slug": {
-      "origins": [
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; historical versioned domain (user-supplied context)"
+        },
+        {
+          "url": "https://v2.animeon.co",
+          "kind": "legacy",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; historical versioned domain (user-supplied context)"
+        },
+        {
+          "url": "https://v3.animeon.co",
+          "kind": "mirror",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; https://t.me/animeon"
+        },
+        {
+          "url": "https://v4.animeon.co",
+          "kind": "mirror",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; versioned mirror, current priority not independently established"
+        },
         {
           "url": "https://animeon.cloud",
           "kind": "candidate",
           "preferred": false,
-          "evidence": "Known provider homepage"
+          "evidence": "User identifies catalogue domain; root inaccessible during 2026-12-05 probe. Configured API: https://api.animeon.cloud/api/anime"
         }
       ],
       "templates": [],
-      "note": "Public card route not independently verified"
+      "note": "Shared service confirmed by user; versioned mirrors return current website. Bare animeon.cloud, animeon.ru and animeon.click were not reachable in this audit. animeon.ru uses a different indexed numeric card route; identity equivalence not established. Do not infer native object ID or slug URL patterns from domain aliases."
+    },
+    "animeon_slug": {
+      "origins": [
+        {
+          "url": "https://animeon.cc",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://t.me/animeon; public homepage verified 2026-12-05; user confirms shared service with configured API"
+        },
+        {
+          "url": "https://v1.animeon.co",
+          "kind": "legacy",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; historical versioned domain (user-supplied context)"
+        },
+        {
+          "url": "https://v2.animeon.co",
+          "kind": "legacy",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; historical versioned domain (user-supplied context)"
+        },
+        {
+          "url": "https://v3.animeon.co",
+          "kind": "mirror",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; https://t.me/animeon"
+        },
+        {
+          "url": "https://v4.animeon.co",
+          "kind": "mirror",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; versioned mirror, current priority not independently established"
+        },
+        {
+          "url": "https://animeon.cloud",
+          "kind": "candidate",
+          "preferred": false,
+          "evidence": "User identifies catalogue domain; root inaccessible during 2026-12-05 probe. Configured API: https://api.animeon.cloud/api/anime"
+        }
+      ],
+      "templates": [],
+      "note": "Shared service confirmed by user; versioned mirrors return current website. Bare animeon.cloud, animeon.ru and animeon.click were not reachable in this audit. animeon.ru uses a different indexed numeric card route; identity equivalence not established. Do not infer native object ID or slug URL patterns from domain aliases."
     },
     "animeplanet": {
       "origins": [
@@ -2336,6 +2426,62 @@
         "language": "und",
         "access": "public",
         "evidence": "https://www.animefillerlist.com"
+      }
+    ],
+    "animeon": [
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/animeon",
+        "primary": true,
+        "label": "Official channel",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://animeon.cc/"
+      },
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/animeon_news",
+        "primary": false,
+        "label": "News channel",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/s/animeon?before=141"
+      },
+      {
+        "type": "discord",
+        "url": "https://discord.gg/animeon",
+        "primary": true,
+        "label": "Official community",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/animeon"
+      },
+      {
+        "type": "social",
+        "url": "https://www.youtube.com/@animeon_me",
+        "primary": true,
+        "label": "YouTube",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://animeon.cc/"
+      },
+      {
+        "type": "social",
+        "url": "https://www.tiktok.com/@animeon.cc",
+        "primary": true,
+        "label": "TikTok",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://animeon.cc/"
+      },
+      {
+        "type": "app",
+        "url": "https://animeon.cc/app",
+        "primary": true,
+        "label": "Official app",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://animeon.cc/"
       }
     ],
     "animeone": [
