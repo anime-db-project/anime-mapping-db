@@ -19,9 +19,7 @@ class SourceIdentityTests(unittest.TestCase):
             db = Path(tmp) / "typed.db"
             with closing(sqlite3.connect(db)) as conn:
                 create_identifier_tables(conn)
-                conn.execute(
-                    "CREATE TABLE nodes(provider TEXT, external_id TEXT)"
-                )
+                conn.execute("CREATE TABLE nodes(provider TEXT, external_id TEXT)")
                 conn.executemany(
                     "INSERT INTO nodes VALUES (?,?)",
                     [
@@ -63,10 +61,14 @@ class SourceIdentityTests(unittest.TestCase):
                     [("title", "id", "123"), ("title", "slug", "123")],
                 )
                 self.assertEqual(
-                    conn.execute(
-                        "SELECT COUNT(*) FROM typed_identifier_aliases"
-                    ).fetchone(),
+                    conn.execute("SELECT COUNT(*) FROM typed_identifier_aliases").fetchone(),
                     (4,),
+                )
+                self.assertEqual(
+                    conn.execute(
+                        "SELECT type FROM sqlite_master WHERE name='identifier_namespaces'"
+                    ).fetchone(),
+                    ("view",),
                 )
                 conn.commit()
             resolver = IdentifierResolver(db)
