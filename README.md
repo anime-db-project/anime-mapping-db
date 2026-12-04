@@ -185,6 +185,10 @@ During rebuilds, existing anchors are retained for matching or enriched entities
 <details>
 <summary><strong>Data sources</strong></summary>
 
+New permission-gated metadata collectors: An1me (WordPress ID and slug), AnimeZone, FrixySubs, AnimeXin, Anoboye, DonghuaStream, Lucifer Donghua, FRAnime (series/season keys and observed numeric values with unverified origin), AnimeAV1, Latanime, MonosChinos and AnimeONE (separate from AnimeOn). Proxer requires the GitHub secret `MAPPINGS_PROXER_API_KEY` and provider permission. Animeyard and Voiranime are optional, disabled by default; AniZone's experimental static collector is disabled until its dynamic catalogue is verified. Set `MAPPINGS_<SOURCE>_TITLES_PERMISSION_CONFIRMED=1` after obtaining collection and redistribution permission. The optional switch is `MAPPINGS_ENABLE_<SOURCE>_TITLES`. All native claims remain references, not automatic equivalence edges.
+
+Telegram collectors are disabled by default. OnWave uses forum topics; Dublyazhnaya uses title metadata from [DUB] MKV filenames and group-scoped message IDs, not media downloads. Both require explicit enable and redistribution consent (`MAPPINGS_ENABLE_ONWAVE_TELEGRAM_TITLES=1` or `MAPPINGS_ENABLE_DUBLYAZHNAYA_TELEGRAM_TITLES=1`, plus the corresponding `MAPPINGS_<SOURCE>_TITLES_PERMISSION_CONFIRMED=1`). Use secrets `MAPPINGS_TELEGRAM_API_ID`, `MAPPINGS_TELEGRAM_API_HASH`, `MAPPINGS_TELEGRAM_SESSION` (an authorized Telethon StringSession) and the respective `MAPPINGS_ONWAVE_TELEGRAM_GROUP_ID` or `MAPPINGS_DUBLYAZHNAYA_TELEGRAM_GROUP_ID`. Existing local session files are not uploaded. No sender metadata, messages' free-form text or media are exported.
+
 - [AnimeOn](https://api.animeon.cloud/api/anime) — native catalogue, scoped IDs, slugs and names.
 - [AllAnime](https://api.allanime.day/api) — GraphQL IDs and names; full live catalogue collection not yet verified.
 - [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — official ranking API, title/alternative_titles; provider-issued client ID.

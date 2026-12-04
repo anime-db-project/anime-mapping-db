@@ -251,6 +251,9 @@ class CollectionTests(unittest.TestCase):
             self.assertIsNone(catalogue_stats("animelib", None))
 
     def test_collection_modes(self) -> None:
+        from anime_mapping_db.collectors.candidate_catalogues import NEW_IMPORTERS
+        from anime_mapping_db.collectors.telegram_catalogues import TELEGRAM_IMPORTERS
+
         modes = {spec.importer: spec.collection_mode for spec in SOURCE_SPECS}
         self.assertEqual(modes["docchi"], "single")
         self.assertEqual(modes["aniliberty"], "paginated")
@@ -263,6 +266,8 @@ class CollectionTests(unittest.TestCase):
             | ({"annict_api"} if "annict_api" in modes else set())
             | ({"tioanime"} if modes.get("tioanime") == "paginated" else set())
             | (set(WEB_SOURCES) & modes.keys())
+            | (NEW_IMPORTERS & modes.keys())
+            | (TELEGRAM_IMPORTERS & modes.keys())
             | ({"animeon", "allanime", "kodik_materials"} & modes.keys())
             | (
                 {

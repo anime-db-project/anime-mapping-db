@@ -36,10 +36,15 @@ from anime_mapping_db.title_names import (
 
 # Importer, public identity namespace, verified API family or official dump.
 from anime_mapping_db.config.title_catalogue_specs import CATALOGUES
+from anime_mapping_db.collectors.candidate_catalogues import NEW_IMPORTERS
+from anime_mapping_db.collectors.telegram_catalogues import TELEGRAM_IMPORTERS
 from anime_mapping_db.title_names import NATIVE_SOURCES
 
 CROSSREFS = {
     "bsto_season": "season_reference",
+    "franime_series": "series_reference",
+    "franime_observed_id": "unverified_title_scope",
+    "dublyazhnaya_telegram_message": "episode_reference",
     "mal": "title_reference",
     "shikimori": "title_reference",
     "anilist": "title_reference",
@@ -95,6 +100,19 @@ def language_tag(value: object) -> str:
 
 
 def _id(provider: str, value: object) -> str | None:
+    if provider == "dublyazhnaya_telegram_message":
+        return (
+            value
+            if isinstance(value, str) and re.fullmatch(r"[1-9]\d*:[1-9]\d*", value)
+            else None
+        )
+    if provider == "franime_series":
+        return (
+            value
+            if isinstance(value, str)
+            and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,240}", value)
+            else None
+        )
     if provider in {"bsto_series", "bsto_season"}:
         pattern = r"[A-Za-z0-9][A-Za-z0-9_-]{0,240}" + (
             r"\?s=[1-9][0-9]*" if provider == "bsto_season" else ""
@@ -909,6 +927,12 @@ def download_catalogue(
         if importer == "titles_soruly_chinese"
         else "BSTO"
         if importer == "titles_bsto"
+        else "ONWAVE_TELEGRAM"
+        if importer == "titles_onwave_telegram"
+        else "DUBLYAZHNAYA_TELEGRAM"
+        if importer == "titles_dublyazhnaya_telegram"
+        else "FRANIME"
+        if importer == "titles_franime"
         else provider.upper()
     )
     if url != expected or (
@@ -924,6 +948,11 @@ def download_catalogue(
         if not token:
             raise ValueError("MAL requires a provider-issued client ID")
         headers["X-MAL-CLIENT-ID"] = token
+    if provider == "proxer":
+        token = os.environ.get("MAPPINGS_PROXER_API_KEY", "").strip()
+        if not token:
+            raise ValueError("Proxer API key required")
+        headers["proxer-api-key"] = token
     if provider == "kitsu":
         headers["Accept"] = "application/vnd.api+json"
     if provider == "simkl":
@@ -939,7 +968,27 @@ def download_catalogue(
     with httpx.Client(
         timeout=timeout, follow_redirects=False, headers=headers
     ) as client:
-        if importer == "titles_soruly_chinese":
+        if importer in TELEGRAM_IMPORTERS:
+            from anime_mapping_db.collectors.telegram_catalogues import fetch_telegram
+
+            prior = (
+                validate_catalogue(json.loads(previous_path.read_text("utf-8")))
+                if previous_path
+                else None
+            )
+            rows = validate_catalogue(fetch_telegram(importer, prior))
+        elif importer in NEW_IMPORTERS:
+            from anime_mapping_db.collectors.candidate_catalogues import fetch_candidate
+
+            prior = (
+                validate_catalogue(json.loads(previous_path.read_text("utf-8")))
+                if previous_path
+                else None
+            )
+            rows = validate_catalogue(
+                fetch_candidate(client, importer, provider, url, prior)
+            )
+        elif importer == "titles_soruly_chinese":
             response = client.get(url)
             response.raise_for_status()
             if len(response.content) > 8 * 1024 * 1024:
@@ -1023,13 +1072,18 @@ def download_catalogue(
 def import_catalogue(importer: str, path: Path, conn: sqlite3.Connection):
     provider = CATALOGUES[importer][0]
     rows = validate_catalogue(json.loads(path.read_text("utf-8")))
-    if importer in {
-        "titles_soruly_chinese",
-        "titles_animego",
-        "titles_onwave",
-        "titles_animevost",
-        "titles_bsto",
-    }:
+    if (
+        importer in NEW_IMPORTERS
+        or importer in TELEGRAM_IMPORTERS
+        or importer
+        in {
+            "titles_soruly_chinese",
+            "titles_animego",
+            "titles_onwave",
+            "titles_animevost",
+            "titles_bsto",
+        }
+    ):
         return
     if provider in (
         "shikimori",
@@ -1097,7 +1151,14 @@ def write_catalogue(
                     "title_catalogue_references",
                     *(
                         ("identifier_aliases",)
-                        if importer in {"titles_animego", "titles_animevost"}
+                        if importer
+                        in {
+                            "titles_animego",
+                            "titles_animevost",
+                            "titles_an1me",
+                            "titles_animeone",
+                            "titles_animeyard",
+                        }
                         else ()
                     ),
                 ):
@@ -1123,6 +1184,44 @@ def write_catalogue(
         "INSERT OR IGNORE INTO title_catalogue_ids VALUES (?, ?, ?)",
         ((provider, str(row["id"]), dataset) for row in rows),
     )
+
+    if importer == "titles_an1me":
+        for row in rows:
+            slug = row.get("slug")
+            if (
+                positive_id(row["id"]) == row["id"]
+                and isinstance(slug, str)
+                and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,240}", slug)
+                and any(
+                    claim.get("provider") == "an1me_slug"
+                    and parse_card_id(claim.get("url")) == ("an1me_slug", slug)
+                    for claim in row.get("title_urls", [])
+                )
+            ):
+                conn.execute(
+                    "INSERT OR IGNORE INTO identifier_aliases VALUES('an1me_slug',?,'an1me',?,'current',?)",
+                    (slug, row["id"], dataset),
+                )
+
+    if importer in {"titles_animeone", "titles_animeyard"}:
+        from urllib.parse import urlsplit
+
+        for row in rows:
+            slug = row.get("slug")
+            for claim in row.get("title_urls", []):
+                if claim.get("provider") != provider or parse_card_id(
+                    claim.get("url")
+                ) != (provider, row["id"]):
+                    continue
+                match = re.fullmatch(
+                    r"/(?:[A-Za-z0-9_-]+/)*([1-9]\d*)-([A-Za-z0-9_-]+)\.html",
+                    urlsplit(claim["url"]).path,
+                )
+                if match and match[2] == slug:
+                    conn.execute(
+                        "INSERT OR IGNORE INTO identifier_aliases VALUES(?,?,?,?,'current',?)",
+                        (provider + "_slug", slug, provider, row["id"], dataset),
+                    )
 
     if importer == "titles_animego":
         from anime_mapping_db.collectors.animego import card

@@ -1214,6 +1214,200 @@
       ],
       "templates": [],
       "note": "Numeric ID is not a public slug"
+    },
+    "an1me": {
+      "origins": [
+        {
+          "url": "https://an1me.to",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
+    },
+    "animezone": {
+      "origins": [
+        {
+          "url": "https://animezone.pl",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
+    },
+    "frixysubs": {
+      "origins": [
+        {
+          "url": "https://frixysubs.pl",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
+    },
+    "animexin": {
+      "origins": [
+        {
+          "url": "https://animexin.dev",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
+    },
+    "anoboye": {
+      "origins": [
+        {
+          "url": "https://anoboye.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
+    },
+    "donghuastream": {
+      "origins": [
+        {
+          "url": "https://donghuastream.org",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
+    },
+    "luciferdonghua": {
+      "origins": [
+        {
+          "url": "https://luciferdonghua.in",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
+    },
+    "franime_series": {
+      "origins": [
+        {
+          "url": "https://franime.fr",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
+    },
+    "franime_season": {
+      "origins": [
+        {
+          "url": "https://franime.fr",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
+    },
+    "animeav1": {
+      "origins": [
+        {
+          "url": "https://animeav1.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
+    },
+    "anizone": {
+      "origins": [
+        {
+          "url": "https://anizone.to",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
+    },
+    "latanime": {
+      "origins": [
+        {
+          "url": "https://latanime.org",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
+    },
+    "monoschinos": {
+      "origins": [
+        {
+          "url": "https://monoschinos.st",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
+    },
+    "voiranime": {
+      "origins": [
+        {
+          "url": "https://voiranime.cx",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
+    },
+    "proxer": {
+      "origins": [
+        {
+          "url": "https://proxer.me",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://proxer.me",
+          "path": "/info/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Public Proxer title URL and MALSync adapter fixture"
+        }
+      ]
+    },
+    "animeone": {
+      "origins": [
+        {
+          "url": "https://animeone.click",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
+    },
+    "animeyard": {
+      "origins": [
+        {
+          "url": "https://animeyard.org",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": []
     }
   }
 }

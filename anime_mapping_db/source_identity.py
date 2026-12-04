@@ -11,6 +11,20 @@ import sqlite3
 # Only explicitly known representations are classified as slugs.
 SLUG_KEYS = frozenset(
     {
+        "animeone_slug",
+        "animeyard_slug",
+        "animezone",
+        "frixysubs",
+        "animexin",
+        "anoboye",
+        "donghuastream",
+        "luciferdonghua",
+        "animeav1",
+        "latanime",
+        "monoschinos",
+        "voiranime",
+        "an1me_slug",
+        "franime_series",
         "animeon_slug",
         "animego_slug",
         "animevost_slug",
@@ -26,6 +40,9 @@ SLUG_KEYS = frozenset(
 )
 ALIAS_ONLY_KEYS = frozenset(
     {
+        "animeone_slug",
+        "animeyard_slug",
+        "an1me_slug",
         "animeon_slug",
         "animego_slug",
         "animevost_slug",
@@ -34,6 +51,11 @@ ALIAS_ONLY_KEYS = frozenset(
     }
 )
 SPECIAL_KINDS = {
+    "franime_observed_id": "observed_id",
+    "onwave_telegram_topic": "telegram_topic_id",
+    "dublyazhnaya_telegram_title": "derived_title_key",
+    "dublyazhnaya_telegram_message": "telegram_message_id",
+    "franime_season": "season_key",
     "bsto_season": "season_key",
     "letterboxd_lid": "lid",
     "letterboxd_uid": "uid",

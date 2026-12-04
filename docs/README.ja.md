@@ -174,6 +174,8 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
 <details>
 <summary><strong>タイトルと別名の独立した収集</strong></summary>
 
+追加のメタデータコレクター: An1me、AnimeZone、FrixySubs、AnimeXin、Anoboye、DonghuaStream、Lucifer Donghua、FRAnime、AnimeAV1、Latanime、MonosChinos、AnimeONE（AnimeOn とは別）、Proxer。収集と再配布には `MAPPINGS_<SOURCE>_TITLES_PERMISSION_CONFIRMED=1` が必要です。Proxer は Secret `MAPPINGS_PROXER_API_KEY` を使用します。Animeyard と Voiranime は任意、AniZone は動的カタログの検証まで無効です。OnWave のフォーラムトピックと Dublyazhnaya のファイル名由来の Telegram メタデータは明示的な許可と認証がある場合のみ有効です。メディアや参加者情報は収集しません。設定の詳細は英語版を参照してください。
+
 - [AnimeOn](https://api.animeon.cloud/api/anime) — ネイティブ API：ID、タイトル、別名.
 - [AllAnime](https://api.allanime.day/api) — GraphQL, ネイティブ API：ID、タイトル、別名.
 - [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, ネイティブ API：ID、タイトル、別名.

@@ -213,6 +213,9 @@ def collect(
         )
     entries = []
     outcomes = []
+    from anime_mapping_db.collectors.candidate_catalogues import NEW_IMPORTERS
+    from anime_mapping_db.collectors.telegram_catalogues import TELEGRAM_IMPORTERS
+
     for spec in specs:
         filename = _filename(spec)
         target = directory / filename
@@ -221,6 +224,8 @@ def collect(
         started = time.monotonic()
         try:
             if spec.importer in {
+                *NEW_IMPORTERS,
+                *TELEGRAM_IMPORTERS,
                 "animeon",
                 "titles_anisearch",
                 "yummyani",

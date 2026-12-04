@@ -479,5 +479,239 @@
     ],
     "retry_429_wait_seconds": 30,
     "max_429_wait_seconds": 60
+  },
+  "titles_an1me": {
+    "enabled": true,
+    "max_requests": 250,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_animezone": {
+    "enabled": true,
+    "max_requests": 250,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_frixysubs": {
+    "enabled": true,
+    "max_requests": 250,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_animexin": {
+    "enabled": true,
+    "max_requests": 250,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_anoboye": {
+    "enabled": true,
+    "max_requests": 250,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_donghuastream": {
+    "enabled": true,
+    "max_requests": 250,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_luciferdonghua": {
+    "enabled": true,
+    "max_requests": 250,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_franime": {
+    "enabled": true,
+    "max_requests": 250,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_animeav1": {
+    "enabled": true,
+    "max_requests": 250,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_anizone": {
+    "enabled": true,
+    "max_requests": 250,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_latanime": {
+    "enabled": true,
+    "max_requests": 250,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_monoschinos": {
+    "enabled": true,
+    "max_requests": 250,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_voiranime": {
+    "enabled": true,
+    "max_requests": 250,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_proxer": {
+    "enabled": true,
+    "max_requests": 500,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_animeyard": {
+    "enabled": true,
+    "max_requests": 250,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_animeone": {
+    "enabled": true,
+    "max_requests": 250,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_onwave_telegram": {
+    "enabled": true,
+    "max_requests": 1500,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_dublyazhnaya_telegram": {
+    "enabled": true,
+    "max_requests": 1500,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
   }
 }

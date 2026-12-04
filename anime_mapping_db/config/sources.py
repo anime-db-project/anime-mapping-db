@@ -479,16 +479,33 @@ for _importer, (_provider, _url, _mode) in CATALOGUES.items():
         if _importer == "titles_soruly_chinese"
         else "BSTO"
         if _importer == "titles_bsto"
+        else "ONWAVE_TELEGRAM"
+        if _importer == "titles_onwave_telegram"
+        else "DUBLYAZHNAYA_TELEGRAM"
+        if _importer == "titles_dublyazhnaya_telegram"
+        else "FRANIME"
+        if _importer == "titles_franime"
         else _provider.upper()
     )
     _switch = f"MAPPINGS_ENABLE_{_source}_TITLES"
-    _default = _provider not in {"tmdb_movie", "tmdb_tv"}
+    _default = _provider not in {
+        "tmdb_movie",
+        "tmdb_tv",
+        "onwave_telegram_topic",
+        "dublyazhnaya_telegram_title",
+        "animeyard",
+        "voiranime",
+        "anizone",
+    }
     _enabled = (
         _env_bool(_switch, _default)
         if os.environ.get(_switch, "").strip()
         else _default
     )
-    if not _enabled:
+    if not _enabled or (
+        _importer in {"titles_onwave_telegram", "titles_dublyazhnaya_telegram"}
+        and os.environ.get(f"MAPPINGS_{_source}_TITLES_PERMISSION_CONFIRMED") != "1"
+    ):
         continue
     SOURCE_SPECS += (
         MappingSourceSpec(
@@ -508,8 +525,18 @@ for _importer, (_provider, _url, _mode) in CATALOGUES.items():
                 else "Only IDs and names; explicit provider permission for bulk collection and redistribution required."
             ),
             collection_mode=_mode,
-            collection_interval_hours=24.0 if _importer == "titles_onwave" else 168.0,
+            collection_interval_hours=24.0
+            if _importer
+            in {
+                "titles_onwave",
+                "titles_onwave_telegram",
+                "titles_dublyazhnaya_telegram",
+            }
+            else 168.0,
             credential_env={
+                "onwave_telegram_topic": "MAPPINGS_TELEGRAM_SESSION",
+                "dublyazhnaya_telegram_title": "MAPPINGS_TELEGRAM_SESSION",
+                "proxer": "MAPPINGS_PROXER_API_KEY",
                 "mal": "MAPPINGS_MAL_CLIENT_ID",
                 "simkl": "MAPPINGS_SIMKL_CLIENT_ID",
                 "tmdb_movie": "MAPPINGS_TMDB_ACCESS_TOKEN",

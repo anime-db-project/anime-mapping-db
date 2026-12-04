@@ -174,6 +174,8 @@ Las recompilaciones conservan anchors existentes cuando identifican las mismas e
 <details>
 <summary><strong>Recopilación independiente de títulos y alias</strong></summary>
 
+Nuevos colectores de metadatos: An1me, AnimeZone, FrixySubs, AnimeXin, Anoboye, DonghuaStream, Lucifer Donghua, FRAnime, AnimeAV1, Latanime, MonosChinos, AnimeONE (distinto de AnimeOn) y Proxer. La recopilación y redistribución requieren `MAPPINGS_<SOURCE>_TITLES_PERMISSION_CONFIRMED=1`; Proxer necesita el secreto `MAPPINGS_PROXER_API_KEY`. Animeyard y Voiranime son opcionales; AniZone permanece desactivado hasta verificar su catálogo dinámico. Los colectores Telegram de temas de OnWave y nombres de archivos de Dublyazhnaya están desactivados por defecto y requieren permiso y autenticación explícitos. No recopilan medios ni datos de participantes. Véase la versión inglesa para la configuración.
+
 - [AnimeOn](https://api.animeon.cloud/api/anime) — API nativa; identificadores, títulos y alias.
 - [AllAnime](https://api.allanime.day/api) — GraphQL, API nativa; identificadores, títulos y alias.
 - [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, API nativa; identificadores, títulos y alias.
