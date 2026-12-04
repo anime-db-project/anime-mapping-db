@@ -82,6 +82,7 @@ MODULES = {
             "title_catalogue_references",
             "source_references",
             "identifier_aliases",
+            "typed_identifier_aliases",
             "identifier_labels",
             "kodik_materials",
             "kodik_translations",
@@ -278,6 +279,9 @@ def create_modules(runtime: Path, output: Path, *, executor: Executor | None = N
             for name in SHARED_TABLES:
                 if name in schema:
                     _copy_table(conn, name, schema)
+            from anime_mapping_db.source_identity import create_source_views
+
+            create_source_views(conn)
             conn.execute(schema["metadata_identity_dictionary"][1])
             conn.execute("""CREATE TABLE identity_anchors(identity_id INTEGER PRIMARY KEY REFERENCES identity_values(id),
                 anchor_id INTEGER NOT NULL REFERENCES entities(anchor_id))""")
