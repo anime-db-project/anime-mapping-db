@@ -65,7 +65,9 @@ CATEGORIES = {
         "scoped_anchor_link_claims",
     ),
     "provenance": (
-        "title_catalogue_ids", "identifier_provenance", "typed_identifier_registry",
+        "title_catalogue_ids",
+        "identifier_provenance",
+        "typed_identifier_registry",
     ),
 }
 EVIDENCE = (
