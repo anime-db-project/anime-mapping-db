@@ -59,6 +59,8 @@ SHARED_VIEWS = (
     "source_namespaces",
     "source_identifier_types",
     "typed_identifier_aliases",
+    "typed_identifier_labels",
+    "typed_source_references",
     "typed_identifier_registry",
 )
 # These are lossless implementations of the shared logical objects above, not
