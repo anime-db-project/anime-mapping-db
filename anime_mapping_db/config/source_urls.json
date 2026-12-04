@@ -1408,6 +1408,17 @@
         }
       ],
       "templates": []
+    },
+    "tsukuyomi": {
+      "origins": [
+        {
+          "url": "https://tsukuyomi.tv",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Verified public catalogue and title route 2026-12-04"
+        }
+      ],
+      "templates": []
     }
   }
 }

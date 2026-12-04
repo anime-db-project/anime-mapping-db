@@ -54,7 +54,6 @@ SITEMAPS = {
 }
 HTML = {
     "titles_animeav1": ("https://animeav1.com", r"/media/(" + SLUG + r")/?"),
-    "titles_anizone": ("https://anizone.to", r"/anime/(" + SLUG + r")/?"),
     "titles_latanime": ("https://latanime.org", r"/anime/(" + SLUG + r")/?"),
     "titles_voiranime": ("https://voiranime.cx", r"/anime/(" + SLUG + r")/?"),
 }
@@ -62,6 +61,8 @@ NEW_IMPORTERS = frozenset(
     (
         *SITEMAPS,
         *HTML,
+        "titles_anizone",
+        "titles_tsukuyomi",
         "titles_an1me",
         "titles_franime",
         "titles_proxer",
@@ -438,6 +439,15 @@ def fetch_numbered_site(client, importer, provider, url, previous):
 
 
 def fetch_candidate(client, importer, provider, url, previous=None):
+    if importer in {"titles_anizone", "titles_tsukuyomi"}:
+        from anime_mapping_db.collectors.dynamic_catalogues import (
+            fetch_anizone,
+            fetch_tsukuyomi,
+        )
+
+        return (fetch_anizone if importer == "titles_anizone" else fetch_tsukuyomi)(
+            client, url
+        )
     if importer in SITEMAPS:
         return fetch_sitemap(client, importer, provider, url, previous)
     if importer in HTML:

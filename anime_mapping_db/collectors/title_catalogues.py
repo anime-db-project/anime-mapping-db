@@ -44,6 +44,7 @@ CROSSREFS = {
     "bsto_season": "season_reference",
     "franime_series": "series_reference",
     "franime_observed_id": "unverified_title_scope",
+    "tsukuyomi_observed_id": "unverified_title_scope",
     "dublyazhnaya_telegram_message": "episode_reference",
     "mal": "title_reference",
     "shikimori": "title_reference",
@@ -1158,6 +1159,7 @@ def write_catalogue(
                             "titles_an1me",
                             "titles_animeone",
                             "titles_animeyard",
+                            "titles_tsukuyomi",
                         }
                         else ()
                     ),
@@ -1184,6 +1186,27 @@ def write_catalogue(
         "INSERT OR IGNORE INTO title_catalogue_ids VALUES (?, ?, ?)",
         ((provider, str(row["id"]), dataset) for row in rows),
     )
+
+    if importer == "titles_tsukuyomi":
+        from anime_mapping_db.collectors.dynamic_catalogues import TS_SLUG, TS
+
+        for row in rows:
+            slug = row.get("slug")
+            match = TS_SLUG.fullmatch(slug) if isinstance(slug, str) else None
+            if (
+                match
+                and match[1] == row["id"]
+                and any(
+                    claim.get("provider") == "tsukuyomi"
+                    and claim.get("url") == TS + "/anime/" + slug
+                    and parse_card_id(claim.get("url")) == ("tsukuyomi", row["id"])
+                    for claim in row.get("title_urls", [])
+                )
+            ):
+                conn.execute(
+                    "INSERT OR IGNORE INTO identifier_aliases VALUES('tsukuyomi_slug',?,'tsukuyomi',?,'current',?)",
+                    (slug, row["id"], dataset),
+                )
 
     if importer == "titles_an1me":
         for row in rows:

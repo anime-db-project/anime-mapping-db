@@ -11,6 +11,7 @@ import sqlite3
 # Only explicitly known representations are classified as slugs.
 SLUG_KEYS = frozenset(
     {
+        "tsukuyomi_slug",
         "animeone_slug",
         "animeyard_slug",
         "animezone",
@@ -40,6 +41,7 @@ SLUG_KEYS = frozenset(
 )
 ALIAS_ONLY_KEYS = frozenset(
     {
+        "tsukuyomi_slug",
         "animeone_slug",
         "animeyard_slug",
         "an1me_slug",
@@ -51,6 +53,7 @@ ALIAS_ONLY_KEYS = frozenset(
     }
 )
 SPECIAL_KINDS = {
+    "tsukuyomi_observed_id": "observed_id",
     "franime_observed_id": "observed_id",
     "onwave_telegram_topic": "telegram_topic_id",
     "dublyazhnaya_telegram_title": "derived_title_key",

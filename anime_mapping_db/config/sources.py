@@ -495,7 +495,7 @@ for _importer, (_provider, _url, _mode) in CATALOGUES.items():
         "dublyazhnaya_telegram_title",
         "animeyard",
         "voiranime",
-        "anizone",
+        "tsukuyomi",
     }
     _enabled = (
         _env_bool(_switch, _default)

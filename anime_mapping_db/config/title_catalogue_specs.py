@@ -42,6 +42,11 @@ CATALOGUES = {
     ),
     "titles_animeav1": ("animeav1", "https://animeav1.com/catalogo", "paginated"),
     "titles_anizone": ("anizone", "https://anizone.to/anime", "paginated"),
+    "titles_tsukuyomi": (
+        "tsukuyomi",
+        "https://tsukuyomi.tv/api/library/media/browse",
+        "paginated",
+    ),
     "titles_latanime": ("latanime", "https://latanime.org/animes", "paginated"),
     "titles_monoschinos": (
         "monoschinos",

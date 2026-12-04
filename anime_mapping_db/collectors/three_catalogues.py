@@ -75,7 +75,7 @@ class PublicReader:
                     )
                 )
 
-    def get(self, url, *, accept="text/html,application/xml"):
+    def check_url(self, url):
         u = urlsplit(url)
         if (
             u.scheme != "https"
@@ -86,6 +86,9 @@ class PublicReader:
         path = u.path + ("?" + u.query if u.query else "")
         if any(r.search(_normalize_path(path)) for r in self.rules):
             raise ValueError("robots.txt disallows catalogue request")
+
+    def get(self, url, *, accept="text/html,application/xml"):
+        self.check_url(url)
         r = self.paced.get(url, headers={"Accept": accept})
         if r.status_code != 200 or len(r.content) > 10_000_000:
             raise ValueError("Unexpected catalogue response")
