@@ -131,27 +131,57 @@ def identifier_rows(
 
 
 def create_source_views(conn: sqlite3.Connection) -> None:
-    """Install lossless public projections after physical compaction.
+    """Normalize source metadata after physical graph compaction.
 
+    The old namespace relation is reconstructed as a compatibility view.
     Core profiles expose aliases but not a partial catalogue inventory.
     """
-    if not _exists(conn, "identifier_namespaces"):
+    legacy = conn.execute(
+        "SELECT type FROM sqlite_master WHERE name='identifier_namespaces'"
+    ).fetchone()
+    if legacy and legacy[0] == "table":
+        conn.execute("""
+            CREATE TABLE source_namespaces (
+                namespace TEXT PRIMARY KEY
+            ) WITHOUT ROWID
+        """)
+        conn.execute("""
+            CREATE TABLE source_identifier_keys (
+                legacy_namespace TEXT PRIMARY KEY,
+                namespace TEXT NOT NULL REFERENCES source_namespaces(namespace),
+                entity_type TEXT NOT NULL,
+                id_type TEXT NOT NULL,
+                cardinality TEXT NOT NULL CHECK(cardinality IN ('one','many')),
+                legacy_identifier_type TEXT NOT NULL
+            ) WITHOUT ROWID
+        """)
+        conn.execute("""
+            INSERT INTO source_namespaces
+            SELECT DISTINCT source FROM identifier_namespaces
+        """)
+        conn.executemany(
+            "INSERT INTO source_identifier_keys VALUES (?,?,?,?,?,?)",
+            (
+                (key, *descriptor(key, source, scope), cardinality, scope)
+                for key, source, scope, cardinality in conn.execute(
+                    "SELECT namespace,source,identifier_type,cardinality "
+                    "FROM identifier_namespaces"
+                )
+            ),
+        )
+        conn.execute("DROP TABLE identifier_namespaces")
+    if not _exists(conn, "source_identifier_keys"):
         return
-    slug_keys = ",".join("'" + key + "'" for key in sorted(SLUG_KEYS))
-    conn.execute(f"""
-        CREATE VIEW IF NOT EXISTS source_identifier_types AS
-        SELECT source AS namespace, namespace AS legacy_namespace,
-            CASE WHEN identifier_type IN ('slug','title_slug') THEN 'title'
-                 ELSE identifier_type END AS entity_type,
-            CASE WHEN namespace IN ({slug_keys}) THEN 'slug'
-                 WHEN namespace='bsto_season' THEN 'season_key'
-                 ELSE 'id' END AS id_type,
-            cardinality
-        FROM identifier_namespaces
+    conn.execute("""
+        CREATE VIEW IF NOT EXISTS identifier_namespaces AS
+        SELECT legacy_namespace AS namespace, namespace AS source,
+            legacy_identifier_type AS identifier_type, cardinality
+        FROM source_identifier_keys
     """)
     conn.execute("""
-        CREATE VIEW IF NOT EXISTS source_namespaces AS
-        SELECT DISTINCT namespace FROM source_identifier_types
+        CREATE VIEW IF NOT EXISTS source_identifier_types AS
+        SELECT namespace,legacy_namespace,entity_type,id_type,cardinality
+        FROM source_identifier_keys
     """)
     if _exists(conn, "identifier_aliases"):
         conn.execute("""
