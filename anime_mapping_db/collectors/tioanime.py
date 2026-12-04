@@ -17,7 +17,7 @@ from anime_mapping_db.collectors.crawler_policy import (
     user_agent,
 )
 from anime_mapping_db.collectors.malsync_authorized import normalize_authorized
-from anime_mapping_db.collectors.malsync_native import slug_id
+from anime_mapping_db.collectors._native_common import slug_id
 
 ORIGIN = "https://tioanime.com"
 DIRECTORY = ORIGIN + "/directorio"

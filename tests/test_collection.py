@@ -61,6 +61,61 @@ class CollectionTests(unittest.TestCase):
             self.assertEqual(report["sources"][0]["status"], "permission_not_confirmed")
             self.assertTrue(matrix((spec,), snapshots)["include"][0]["due"])
 
+    def test_telegram_preflight_requires_each_credential(self) -> None:
+        from anime_mapping_db.config import source_preflight
+
+        for importer, prefix in (
+            ("titles_onwave_telegram", "MAPPINGS_ONWAVE_TELEGRAM"),
+            ("titles_dublyazhnaya_telegram", "MAPPINGS_DUBLYAZHNAYA_TELEGRAM"),
+        ):
+            spec = MappingSourceSpec(
+                importer,
+                "https://telegram.org",
+                importer,
+                False,
+                "fixture",
+                supplemental=True,
+                credential_env="MAPPINGS_TELEGRAM_SESSION",
+                permission_env=prefix + "_TITLES_PERMISSION_CONFIRMED",
+            )
+            complete = {
+                "MAPPINGS_TELEGRAM_API_ID": "1",
+                "MAPPINGS_TELEGRAM_API_HASH": "fixture",
+                "MAPPINGS_TELEGRAM_SESSION": "fixture",
+                prefix + "_GROUP_ID": "123",
+                spec.permission_env: "1",
+            }
+            with patch.dict("os.environ", complete, clear=True):
+                self.assertIsNone(source_preflight(spec))
+            for key in complete:
+                with self.subTest(importer=importer, missing=key):
+                    with (
+                        tempfile.TemporaryDirectory() as temporary,
+                        patch.dict(
+                            "os.environ",
+                            {k: v for k, v in complete.items() if k != key},
+                            clear=True,
+                        ),
+                        patch(
+                            "anime_mapping_db.pipeline.snapshots._download"
+                        ) as download,
+                    ):
+                        root = Path(temporary)
+                        parts = root / "parts"
+                        part = parts / f"mapping-source-{source_key(spec)}"
+                        collect_one(part, spec)
+                        download.assert_not_called()
+                        assemble(root / "snapshots", parts, (spec,))
+                        report = json.loads(
+                            (root / "snapshots" / "collection-report.json").read_text()
+                        )
+                        expected = (
+                            "permission_not_confirmed"
+                            if key == spec.permission_env
+                            else "missing_api_key"
+                        )
+                        self.assertEqual(report["sources"][0]["status"], expected)
+
     def test_bahamut_uses_normal_collection_and_retention(self) -> None:
         import shutil
 

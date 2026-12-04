@@ -82,7 +82,7 @@ class TitleCatalogueTests(unittest.TestCase):
         with (
             httpx.Client(transport=httpx.MockTransport(respond)) as client,
             patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
-            patch("anime_mapping_db.collectors.title_catalogues.time.sleep"),
+            patch("anime_mapping_db.collectors.wikidata.time.sleep"),
         ):
             paced = PacedClient(client, load_policy("titles_wikidata"))
             self.assertEqual(wikidata_entities(paced, ["Q1"])["Q1"]["id"], "Q1")

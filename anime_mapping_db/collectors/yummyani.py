@@ -18,7 +18,7 @@ from anime_mapping_db.collectors.crawler_policy import (
     user_agent,
 )
 from anime_mapping_db.database import MappingRecord
-from anime_mapping_db.collectors.malsync_native import slug_id
+from anime_mapping_db.collectors._native_common import slug_id
 from anime_mapping_db.native_ids import enrich_native_ids, positive_id
 from anime_mapping_db.title_names import project_names
 

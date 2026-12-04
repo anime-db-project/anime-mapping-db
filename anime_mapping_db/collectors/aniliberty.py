@@ -17,7 +17,7 @@ from anime_mapping_db.collectors.crawler_policy import (
     user_agent,
 )
 from anime_mapping_db.title_names import project_names
-from anime_mapping_db.collectors.malsync_native import slug_id
+from anime_mapping_db.collectors._native_common import slug_id
 
 _PAGE_SIZE = 50
 _MAX_PAGES = 500
@@ -231,3 +231,35 @@ def import_aniliberty_enrichment(
                 weight=85,
             )
     logging.info("AniLiberty matching outcomes: %s", dict(sorted(outcomes.items())))
+
+
+from contextlib import closing
+from anime_mapping_db.identifier_types import create_identifier_tables
+from anime_mapping_db.collectors._reference_storage import _copy_previous
+
+
+def write_aniliberty_aliases(
+    conn: sqlite3.Connection, snapshot: Path | None, previous_db: Path | None = None
+) -> None:
+    create_identifier_tables(conn)
+    if snapshot is None:
+        _copy_previous(conn, previous_db, "aniliberty")
+        return
+    from anime_mapping_db.native_ids import positive_id
+
+    rows = json.loads(snapshot.read_text(encoding="utf-8"))
+    conn.executemany(
+        "INSERT OR IGNORE INTO identifier_aliases VALUES (?, ?, ?, ?, ?, ?)",
+        (
+            (
+                "aniliberty_slug",
+                row["slug"],
+                "aniliberty",
+                row["id"],
+                "current",
+                "aniliberty",
+            )
+            for row in rows
+            if slug_id(row.get("slug")) and positive_id(row.get("id"))
+        ),
+    )

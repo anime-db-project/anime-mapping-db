@@ -327,3 +327,52 @@ def import_animeon(path: Path, conn: sqlite3.Connection) -> Iterator[MappingReco
         native_id=native_id,
         anchor_providers=("mal", "anilist", "shikimori", "kitsu"),
     )
+
+
+from contextlib import closing
+from anime_mapping_db.identifier_types import create_identifier_tables
+from anime_mapping_db.collectors._reference_storage import _copy_previous
+
+
+def write_animeon_references(
+    conn: sqlite3.Connection, snapshot: Path | None, previous_db: Path | None = None
+) -> None:
+    create_identifier_tables(conn)
+    if snapshot is None:
+        _copy_previous(conn, previous_db, "animeon")
+        return
+    rows = read_rows(snapshot)
+    conn.executemany(
+        "INSERT INTO source_references VALUES (?, ?, ?, ?, ?)",
+        (
+            ("animeon", row["id"], provider, row[provider], scope)
+            for row in rows
+            for provider, scope in REFERENCE_SCOPES.items()
+            if row.get(provider)
+        ),
+    )
+    aliases = []
+    for row in rows:
+        aliases.append(
+            ("animeon_slug", row["slug"], "animeon", row["id"], "current", "animeon")
+        )
+        for field, namespace in (
+            ("slug_aliases", "animeon_slug"),
+            ("id_aliases", "animeon"),
+        ):
+            for value in row.get(field, []):
+                if value != (row["slug"] if field == "slug_aliases" else row["id"]):
+                    aliases.append(
+                        (
+                            namespace,
+                            value,
+                            "animeon",
+                            row["id"],
+                            "historical",
+                            "animeon",
+                        )
+                    )
+    conn.executemany(
+        "INSERT OR IGNORE INTO identifier_aliases VALUES (?, ?, ?, ?, ?, ?)", aliases
+    )
+    conn.commit()

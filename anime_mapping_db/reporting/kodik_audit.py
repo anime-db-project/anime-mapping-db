@@ -23,59 +23,12 @@ from anime_mapping_db.collectors.crawler_policy import (
 )
 from anime_mapping_db.native_ids import positive_id
 
+from anime_mapping_db.collectors.kodik import next_cursor as next_cursor
+from anime_mapping_db.collectors.kodik import project as project
+
 _URL = "https://kodik-api.com/list"
 _PAGE_SIZE = 100
 _MAX_PAGES = 10
-
-
-def next_cursor(value: object) -> str | None:
-    if value is None:
-        return None
-    if not isinstance(value, str) or len(value) > 8192:
-        raise ValueError("Invalid Kodik continuation")
-    try:
-        parts = urlsplit(value)
-        fields = parse_qs(parts.query, max_num_fields=32)
-        if (
-            parts.scheme != "https"
-            or parts.netloc != "kodik-api.com"
-            or parts.path != "/list"
-            or parts.fragment
-        ):
-            raise ValueError("Unexpected Kodik continuation endpoint")
-        cursors = fields.get("next", [])
-        if len(cursors) != 1 or not re.fullmatch(
-            r"[A-Za-z0-9_+/=-]{1,4096}", cursors[0]
-        ):
-            raise ValueError("Invalid Kodik continuation cursor")
-        return cursors[0]
-    except ValueError:
-        raise ValueError("Invalid Kodik continuation") from None
-
-
-def project(row: dict) -> tuple[str, str | None, str | None, str | None, str | None]:
-    material = row.get("id")
-    kind = row.get("type")
-    prefix = {"anime": "movie-", "anime-serial": "serial-"}.get(kind)
-    if (
-        prefix is None
-        or not isinstance(material, str)
-        or not material.startswith(prefix)
-        or positive_id(material.removeprefix(prefix)) is None
-    ):
-        raise ValueError("Unexpected Kodik anime material ID or type")
-    translation = row.get("translation")
-    translation_id = (
-        positive_id(translation.get("id")) if isinstance(translation, dict) else None
-    )
-    imdb = row.get("imdb_id")
-    return (
-        material,
-        positive_id(row.get("shikimori_id")),
-        positive_id(row.get("kinopoisk_id")),
-        imdb if isinstance(imdb, str) and re.fullmatch(r"tt[0-9]+", imdb) else None,
-        translation_id,
-    )
 
 
 def audit(client: httpx.Client, token: str, *, max_pages: int = _MAX_PAGES) -> dict:

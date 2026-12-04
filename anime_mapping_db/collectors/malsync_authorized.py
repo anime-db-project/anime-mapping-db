@@ -13,7 +13,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from anime_mapping_db.database import MappingRecord
-from anime_mapping_db.collectors.malsync_native import slug_id
+from anime_mapping_db.collectors._native_common import slug_id
 from anime_mapping_db.native_ids import ANCHORS, enrich_native_ids, positive_id
 
 PROVIDERS = (

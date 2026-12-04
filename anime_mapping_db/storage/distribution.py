@@ -22,7 +22,7 @@ from anime_mapping_db.storage.scope_storage import compact_scopes_and_text
 from anime_mapping_db.title_names import create_title_names
 from anime_mapping_db.title_urls import create_url_tables
 from anime_mapping_db.collectors.title_catalogues import create_catalogue_tables
-from anime_mapping_db.source_references import create_kodik_tables
+from anime_mapping_db.collectors.kodik import create_kodik_tables
 
 STORAGE_PROFILE = "compact-v13"
 

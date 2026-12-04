@@ -35,12 +35,12 @@ from anime_mapping_db.collectors.title_catalogues import (
     write_catalogue,
 )
 from anime_mapping_db.config.title_catalogue_specs import CATALOGUES
-from anime_mapping_db.source_references import (
-    write_animeon_references,
+from anime_mapping_db.collectors.animeon import write_animeon_references
+from anime_mapping_db.collectors.aniliberty import write_aniliberty_aliases
+from anime_mapping_db.collectors.kodik import (
     write_kodik_references,
     create_kodik_tables,
     write_kodik_dictionary,
-    write_aniliberty_aliases,
 )
 from anime_mapping_db.collectors.kodik_materials import download_kodik
 from anime_mapping_db.collectors.kodik_dictionary import download_dictionary
