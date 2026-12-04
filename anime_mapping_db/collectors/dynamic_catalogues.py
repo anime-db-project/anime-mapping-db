@@ -7,6 +7,7 @@ from other sessions, playback URLs, account access or inferred upstream IDs.
 from __future__ import annotations
 
 import json
+import os
 import re
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
@@ -28,14 +29,16 @@ TS_SLUG = re.compile(r"[A-Za-z0-9_-]{1,240}-([A-Za-z0-9_-]{6})")
 # recognize scripts, rather than inventing language labels.
 
 
-def applicable_disallows(body, agent):
+def applicable_disallows(body, agent, *, authorized_browse=False):
     """Combine all wildcard and matching named groups, conservatively.
 
     The stdlib robot parser returns the first matching wildcard group rather
     than combining multiple wildcard groups. Cloudflare-managed robots may
     contain an initial Allow group followed by site-specific restrictions.
     Keep all applicable Disallow rules, even if an Allow could override them.
-    This intentionally does not permit any route forbidden to our own agent.
+    A source-specific authorization may supersede only the generic /api/
+    wildcard rule for the exact Tsukuyomi browse route. Named-agent and
+    more specific rules remain in force.
     """
     if "<html" in body.lower():
         raise ValueError("Invalid robots document")
@@ -68,6 +71,8 @@ def applicable_disallows(body, agent):
         if not any(a == "*" or a in ua for a in agents):
             continue
         for rule in rules:
+            if authorized_browse and set(agents) == {"*"} and rule == "/api/":
+                continue
             end = rule.endswith("$")
             value = _normalize_path(rule.removesuffix("$"))
             result.append(
@@ -90,6 +95,34 @@ class CatalogueReader(PublicReader):
         self.rules = applicable_disallows(
             response.text, client.headers.get("User-Agent", "")
         )
+        self.browse_rules = None
+        if (
+            importer == "titles_tsukuyomi"
+            and origin == TS
+            and os.environ.get("MAPPINGS_ENABLE_TSUKUYOMI_TITLES") == "1"
+            and os.environ.get("MAPPINGS_TSUKUYOMI_TITLES_PERMISSION_CONFIRMED") == "1"
+        ):
+            self.browse_rules = applicable_disallows(
+                response.text,
+                client.headers.get("User-Agent", ""),
+                authorized_browse=True,
+            )
+
+    def check_url(self, url):
+        # The operator's explicit authorization applies to this one
+        # metadata-only endpoint, not to the API namespace in general.
+        if self.browse_rules is not None and (
+            url == TS_BROWSE
+            or re.fullmatch(
+                re.escape(TS_BROWSE) + r"\?page=[1-9][0-9]*&perPage=50&sort=title", url
+            )
+        ):
+            u = urlsplit(url)
+            path = u.path + ("?" + u.query if u.query else "")
+            if any(rule.search(_normalize_path(path)) for rule in self.browse_rules):
+                raise ValueError("robots.txt disallows catalogue request")
+            return
+        super().check_url(url)
 
 
 class AniZoneIndex(HTMLParser):
