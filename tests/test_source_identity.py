@@ -35,9 +35,30 @@ class SourceIdentityTests(unittest.TestCase):
                     "INSERT INTO identifier_aliases VALUES (?,?,?,?,?,?)",
                     [
                         ("animego_slug", "123", "animego", "456", "current", "fixture"),
-                        ("animego_slug", "old", "animego", "456", "historical", "fixture"),
-                        ("animego_slug", "reused", "animego", "123", "current", "fixture"),
-                        ("animego_slug", "reused", "animego", "456", "historical", "fixture"),
+                        (
+                            "animego_slug",
+                            "old",
+                            "animego",
+                            "456",
+                            "historical",
+                            "fixture",
+                        ),
+                        (
+                            "animego_slug",
+                            "reused",
+                            "animego",
+                            "123",
+                            "current",
+                            "fixture",
+                        ),
+                        (
+                            "animego_slug",
+                            "reused",
+                            "animego",
+                            "456",
+                            "historical",
+                            "fixture",
+                        ),
                     ],
                 )
                 conn.execute(
