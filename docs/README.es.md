@@ -491,3 +491,5 @@ python -m ruff check .
 ## Licencia y atribuciones
 
 Código bajo Apache-2.0. La base compilada contiene datos sujetos a términos externos, incluidos ODbL/DbCL y obligaciones de atribución. Lea ambos documentos antes de redistribuir. [Apache-2.0](../LICENSE) · [DATA_LICENSE.md](../DATA_LICENSE.md) · [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+Los recursos de cada fuente se almacenan aparte de las URL de títulos en `source_links` y `source_link_evidence`. Se admiten varios sitios, canales y API principales o adicionales. `URLResolver.source_links(source, link_type=None, primary_only=False)` devuelve el tipo, acceso y procedencia; `source_link_evidence(source)` devuelve las pruebas. Las invitaciones publicadas se revisan manualmente. Los datos automáticos proceden de dominios observados y puntos de acceso configurados, sin peticiones adicionales ni equivalencias de ID.

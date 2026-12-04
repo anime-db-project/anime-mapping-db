@@ -1885,5 +1885,474 @@
       "templates": [],
       "note": "Public homepage and title route not independently verified"
     }
+  },
+  "source_links": {
+    "an1me": [
+      {
+        "type": "discord",
+        "url": "https://discord.com/invite/qPcUxRH",
+        "primary": true,
+        "label": "Community",
+        "language": "el",
+        "access": "invite",
+        "evidence": "https://an1me.to/"
+      }
+    ],
+    "aniliberty": [
+      {
+        "type": "app",
+        "url": "https://aniliberty.top/apps",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://aniliberty.top/apps"
+      },
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/aniliberty_tv",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/aniliberty_tv"
+      }
+    ],
+    "anilist": [
+      {
+        "type": "documentation",
+        "url": "https://docs.anilist.co/",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://docs.anilist.co/"
+      }
+    ],
+    "animeone": [
+      {
+        "type": "app",
+        "url": "https://animeone.app",
+        "primary": true,
+        "label": "Official app site",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://animeone.app/"
+      }
+    ],
+    "animethemes": [
+      {
+        "type": "github",
+        "url": "https://github.com/AnimeThemes/animethemes-server",
+        "primary": true,
+        "label": "API server",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/AnimeThemes/animethemes-server"
+      },
+      {
+        "type": "documentation",
+        "url": "https://github.com/AnimeThemes/animethemes-api-docs",
+        "primary": true,
+        "label": "API documentation",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/AnimeThemes/animethemes-api-docs"
+      }
+    ],
+    "animexin": [
+      {
+        "type": "legacy",
+        "url": "https://animexin.vip",
+        "primary": false,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://animexin.dev/"
+      },
+      {
+        "type": "legacy",
+        "url": "https://animexin.xyz",
+        "primary": false,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://animexin.dev/"
+      },
+      {
+        "type": "support",
+        "url": "https://ko-fi.com/haibodong",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://animexin.dev/"
+      }
+    ],
+    "animeyard": [
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/animeyard_org",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://animeyard.org/"
+      },
+      {
+        "type": "support",
+        "url": "https://animeyard.org/o-nas.html",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://animeyard.org/"
+      }
+    ],
+    "animezone": [
+      {
+        "type": "discord",
+        "url": "https://discord.gg/S6VvG9RwTz",
+        "primary": true,
+        "label": "Community",
+        "language": "pl",
+        "access": "invite",
+        "evidence": "https://animezone.pl/pl/"
+      },
+      {
+        "type": "social",
+        "url": "https://facebook.com/AnimeZonePL",
+        "primary": true,
+        "label": "Facebook",
+        "language": "pl",
+        "access": "public",
+        "evidence": "https://animezone.pl/pl/"
+      },
+      {
+        "type": "social",
+        "url": "https://facebook.com/groups/animezoneppl",
+        "primary": false,
+        "label": "Facebook group",
+        "language": "pl",
+        "access": "public",
+        "evidence": "https://animezone.pl/pl/"
+      }
+    ],
+    "annict": [
+      {
+        "type": "documentation",
+        "url": "https://developers.annict.com/",
+        "primary": true,
+        "label": "",
+        "language": "ja",
+        "access": "public",
+        "evidence": "https://developers.annict.com/"
+      }
+    ],
+    "anoboye": [
+      {
+        "type": "successor",
+        "url": "https://zhanime.se",
+        "primary": true,
+        "label": "Recommended successor; no identifier equivalence inferred",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://anoboye.com/"
+      }
+    ],
+    "bangumi": [
+      {
+        "type": "github",
+        "url": "https://github.com/bangumi/Archive",
+        "primary": true,
+        "label": "Public Wiki archive",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/bangumi/Archive"
+      }
+    ],
+    "dublyazhnaya": [
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/dublyajnaya",
+        "primary": true,
+        "label": "Official news channel",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/dublyajnaya"
+      },
+      {
+        "type": "telegram_invite",
+        "url": "https://t.me/+kp-EXy0CrXgyZDFi",
+        "primary": false,
+        "label": "Discussion chat",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/dublyajnaya"
+      },
+      {
+        "type": "telegram_invite",
+        "url": "https://t.me/+-k3685YNNy40ODUy",
+        "primary": true,
+        "label": "MKV archive",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/dublyajnaya"
+      }
+    ],
+    "hikka": [
+      {
+        "type": "github",
+        "url": "https://github.com/hikka-io",
+        "primary": true,
+        "label": "Project organization",
+        "language": "uk",
+        "access": "public",
+        "evidence": "https://github.com/hikka-io"
+      },
+      {
+        "type": "documentation",
+        "url": "https://api.hikka.io/docs",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://api.hikka.io/docs"
+      }
+    ],
+    "imdb": [
+      {
+        "type": "documentation",
+        "url": "https://data.imdb.com/non-commercial-datasets/",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://data.imdb.com/non-commercial-datasets/"
+      },
+      {
+        "type": "dataset",
+        "url": "https://datasets.imdbws.com/",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://data.imdb.com/non-commercial-datasets/"
+      },
+      {
+        "type": "dataset",
+        "url": "https://datasets.imdbws.com/title.akas.tsv.gz",
+        "primary": true,
+        "label": "Alternative title dataset",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://data.imdb.com/non-commercial-datasets/"
+      }
+    ],
+    "kitsu": [
+      {
+        "type": "documentation",
+        "url": "https://github.com/hummingbird-me/api-docs",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://github.com/hummingbird-me/api-docs"
+      }
+    ],
+    "luciferdonghua": [
+      {
+        "type": "alternative",
+        "url": "https://misterdonghua.com",
+        "primary": false,
+        "label": "Official alternate website",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://luciferdonghua.in/"
+      }
+    ],
+    "media_index": [
+      {
+        "type": "dataset",
+        "url": "https://github.com/anilifecommunity/media-index",
+        "primary": true,
+        "label": "Configured source repository",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/anilifecommunity/media-index"
+      }
+    ],
+    "onwave": [
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/onwave_dub",
+        "primary": true,
+        "label": "News channel",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "telegram_invite",
+        "url": "https://t.me/+taPMG01AEkpmNmNi",
+        "primary": true,
+        "label": "Archive group",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "telegram_invite",
+        "url": "https://t.me/+RS3Z5gGw9E5hNTgy",
+        "primary": false,
+        "label": "Team news channel",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "telegram_invite",
+        "url": "https://t.me/+x48dfY792pA1MGQy",
+        "primary": false,
+        "label": "OnWave 3.0 channel",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "telegram_invite",
+        "url": "https://t.me/+7alp33pRPr1lZTBi",
+        "primary": false,
+        "label": "Chat",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "social",
+        "url": "https://vk.com/onwavedub",
+        "primary": true,
+        "label": "VK",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "social",
+        "url": "https://www.youtube.com/@onwavedub",
+        "primary": true,
+        "label": "YouTube",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "social",
+        "url": "https://rutube.ru/channel/70949427/",
+        "primary": true,
+        "label": "Rutube",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "discord",
+        "url": "https://discord.gg/wdnXMYf4b9",
+        "primary": true,
+        "label": "Discord",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "alternative",
+        "url": "https://onwavedub.net",
+        "primary": false,
+        "label": "Alternative website",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/onwavedub",
+        "primary": false,
+        "label": "Additional channel",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/onwavedub"
+      },
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/jojoonwave",
+        "primary": false,
+        "label": "JoJo project channel",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "social",
+        "url": "https://www.tiktok.com/@onwavedub",
+        "primary": false,
+        "label": "TikTok",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/onwavedub"
+      }
+    ],
+    "proxer": [
+      {
+        "type": "documentation",
+        "url": "https://proxer.me/wiki/Proxer_API/v1",
+        "primary": true,
+        "label": "",
+        "language": "de",
+        "access": "public",
+        "evidence": "https://proxer.me/wiki/Proxer_API/v1"
+      }
+    ],
+    "simkl": [
+      {
+        "type": "documentation",
+        "url": "https://api.simkl.com",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://api.simkl.com"
+      },
+      {
+        "type": "app",
+        "url": "https://simkl.com/apps/",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://simkl.com/apps/"
+      }
+    ],
+    "tmdb": [
+      {
+        "type": "documentation",
+        "url": "https://developer.themoviedb.org/docs/getting-started",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://developer.themoviedb.org/docs/getting-started"
+      }
+    ],
+    "wikidata": [
+      {
+        "type": "documentation",
+        "url": "https://www.wikidata.org/wiki/Wikidata:Data_access",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://www.wikidata.org/wiki/Wikidata:Data_access"
+      }
+    ]
   }
 }

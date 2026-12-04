@@ -39,6 +39,8 @@ SHARED_OBJECTS = (
     "manual_url_domains",
     "manual_provider_origins",
     "manual_title_templates",
+    "source_link_urls",
+    "source_link_claims",
 )
 PAIR_TABLES = ("metadata", "datasets", "evidence_groups", "records", "record_nodes")
 SHARED_VIEWS = (
@@ -50,6 +52,8 @@ SHARED_VIEWS = (
     "url_templates",
     "source_url_catalogue",
     "url_template_catalogue",
+    "source_links",
+    "source_link_evidence",
     "manual_source_urls",
     "manual_url_templates",
     "kodik_materials",

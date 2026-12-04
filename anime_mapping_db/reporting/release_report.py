@@ -57,6 +57,23 @@ def build_report(
                 )
             ]
         if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='source_links'"
+        ).fetchone():
+            typed["source_link_count"] = conn.execute(
+                "SELECT COUNT(*) FROM source_links"
+            ).fetchone()[0]
+            typed["source_link_source_count"] = conn.execute(
+                "SELECT COUNT(DISTINCT source) FROM source_links"
+            ).fetchone()[0]
+            typed["source_link_types"] = dict(
+                conn.execute(
+                    "SELECT link_type,COUNT(*) FROM source_links GROUP BY link_type"
+                )
+            )
+            typed["source_link_basis_counts"] = dict(
+                conn.execute("SELECT basis,COUNT(*) FROM source_links GROUP BY basis")
+            )
+        if conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='manual_title_templates'"
         ).fetchone():
             import re

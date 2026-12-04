@@ -491,3 +491,5 @@ python -m ruff check .
 ## Licenza e attribuzioni
 
 Codice sotto Apache-2.0. I dati compilati includono contenuti di terzi con termini distinti, fra cui ODbL/DbCL e obblighi di attribuzione. Leggere entrambi i documenti prima della ridistribuzione. [Apache-2.0](../LICENSE) · [DATA_LICENSE.md](../DATA_LICENSE.md) · [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+Le risorse delle fonti sono separate dagli URL dei titoli in `source_links` e `source_link_evidence`. Sono ammessi più siti, canali e API principali o aggiuntivi. `URLResolver.source_links(source, link_type=None, primary_only=False)` restituisce tipo, accesso e provenienza; `source_link_evidence(source)` restituisce le prove. Gli inviti pubblicati sono verificati manualmente. I dati automatici provengono dai domini osservati e dagli endpoint configurati, senza richieste aggiuntive né equivalenze di ID.

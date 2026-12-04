@@ -624,6 +624,30 @@ class URLResolver(ReadSessionMixin):
             (provider,),
         )
 
+    def source_links(
+        self, source: str, *, link_type: str | None = None, primary_only: bool = False
+    ) -> list[dict]:
+        from anime_mapping_db.source_links import canonical_source, LINK_TYPES
+
+        if link_type is not None and link_type not in LINK_TYPES:
+            raise ValueError("Unknown source link type")
+        sql = "SELECT * FROM source_links WHERE source=?"
+        args = [canonical_source(source)]
+        if link_type is not None:
+            sql += " AND link_type=?"
+            args.append(link_type)
+        if primary_only:
+            sql += " AND is_primary=1"
+        return self._query(sql + " ORDER BY is_primary DESC,link_type,url", args)
+
+    def source_link_evidence(self, source: str) -> list[dict]:
+        from anime_mapping_db.source_links import canonical_source
+
+        return self._query(
+            "SELECT * FROM source_link_evidence WHERE source=? ORDER BY link_type,url,basis,evidence",
+            (canonical_source(source),),
+        )
+
     def source_urls(self, provider: str) -> list[str]:
         if not self.path.is_file():
             return []

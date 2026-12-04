@@ -20,6 +20,7 @@ from anime_mapping_db.collectors.animeon import download_animeon
 from anime_mapping_db.title_names import create_title_names, write_title_names
 from anime_mapping_db.title_urls import create_url_tables, write_title_urls
 from anime_mapping_db.manual_urls import load_manual_urls
+from anime_mapping_db.source_links import refresh_automatic_source_links
 from anime_mapping_db.storage.registry import finalize_registry, retain_evidence_ids
 from anime_mapping_db.scoped_links import (
     WIKIDATA_DATASET,
@@ -792,6 +793,7 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
                     item[0] if item else None,
                     prior if snapshot_dir is None else None,
                 )
+            refresh_automatic_source_links(conn)
             wikidata_item = staged.get(WIKIDATA_DATASET)
             write_wikidata_references(
                 conn,

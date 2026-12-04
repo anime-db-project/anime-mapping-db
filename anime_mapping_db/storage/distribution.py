@@ -196,6 +196,8 @@ def compact_evidence_database(source: Path, destination: Path) -> None:
                 "manual_url_domains",
                 "manual_provider_origins",
                 "manual_title_templates",
+                "source_link_urls",
+                "source_link_claims",
                 "title_catalogue_ids",
                 "title_catalogue_references",
                 "kodik_translation_types",

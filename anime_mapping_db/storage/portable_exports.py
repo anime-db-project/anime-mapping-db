@@ -51,6 +51,10 @@ CATEGORIES = {
         "manual_url_domains",
         "manual_provider_origins",
         "manual_title_templates",
+        "source_link_urls",
+        "source_link_claims",
+        "source_links",
+        "source_link_evidence",
     ),
     "catalogues": (
         "title_catalogue_references",
@@ -99,6 +103,7 @@ NUMERIC = {
     "new_anchor_id",
     "domain_id",
     "preferred",
+    "is_primary",
     "proof_dataset",
     "covered_candidates",
     "dataset_code",
