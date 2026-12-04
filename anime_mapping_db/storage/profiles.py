@@ -158,6 +158,10 @@ def _copy_profile(
             for view in views:
                 if view in schema:
                     conn.execute(schema[view][1])
+            if aliases:
+                from anime_mapping_db.source_identity import create_source_views
+
+                create_source_views(conn)
             for table in copied:
                 _same(conn, table)
             for view in views:
