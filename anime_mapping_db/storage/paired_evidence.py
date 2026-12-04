@@ -67,6 +67,8 @@ SHARED_VIEWS = (
 LEGACY_PHYSICAL = {
     "nodes",
     "edge_evidence",
+    "source_namespaces",
+    "source_identifier_keys",
     "metadata_catalogue_identity_sets",
     "metadata_catalogue_members",
     "metadata_catalogue_sets",
