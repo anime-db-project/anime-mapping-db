@@ -12,6 +12,8 @@ from importlib.resources import files
 from urllib.parse import urlsplit
 
 
+from anime_mapping_db.source_links import create_source_link_tables, load_source_links
+
 MANUAL_URL_CONFIG = "source_urls.json"
 
 
@@ -83,6 +85,8 @@ def create_manual_url_tables(conn: sqlite3.Connection) -> None:
                 MAX(manual) AS generation_allowed
             FROM claims GROUP BY provider,template;
     """)
+
+    create_source_link_tables(conn)
 
 
 def load_manual_urls(conn: sqlite3.Connection, config: dict | None = None) -> None:
@@ -168,3 +172,5 @@ def load_manual_urls(conn: sqlite3.Connection, config: dict | None = None) -> No
         "INSERT INTO manual_title_templates SELECT ?,id,?,?,?,? FROM manual_url_domains WHERE host=?",
         [(p, s, path, pat, e, h) for p, h, s, path, pat, e in templates],
     )
+
+    load_source_links(conn, config)

@@ -54,6 +54,8 @@ MODULES = {
             "manual_url_domains",
             "manual_provider_origins",
             "manual_title_templates",
+            "source_link_urls",
+            "source_link_claims",
         ),
         (
             "title_url_parts",
@@ -64,6 +66,8 @@ MODULES = {
             "url_templates",
             "source_url_catalogue",
             "url_template_catalogue",
+            "source_links",
+            "source_link_evidence",
         ),
     ),
     "catalogues": (

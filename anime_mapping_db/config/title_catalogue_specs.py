@@ -1,6 +1,11 @@
 """Fixed title catalogue endpoints shared by configuration and collectors."""
 
 CATALOGUES = {
+    "titles_dublyazhnaya": (
+        "kinopoisk",
+        "https://dublyajnaya.studio/projects.json",
+        "single",
+    ),
     "titles_onwave_telegram": (
         "onwave_telegram_topic",
         "https://telegram.org",

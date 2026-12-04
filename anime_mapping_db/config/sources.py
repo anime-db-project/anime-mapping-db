@@ -481,6 +481,8 @@ for _importer, (_provider, _url, _mode) in CATALOGUES.items():
         if _importer == "titles_bsto"
         else "ONWAVE_TELEGRAM"
         if _importer == "titles_onwave_telegram"
+        else "DUBLYAZHNAYA"
+        if _importer == "titles_dublyazhnaya"
         else "DUBLYAZHNAYA_TELEGRAM"
         if _importer == "titles_dublyazhnaya_telegram"
         else "FRANIME"
@@ -513,6 +515,8 @@ for _importer, (_provider, _url, _mode) in CATALOGUES.items():
             if _importer == "titles_soruly_chinese"
             else "BS.to title and season catalogue"
             if _importer == "titles_bsto"
+            else "Dublyazhnaya official anime portfolio"
+            if _importer == "titles_dublyazhnaya"
             else f"{_provider.upper()} title and alias catalogue",
             url=_url,
             importer=_importer,

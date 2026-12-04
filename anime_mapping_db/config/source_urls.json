@@ -128,6 +128,24 @@
           "kind": "candidate",
           "preferred": false,
           "evidence": "Known provider homepage"
+        },
+        {
+          "url": "https://smotret-anime.org",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://t.me/anime365"
+        },
+        {
+          "url": "https://smotret-anime.app",
+          "kind": "regional",
+          "preferred": false,
+          "evidence": "https://t.me/anime365"
+        },
+        {
+          "url": "https://smotret-anime.co",
+          "kind": "alternative",
+          "preferred": false,
+          "evidence": "https://smotret-anime.co/"
         }
       ],
       "templates": [],
@@ -206,50 +224,147 @@
       ]
     },
     "animemorial": {
-      "origins": [],
+      "origins": [
+        {
+          "url": "https://www.animemorial.net",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://www.animemorial.net/ja/"
+        }
+      ],
       "templates": [],
       "note": "No verified public origin in current evidence"
     },
     "animenfo": {
       "origins": [],
       "templates": [],
-      "note": "Historical composite IDs; no current verified origin"
+      "note": "Historical AnimeNfo identifier; no independently verified current service or title route."
     },
     "animeon": {
       "origins": [
         {
+          "url": "https://animeon.cc",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://t.me/animeon; public homepage verified 2026-12-05; user confirms shared service with configured API"
+        },
+        {
+          "url": "https://v1.animeon.co",
+          "kind": "legacy",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; historical versioned domain (user-supplied context)"
+        },
+        {
+          "url": "https://v2.animeon.co",
+          "kind": "legacy",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; historical versioned domain (user-supplied context)"
+        },
+        {
+          "url": "https://v3.animeon.co",
+          "kind": "mirror",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; https://t.me/animeon"
+        },
+        {
+          "url": "https://v4.animeon.co",
+          "kind": "mirror",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; versioned mirror, current priority not independently established"
+        },
+        {
           "url": "https://animeon.cloud",
           "kind": "candidate",
           "preferred": false,
-          "evidence": "Known provider homepage"
+          "evidence": "User identifies catalogue domain; root inaccessible during 2026-12-05 probe. Configured API: https://api.animeon.cloud/api/anime"
         }
       ],
       "templates": [],
-      "note": "Native object ID is not a public slug; public origin needs confirmation"
+      "note": "Shared service confirmed by user; versioned mirrors return current website. Bare animeon.cloud, animeon.ru and animeon.click were not reachable in this audit. animeon.ru uses a different indexed numeric card route; identity equivalence not established. Do not infer native object ID or slug URL patterns from domain aliases."
     },
     "animeon_franchise": {
       "origins": [
         {
-          "url": "https://animeon.cloud",
-          "kind": "candidate",
+          "url": "https://animeon.cc",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://t.me/animeon; public homepage verified 2026-12-05; user confirms shared service with configured API"
+        },
+        {
+          "url": "https://v1.animeon.co",
+          "kind": "legacy",
           "preferred": false,
-          "evidence": "Known provider homepage"
-        }
-      ],
-      "templates": [],
-      "note": "Franchise ID is not a title card"
-    },
-    "animeon_slug": {
-      "origins": [
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; historical versioned domain (user-supplied context)"
+        },
+        {
+          "url": "https://v2.animeon.co",
+          "kind": "legacy",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; historical versioned domain (user-supplied context)"
+        },
+        {
+          "url": "https://v3.animeon.co",
+          "kind": "mirror",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; https://t.me/animeon"
+        },
+        {
+          "url": "https://v4.animeon.co",
+          "kind": "mirror",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; versioned mirror, current priority not independently established"
+        },
         {
           "url": "https://animeon.cloud",
           "kind": "candidate",
           "preferred": false,
-          "evidence": "Known provider homepage"
+          "evidence": "User identifies catalogue domain; root inaccessible during 2026-12-05 probe. Configured API: https://api.animeon.cloud/api/anime"
         }
       ],
       "templates": [],
-      "note": "Public card route not independently verified"
+      "note": "Shared service confirmed by user; versioned mirrors return current website. Bare animeon.cloud, animeon.ru and animeon.click were not reachable in this audit. animeon.ru uses a different indexed numeric card route; identity equivalence not established. Do not infer native object ID or slug URL patterns from domain aliases."
+    },
+    "animeon_slug": {
+      "origins": [
+        {
+          "url": "https://animeon.cc",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://t.me/animeon; public homepage verified 2026-12-05; user confirms shared service with configured API"
+        },
+        {
+          "url": "https://v1.animeon.co",
+          "kind": "legacy",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; historical versioned domain (user-supplied context)"
+        },
+        {
+          "url": "https://v2.animeon.co",
+          "kind": "legacy",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; historical versioned domain (user-supplied context)"
+        },
+        {
+          "url": "https://v3.animeon.co",
+          "kind": "mirror",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; https://t.me/animeon"
+        },
+        {
+          "url": "https://v4.animeon.co",
+          "kind": "mirror",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS: HTTP 200, AnimeOn homepage references animeon.cc; versioned mirror, current priority not independently established"
+        },
+        {
+          "url": "https://animeon.cloud",
+          "kind": "candidate",
+          "preferred": false,
+          "evidence": "User identifies catalogue domain; root inaccessible during 2026-12-05 probe. Configured API: https://api.animeon.cloud/api/anime"
+        }
+      ],
+      "templates": [],
+      "note": "Shared service confirmed by user; versioned mirrors return current website. Bare animeon.cloud, animeon.ru and animeon.click were not reachable in this audit. animeon.ru uses a different indexed numeric card route; identity equivalence not established. Do not infer native object ID or slug URL patterns from domain aliases."
     },
     "animeplanet": {
       "origins": [
@@ -329,13 +444,50 @@
           "url": "https://www.anisearch.com",
           "kind": "official",
           "preferred": true,
-          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path",
+          "language": "en"
         },
         {
           "url": "https://anisearch.com",
           "kind": "official",
           "preferred": false,
-          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path",
+          "language": "en"
+        },
+        {
+          "url": "https://www.anisearch.de",
+          "kind": "official",
+          "preferred": false,
+          "language": "de",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "url": "https://www.anisearch.fr",
+          "kind": "official",
+          "preferred": false,
+          "language": "fr",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "url": "https://www.anisearch.it",
+          "kind": "official",
+          "preferred": false,
+          "language": "it",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "url": "https://www.anisearch.es",
+          "kind": "official",
+          "preferred": false,
+          "language": "es",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "url": "https://www.anisearch.jp",
+          "kind": "official",
+          "preferred": false,
+          "language": "ja",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
         }
       ],
       "templates": [
@@ -350,8 +502,39 @@
           "path": "/anime/{id}",
           "id_pattern": "[1-9][0-9]*",
           "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        },
+        {
+          "origin": "https://www.anisearch.de",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "origin": "https://www.anisearch.fr",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "origin": "https://www.anisearch.it",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "origin": "https://www.anisearch.es",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "origin": "https://www.anisearch.jp",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
         }
-      ]
+      ],
+      "note": "Six official language editions share numeric anime IDs; English remains the default. Locale affects presentation, not identity."
     },
     "anison": {
       "origins": [],
@@ -1046,13 +1229,13 @@
       "origins": [
         {
           "url": "https://sovetromantica.com",
-          "kind": "official",
-          "preferred": true,
-          "evidence": "Known provider homepage"
+          "kind": "candidate",
+          "preferred": false,
+          "evidence": "2026-12-05 VPS probe: redirects to unrelated domain; corroborated by https://habr.com/ru/articles/1079156/"
         }
       ],
       "templates": [],
-      "note": "Numeric card route not independently verified"
+      "note": "Historical domain redirects to an unrelated website; retained only for audit. No current replacement or title template verified."
     },
     "tmdb": {
       "origins": [
@@ -1107,8 +1290,14 @@
         {
           "url": "https://trakt.tv",
           "kind": "official",
-          "preferred": true,
+          "preferred": false,
           "evidence": "Known provider homepage"
+        },
+        {
+          "url": "https://app.trakt.tv",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://trakt.tv"
         }
       ],
       "templates": [],
@@ -1198,6 +1387,12 @@
           "kind": "candidate",
           "preferred": false,
           "evidence": "Known provider homepage"
+        },
+        {
+          "url": "https://en.yummyani.me",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://en.yummyani.me/pages/about-yummy"
         }
       ],
       "templates": [],
@@ -1210,6 +1405,12 @@
           "kind": "candidate",
           "preferred": false,
           "evidence": "Known provider homepage"
+        },
+        {
+          "url": "https://en.yummyani.me",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://en.yummyani.me/pages/about-yummy"
         }
       ],
       "templates": [],
@@ -1884,6 +2085,2166 @@
       ],
       "templates": [],
       "note": "Public homepage and title route not independently verified"
+    },
+    "dublyazhnaya": {
+      "origins": [
+        {
+          "url": "https://dublyajnaya.studio",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://dublyajnaya.studio/"
+        }
+      ],
+      "templates": [],
+      "note": "Studio portfolio links directly to Kinopoisk; no native title ID or title route exposed."
+    },
+    "anidub": {
+      "origins": [
+        {
+          "url": "https://anidub.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://anidub.com/"
+        }
+      ],
+      "templates": []
+    },
+    "crunchyroll_series": {
+      "origins": [
+        {
+          "url": "https://crunchyroll.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [],
+      "note": "Source-level origin only; entity-specific route not independently verified"
+    },
+    "kodik_material": {
+      "origins": [],
+      "templates": [],
+      "note": "Source-level origin only; entity-specific route not independently verified"
+    },
+    "tvdb_season": {
+      "origins": [
+        {
+          "url": "https://thetvdb.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        }
+      ],
+      "templates": [],
+      "note": "Source-level origin only; entity-specific route not independently verified"
+    },
+    "alloha": {
+      "origins": [],
+      "templates": [],
+      "note": "Official homepage and ID route not independently verified; namesake domains are not accepted."
     }
+  },
+  "source_links": {
+    "an1me": [
+      {
+        "type": "discord",
+        "url": "https://discord.com/invite/qPcUxRH",
+        "primary": true,
+        "label": "Community",
+        "language": "el",
+        "access": "invite",
+        "evidence": "https://an1me.to/"
+      }
+    ],
+    "anidb": [
+      {
+        "type": "documentation",
+        "url": "https://wiki.anidb.net/API",
+        "primary": true,
+        "label": "API reference (live access not verified)",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://metadata.moe/project/research/"
+      }
+    ],
+    "anidub": [
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/anidubofficial",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://anidub.com/"
+      },
+      {
+        "type": "social",
+        "url": "https://vk.com/anidub",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://anidub.com/"
+      },
+      {
+        "type": "social",
+        "url": "https://rutube.ru/channel/26313115/",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://anidub.com/"
+      },
+      {
+        "type": "discord",
+        "url": "https://discord.gg/QF6Kn99tsu",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://anidub.com/"
+      },
+      {
+        "type": "social",
+        "url": "https://www.youtube.com/@AniDubofficial",
+        "primary": true,
+        "label": "YouTube",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://online.anidub.com/anidub_news/"
+      }
+    ],
+    "aniliberty": [
+      {
+        "type": "app",
+        "url": "https://aniliberty.top/apps",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://aniliberty.top/apps"
+      },
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/aniliberty_tv",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/aniliberty_tv"
+      },
+      {
+        "type": "documentation",
+        "url": "https://aniliberty.top/api/docs/v1",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://aniliberty.top"
+      },
+      {
+        "type": "support",
+        "url": "https://aniliberty.top/support",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://aniliberty.top"
+      },
+      {
+        "type": "support",
+        "url": "https://boosty.to/aniliberty",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://aniliberty.top"
+      },
+      {
+        "type": "support",
+        "url": "https://www.patreon.com/anilibria",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://aniliberty.top"
+      },
+      {
+        "type": "discord",
+        "url": "https://discord.gg/M6yCGeGN9B",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://aniliberty.top"
+      },
+      {
+        "type": "social",
+        "url": "https://vk.com/aniliberty",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://aniliberty.top"
+      },
+      {
+        "type": "social",
+        "url": "https://www.youtube.com/user/anilibriatv/",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://aniliberty.top"
+      },
+      {
+        "type": "github",
+        "url": "https://github.com/anilibria/anilibria-app",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://aniliberty.top/apps"
+      },
+      {
+        "type": "github",
+        "url": "https://github.com/anilibria/anilibria-ios",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://aniliberty.top/apps"
+      },
+      {
+        "type": "github",
+        "url": "https://github.com/anilibria/anilibria-winmaclinux",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://aniliberty.top/apps"
+      },
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/AniLibria_Devs",
+        "primary": false,
+        "label": "Developer news",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/s/AniLibria_Devs"
+      },
+      {
+        "type": "documentation",
+        "url": "https://api.anilibria.app/api/docs/v1/",
+        "primary": false,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://api.anilibria.app/api/docs/v1/"
+      }
+    ],
+    "anilist": [
+      {
+        "type": "documentation",
+        "url": "https://docs.anilist.co/",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://docs.anilist.co/"
+      },
+      {
+        "type": "discord",
+        "url": "https://discord.gg/anilist",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://anilist.co"
+      },
+      {
+        "type": "github",
+        "url": "https://github.com/AniList",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://anilist.co"
+      },
+      {
+        "type": "social",
+        "url": "https://bsky.app/profile/anilist.co",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://anilist.co"
+      },
+      {
+        "type": "social",
+        "url": "https://twitter.com/AniListco",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://anilist.co"
+      },
+      {
+        "type": "social",
+        "url": "https://www.facebook.com/AniListco",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://anilist.co"
+      },
+      {
+        "type": "app",
+        "url": "https://anilist.co/apps",
+        "primary": false,
+        "label": "Directory of community applications",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://anilist.co/apps"
+      },
+      {
+        "type": "github",
+        "url": "https://github.com/AniList/docs",
+        "primary": false,
+        "label": "API documentation repository",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/AniList/docs"
+      }
+    ],
+    "animap_id": [
+      {
+        "type": "api",
+        "url": "https://animap.id/api/v1/map",
+        "primary": false,
+        "label": "Configured data source",
+        "language": "und",
+        "access": "unknown",
+        "evidence": "Existing configured source endpoint"
+      }
+    ],
+    "anime365": [
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/anime365",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/anime365"
+      },
+      {
+        "type": "telegram_invite",
+        "url": "https://t.me/+vW89A1ZmoVhhYzYy",
+        "primary": true,
+        "label": "Publicly advertised chat",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/anime365"
+      },
+      {
+        "type": "documentation",
+        "url": "https://smotret-anime.com/api-clients",
+        "primary": true,
+        "label": "API clients",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://smotret-anime.com/api-clients"
+      },
+      {
+        "type": "support",
+        "url": "https://smotret-anime.co/docs/contacts",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://smotret-anime.co/docs/contacts"
+      }
+    ],
+    "animecountdown": [
+      {
+        "type": "discord",
+        "url": "https://discord.gg/u89XfYn",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://animecountdown.com"
+      }
+    ],
+    "animefillerlist": [
+      {
+        "type": "social",
+        "url": "https://www.facebook.com/fillerlist",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://www.animefillerlist.com"
+      },
+      {
+        "type": "support",
+        "url": "https://www.animefillerlist.com/contact",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://www.animefillerlist.com"
+      }
+    ],
+    "animeon": [
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/animeon",
+        "primary": true,
+        "label": "Official channel",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://animeon.cc/"
+      },
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/animeon_news",
+        "primary": false,
+        "label": "News channel",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/s/animeon?before=141"
+      },
+      {
+        "type": "discord",
+        "url": "https://discord.gg/animeon",
+        "primary": true,
+        "label": "Official community",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/animeon"
+      },
+      {
+        "type": "social",
+        "url": "https://www.youtube.com/@animeon_me",
+        "primary": true,
+        "label": "YouTube",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://animeon.cc/"
+      },
+      {
+        "type": "social",
+        "url": "https://www.tiktok.com/@animeon.cc",
+        "primary": true,
+        "label": "TikTok",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://animeon.cc/"
+      },
+      {
+        "type": "app",
+        "url": "https://animeon.cc/app",
+        "primary": true,
+        "label": "Official app",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://animeon.cc/"
+      }
+    ],
+    "animeone": [
+      {
+        "type": "app",
+        "url": "https://animeone.app",
+        "primary": true,
+        "label": "Official app site",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://animeone.app/"
+      },
+      {
+        "type": "app",
+        "url": "https://t.me/animeon_bot",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://animeone.app/"
+      }
+    ],
+    "animethemes": [
+      {
+        "type": "github",
+        "url": "https://github.com/AnimeThemes/animethemes-server",
+        "primary": true,
+        "label": "API server",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/AnimeThemes/animethemes-server"
+      },
+      {
+        "type": "documentation",
+        "url": "https://github.com/AnimeThemes/animethemes-api-docs",
+        "primary": true,
+        "label": "API documentation",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/AnimeThemes/animethemes-api-docs"
+      },
+      {
+        "type": "github",
+        "url": "https://github.com/AnimeThemes",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://animethemes.moe"
+      },
+      {
+        "type": "github",
+        "url": "https://github.com/AnimeThemes/animethemes-web",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://animethemes.moe"
+      },
+      {
+        "type": "discord",
+        "url": "https://discordapp.com/invite/m9zbVyQ",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://animethemes.moe"
+      },
+      {
+        "type": "social",
+        "url": "https://reddit.com/r/AnimeThemes",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://animethemes.moe"
+      },
+      {
+        "type": "social",
+        "url": "https://twitter.com/AnimeThemesMoe",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://animethemes.moe"
+      },
+      {
+        "type": "support",
+        "url": "https://animethemes.moe/about/donate",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://animethemes.moe"
+      },
+      {
+        "type": "documentation",
+        "url": "https://animethemes.moe/about/faq",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://animethemes.moe"
+      },
+      {
+        "type": "documentation",
+        "url": "https://animethemes.moe/about/guidelines",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://animethemes.moe"
+      }
+    ],
+    "animevost": [
+      {
+        "type": "social",
+        "url": "https://vk.com/animevostorg",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://www.animevost.org/"
+      }
+    ],
+    "animexin": [
+      {
+        "type": "legacy",
+        "url": "https://animexin.vip",
+        "primary": false,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://animexin.dev/"
+      },
+      {
+        "type": "legacy",
+        "url": "https://animexin.xyz",
+        "primary": false,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://animexin.dev/"
+      },
+      {
+        "type": "support",
+        "url": "https://ko-fi.com/haibodong",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://animexin.dev/"
+      }
+    ],
+    "animeyard": [
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/animeyard_org",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://animeyard.org/"
+      },
+      {
+        "type": "support",
+        "url": "https://animeyard.org/o-nas.html",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://animeyard.org/"
+      }
+    ],
+    "animezone": [
+      {
+        "type": "discord",
+        "url": "https://discord.gg/S6VvG9RwTz",
+        "primary": true,
+        "label": "Community",
+        "language": "pl",
+        "access": "invite",
+        "evidence": "https://animezone.pl/pl/"
+      },
+      {
+        "type": "social",
+        "url": "https://facebook.com/AnimeZonePL",
+        "primary": true,
+        "label": "Facebook",
+        "language": "pl",
+        "access": "public",
+        "evidence": "https://animezone.pl/pl/"
+      },
+      {
+        "type": "social",
+        "url": "https://facebook.com/groups/animezoneppl",
+        "primary": false,
+        "label": "Facebook group",
+        "language": "pl",
+        "access": "public",
+        "evidence": "https://animezone.pl/pl/"
+      },
+      {
+        "type": "documentation",
+        "url": "https://animezone.pl/pl/about",
+        "primary": true,
+        "label": "",
+        "language": "pl",
+        "access": "public",
+        "evidence": "https://animezone.pl/pl/"
+      },
+      {
+        "type": "documentation",
+        "url": "https://animezone.pl/pl/faq",
+        "primary": true,
+        "label": "",
+        "language": "pl",
+        "access": "public",
+        "evidence": "https://animezone.pl/pl/"
+      },
+      {
+        "type": "support",
+        "url": "https://animezone.pl/pl/contact",
+        "primary": true,
+        "label": "",
+        "language": "pl",
+        "access": "public",
+        "evidence": "https://animezone.pl/pl/"
+      },
+      {
+        "type": "support",
+        "url": "https://animezone.pl/pl/support",
+        "primary": true,
+        "label": "",
+        "language": "pl",
+        "access": "public",
+        "evidence": "https://animezone.pl/pl/"
+      },
+      {
+        "type": "discord",
+        "url": "https://discord.gg/v4WgwCWZdW",
+        "primary": false,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://animezone.pl/pl/"
+      }
+    ],
+    "anisearch": [
+      {
+        "type": "discord",
+        "url": "https://discord.gg/RH9N2xhwak",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://www.anisearch.com"
+      },
+      {
+        "type": "social",
+        "url": "https://www.facebook.com/aniSearch.EN",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://www.anisearch.com"
+      },
+      {
+        "type": "social",
+        "url": "https://www.instagram.com/anisearch_en/",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://www.anisearch.com"
+      },
+      {
+        "type": "social",
+        "url": "https://www.reddit.com/r/anisearch",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://www.anisearch.com"
+      },
+      {
+        "type": "social",
+        "url": "https://x.com/aniSearch_EN",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://www.anisearch.com"
+      },
+      {
+        "type": "support",
+        "url": "https://www.anisearch.com/faq/contact",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://www.anisearch.com"
+      },
+      {
+        "type": "support",
+        "url": "https://www.anisearch.com/faq/support",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://www.anisearch.com"
+      },
+      {
+        "type": "documentation",
+        "url": "https://www.anisearch.com/faq",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://www.anisearch.com"
+      }
+    ],
+    "anitrakt_movie": [
+      {
+        "type": "dataset",
+        "url": "https://github.com/rensetsu/db.trakt.extended-anitrakt",
+        "primary": false,
+        "label": "Configured data source",
+        "language": "und",
+        "access": "public",
+        "evidence": "Existing configured source endpoint"
+      }
+    ],
+    "anitrakt_tv": [
+      {
+        "type": "dataset",
+        "url": "https://github.com/rensetsu/db.trakt.extended-anitrakt",
+        "primary": false,
+        "label": "Configured data source",
+        "language": "und",
+        "access": "public",
+        "evidence": "Existing configured source endpoint"
+      }
+    ],
+    "ann": [
+      {
+        "type": "social",
+        "url": "https://bsky.app/profile/animenewsnetwork.com",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://www.animenewsnetwork.com"
+      },
+      {
+        "type": "social",
+        "url": "https://twitter.com/anime",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://www.animenewsnetwork.com"
+      },
+      {
+        "type": "social",
+        "url": "https://www.facebook.com/animenewsnetwork",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://www.animenewsnetwork.com"
+      },
+      {
+        "type": "social",
+        "url": "https://www.instagram.com/animenewsnetwork/",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://www.animenewsnetwork.com"
+      },
+      {
+        "type": "social",
+        "url": "https://www.tiktok.com/@animenewsnetwork",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://www.animenewsnetwork.com"
+      },
+      {
+        "type": "social",
+        "url": "https://www.youtube.com/c/animenewsnetworkANN",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://www.animenewsnetwork.com"
+      },
+      {
+        "type": "support",
+        "url": "https://www.animenewsnetwork.com/contact",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://www.animenewsnetwork.com"
+      },
+      {
+        "type": "documentation",
+        "url": "https://www.animenewsnetwork.com/faq",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://www.animenewsnetwork.com"
+      }
+    ],
+    "annict": [
+      {
+        "type": "documentation",
+        "url": "https://developers.annict.com/",
+        "primary": true,
+        "label": "",
+        "language": "ja",
+        "access": "public",
+        "evidence": "https://developers.annict.com/"
+      },
+      {
+        "type": "documentation",
+        "url": "https://annict.com/faq",
+        "primary": true,
+        "label": "",
+        "language": "ja",
+        "access": "public",
+        "evidence": "https://annict.com"
+      },
+      {
+        "type": "github",
+        "url": "https://github.com/annict/annict",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://annict.com/forum/posts/1939"
+      },
+      {
+        "type": "documentation",
+        "url": "https://annict.com/en/terms/api",
+        "primary": false,
+        "label": "API terms",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://annict.com/en/terms/api"
+      }
+    ],
+    "anoboye": [
+      {
+        "type": "successor",
+        "url": "https://zhanime.se",
+        "primary": true,
+        "label": "Recommended successor; no identifier equivalence inferred",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://anoboye.com/"
+      },
+      {
+        "type": "discord",
+        "url": "https://discord.gg/pdnRqv58RD",
+        "primary": false,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://anoboye.com"
+      }
+    ],
+    "athanasso": [
+      {
+        "type": "dataset",
+        "url": "https://github.com/athanasso/anime-offline-database",
+        "primary": false,
+        "label": "Configured data source",
+        "language": "und",
+        "access": "public",
+        "evidence": "Existing configured source endpoint"
+      }
+    ],
+    "bangumi": [
+      {
+        "type": "github",
+        "url": "https://github.com/bangumi/Archive",
+        "primary": true,
+        "label": "Public Wiki archive",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/bangumi/Archive"
+      },
+      {
+        "type": "documentation",
+        "url": "https://bgm.tv/about",
+        "primary": true,
+        "label": "",
+        "language": "zh",
+        "access": "public",
+        "evidence": "https://bgm.tv"
+      },
+      {
+        "type": "documentation",
+        "url": "https://bgm.tv/about/guideline",
+        "primary": true,
+        "label": "",
+        "language": "zh",
+        "access": "public",
+        "evidence": "https://bgm.tv"
+      },
+      {
+        "type": "documentation",
+        "url": "https://bangumi.tv/dev",
+        "primary": true,
+        "label": "Developer portal",
+        "language": "zh",
+        "access": "public",
+        "evidence": "https://bangumi.tv/dev"
+      },
+      {
+        "type": "documentation",
+        "url": "https://bangumi.github.io/dev-docs/",
+        "primary": true,
+        "label": "OpenAPI documentation",
+        "language": "zh",
+        "access": "public",
+        "evidence": "https://github.com/bangumi/dev-docs"
+      },
+      {
+        "type": "documentation",
+        "url": "https://bangumi.github.io/api/",
+        "primary": false,
+        "label": "API documentation",
+        "language": "zh",
+        "access": "public",
+        "evidence": "https://github.com/bangumi/api"
+      },
+      {
+        "type": "github",
+        "url": "https://github.com/bangumi/api",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://bangumi.tv/dev"
+      },
+      {
+        "type": "github",
+        "url": "https://github.com/bangumi/dev-docs",
+        "primary": false,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/bangumi/dev-docs"
+      }
+    ],
+    "crunchyroll": [
+      {
+        "type": "support",
+        "url": "https://help.crunchyroll.com",
+        "primary": true,
+        "label": "Help center",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://help.crunchyroll.com/hc/en-us/articles/22843839604500-Funimation-End-of-Services"
+      }
+    ],
+    "docchi": [
+      {
+        "type": "discord",
+        "url": "https://discord.gg/78UA3CXP4a",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://docchi.pl"
+      },
+      {
+        "type": "social",
+        "url": "https://twitter.com/docchipl",
+        "primary": true,
+        "label": "",
+        "language": "pl",
+        "access": "public",
+        "evidence": "https://docchi.pl"
+      },
+      {
+        "type": "social",
+        "url": "https://www.tiktok.com/@docchi.pl",
+        "primary": true,
+        "label": "",
+        "language": "pl",
+        "access": "public",
+        "evidence": "https://docchi.pl"
+      },
+      {
+        "type": "support",
+        "url": "https://docchi.pl/contact",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://docchi.pl"
+      }
+    ],
+    "dublyazhnaya": [
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/dublyajnaya",
+        "primary": true,
+        "label": "Official news channel",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/dublyajnaya"
+      },
+      {
+        "type": "telegram_invite",
+        "url": "https://t.me/+kp-EXy0CrXgyZDFi",
+        "primary": false,
+        "label": "Discussion chat",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/dublyajnaya"
+      },
+      {
+        "type": "telegram_invite",
+        "url": "https://t.me/+-k3685YNNy40ODUy",
+        "primary": true,
+        "label": "MKV archive",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/dublyajnaya"
+      },
+      {
+        "type": "social",
+        "url": "https://vk.com/dublyajnaya",
+        "primary": true,
+        "label": "VK",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://vk.com/dublyajnaya"
+      },
+      {
+        "type": "social",
+        "url": "https://www.tiktok.com/@dublyaznaya",
+        "primary": true,
+        "label": "TikTok",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://www.tiktok.com/@dublyaznaya"
+      },
+      {
+        "type": "social",
+        "url": "https://www.youtube.com/@DublyajnayaOf",
+        "primary": true,
+        "label": "YouTube",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://www.youtube.com/@DublyajnayaOf"
+      },
+      {
+        "type": "social",
+        "url": "https://www.instagram.com/dublyajna/",
+        "primary": true,
+        "label": "Instagram",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://www.instagram.com/dublyajna/"
+      },
+      {
+        "type": "support",
+        "url": "https://boosty.to/dubl",
+        "primary": true,
+        "label": "Boosty",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://boosty.to/dubl"
+      },
+      {
+        "type": "dataset",
+        "url": "https://dublyajnaya.studio/projects.json",
+        "primary": true,
+        "label": "Official studio portfolio",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://dublyajnaya.studio/"
+      }
+    ],
+    "franime": [
+      {
+        "type": "social",
+        "url": "https://x.com/FRAnime_FR",
+        "primary": true,
+        "label": "",
+        "language": "fr",
+        "access": "public",
+        "evidence": "https://franime.fr"
+      }
+    ],
+    "frixysubs": [
+      {
+        "type": "discord",
+        "url": "https://discord.gg/frixysubs",
+        "primary": false,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://animezone.pl/pl/"
+      }
+    ],
+    "funimation": [
+      {
+        "type": "successor",
+        "url": "https://www.crunchyroll.com",
+        "primary": true,
+        "label": "Service migration; no ID equivalence",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://help.crunchyroll.com/hc/en-us/articles/22843839604500-Funimation-End-of-Services"
+      },
+      {
+        "type": "documentation",
+        "url": "https://help.crunchyroll.com/hc/en-us/articles/22843839604500-Funimation-End-of-Services",
+        "primary": true,
+        "label": "End of services",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://help.crunchyroll.com/hc/en-us/articles/22843839604500-Funimation-End-of-Services"
+      }
+    ],
+    "hikka": [
+      {
+        "type": "github",
+        "url": "https://github.com/hikka-io",
+        "primary": true,
+        "label": "Project organization",
+        "language": "uk",
+        "access": "public",
+        "evidence": "https://github.com/hikka-io"
+      },
+      {
+        "type": "documentation",
+        "url": "https://api.hikka.io/docs",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://api.hikka.io/docs"
+      },
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/hikka_io",
+        "primary": true,
+        "label": "",
+        "language": "uk",
+        "access": "public",
+        "evidence": "https://hikka.io"
+      }
+    ],
+    "imdb": [
+      {
+        "type": "documentation",
+        "url": "https://data.imdb.com/non-commercial-datasets/",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://data.imdb.com/non-commercial-datasets/"
+      },
+      {
+        "type": "dataset",
+        "url": "https://datasets.imdbws.com/",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://data.imdb.com/non-commercial-datasets/"
+      },
+      {
+        "type": "dataset",
+        "url": "https://datasets.imdbws.com/title.akas.tsv.gz",
+        "primary": true,
+        "label": "Alternative title dataset",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://data.imdb.com/non-commercial-datasets/"
+      }
+    ],
+    "kaize": [
+      {
+        "type": "discord",
+        "url": "https://discord.gg/UP6CqxQJRq",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://kaize.io"
+      },
+      {
+        "type": "social",
+        "url": "https://twitter.com/Kaize_io",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://kaize.io"
+      },
+      {
+        "type": "social",
+        "url": "https://www.facebook.com/people/Kaize/100085907104772/",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://kaize.io"
+      },
+      {
+        "type": "social",
+        "url": "https://www.instagram.com/kaize_io/",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://kaize.io"
+      },
+      {
+        "type": "support",
+        "url": "https://kaize.io/support",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://kaize.io"
+      },
+      {
+        "type": "support",
+        "url": "https://www.patreon.com/kaize",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://kaize.io"
+      }
+    ],
+    "kitsu": [
+      {
+        "type": "documentation",
+        "url": "https://github.com/hummingbird-me/api-docs",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://github.com/hummingbird-me/api-docs"
+      },
+      {
+        "type": "github",
+        "url": "https://github.com/hummingbird-me",
+        "primary": true,
+        "label": "Project organization",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/hummingbird-me/api-docs"
+      },
+      {
+        "type": "documentation",
+        "url": "https://hummingbird-me.github.io/api-docs/",
+        "primary": true,
+        "label": "OpenAPI documentation",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/hummingbird-me/api-docs"
+      },
+      {
+        "type": "documentation",
+        "url": "https://kitsu.docs.apiary.io/",
+        "primary": true,
+        "label": "Legacy API documentation",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/hummingbird-me/api-docs"
+      },
+      {
+        "type": "support",
+        "url": "https://status.kitsu.app",
+        "primary": true,
+        "label": "Service status",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://status.kitsu.app/"
+      }
+    ],
+    "letterboxd": [
+      {
+        "type": "documentation",
+        "url": "https://api-docs.letterboxd.com",
+        "primary": true,
+        "label": "API reference",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://api-docs.letterboxd.com/"
+      },
+      {
+        "type": "app",
+        "url": "https://letterboxd.com/apps/",
+        "primary": true,
+        "label": "Applications",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://letterboxd.com/apps/"
+      },
+      {
+        "type": "support",
+        "url": "https://support.letterboxd.com",
+        "primary": true,
+        "label": "Help center",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://support.letterboxd.com/hc/en-us/articles/15269070369551-Do-you-have-mobile-apps-or-an-API"
+      }
+    ],
+    "livechart": [
+      {
+        "type": "discord",
+        "url": "https://discord.gg/wSt8U52",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://www.livechart.me/winter-2027/tv"
+      },
+      {
+        "type": "social",
+        "url": "https://www.facebook.com/LiveChart.me",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://www.livechart.me/winter-2027/tv"
+      },
+      {
+        "type": "social",
+        "url": "https://x.com/LiveChart_me",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://www.livechart.me/winter-2027/tv"
+      },
+      {
+        "type": "support",
+        "url": "https://www.livechart.me/contact",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://www.livechart.me/winter-2027/tv"
+      },
+      {
+        "type": "documentation",
+        "url": "https://www.livechart.me/pages/about",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://www.livechart.me/winter-2027/tv"
+      },
+      {
+        "type": "documentation",
+        "url": "https://www.livechart.me/pages/faq",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://www.livechart.me/winter-2027/tv"
+      }
+    ],
+    "luciferdonghua": [
+      {
+        "type": "alternative",
+        "url": "https://misterdonghua.com",
+        "primary": false,
+        "label": "Official alternate website",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://luciferdonghua.in/"
+      }
+    ],
+    "mal": [
+      {
+        "type": "discord",
+        "url": "https://discord.gg/myanimelist",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://myanimelist.net"
+      },
+      {
+        "type": "social",
+        "url": "https://www.facebook.com/OfficialMyAnimeList",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://myanimelist.net"
+      },
+      {
+        "type": "social",
+        "url": "https://www.instagram.com/myanimelistofficial/",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://myanimelist.net"
+      },
+      {
+        "type": "social",
+        "url": "https://x.com/myanimelist",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://myanimelist.net"
+      },
+      {
+        "type": "documentation",
+        "url": "https://myanimelist.net/apiconfig/references/api/v2",
+        "primary": true,
+        "label": "API v2 reference (live availability not verified)",
+        "language": "und",
+        "access": "public",
+        "evidence": "Configured project API documentation reference"
+      }
+    ],
+    "malsync_crunchyroll": [
+      {
+        "type": "dataset",
+        "url": "https://github.com/MALSync/MALSync",
+        "primary": false,
+        "label": "Configured data source",
+        "language": "und",
+        "access": "public",
+        "evidence": "Existing configured source endpoint"
+      }
+    ],
+    "malsync_netflix": [
+      {
+        "type": "dataset",
+        "url": "https://github.com/MALSync/MALSync",
+        "primary": false,
+        "label": "Configured data source",
+        "language": "und",
+        "access": "public",
+        "evidence": "Existing configured source endpoint"
+      }
+    ],
+    "media_index": [
+      {
+        "type": "dataset",
+        "url": "https://github.com/anilifecommunity/media-index",
+        "primary": true,
+        "label": "Configured source repository",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/anilifecommunity/media-index"
+      }
+    ],
+    "miruro": [
+      {
+        "type": "social",
+        "url": "https://www.reddit.com/r/miruro",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://miruro.to"
+      }
+    ],
+    "niconico": [
+      {
+        "type": "social",
+        "url": "https://x.com/nico_channel",
+        "primary": true,
+        "label": "",
+        "language": "ja",
+        "access": "public",
+        "evidence": "https://ch.nicovideo.jp"
+      },
+      {
+        "type": "social",
+        "url": "https://x.com/nico_nico_info",
+        "primary": true,
+        "label": "",
+        "language": "ja",
+        "access": "public",
+        "evidence": "https://www.nicovideo.jp"
+      }
+    ],
+    "notify": [
+      {
+        "type": "discord",
+        "url": "https://discord.gg/0kimAmMCeXGXuzNF",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://notify.moe"
+      },
+      {
+        "type": "social",
+        "url": "https://twitter.com/animenotifier",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://notify.moe"
+      },
+      {
+        "type": "social",
+        "url": "https://www.facebook.com/animenotifier",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://notify.moe"
+      }
+    ],
+    "onwave": [
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/onwave_dub",
+        "primary": true,
+        "label": "News channel",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "telegram_invite",
+        "url": "https://t.me/+taPMG01AEkpmNmNi",
+        "primary": true,
+        "label": "Archive group",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "telegram_invite",
+        "url": "https://t.me/+RS3Z5gGw9E5hNTgy",
+        "primary": false,
+        "label": "Team news channel",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "telegram_invite",
+        "url": "https://t.me/+x48dfY792pA1MGQy",
+        "primary": false,
+        "label": "OnWave 3.0 channel",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "telegram_invite",
+        "url": "https://t.me/+7alp33pRPr1lZTBi",
+        "primary": false,
+        "label": "Chat",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "social",
+        "url": "https://vk.com/onwavedub",
+        "primary": true,
+        "label": "VK",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "social",
+        "url": "https://www.youtube.com/@onwavedub",
+        "primary": true,
+        "label": "YouTube",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "social",
+        "url": "https://rutube.ru/channel/70949427/",
+        "primary": true,
+        "label": "Rutube",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "discord",
+        "url": "https://discord.gg/wdnXMYf4b9",
+        "primary": true,
+        "label": "Discord",
+        "language": "ru",
+        "access": "invite",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "alternative",
+        "url": "https://onwavedub.net",
+        "primary": false,
+        "label": "Alternative website",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/onwavedub",
+        "primary": false,
+        "label": "Additional channel",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/onwavedub"
+      },
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/jojoonwave",
+        "primary": false,
+        "label": "JoJo project channel",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/s/onwave_dub"
+      },
+      {
+        "type": "social",
+        "url": "https://www.tiktok.com/@onwavedub",
+        "primary": false,
+        "label": "TikTok",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/onwavedub"
+      }
+    ],
+    "otakotaku": [
+      {
+        "type": "social",
+        "url": "https://instagram.com/otakotaku",
+        "primary": true,
+        "label": "",
+        "language": "id",
+        "access": "public",
+        "evidence": "https://otakotaku.com"
+      },
+      {
+        "type": "social",
+        "url": "https://twitter.com/otakotakuindo",
+        "primary": true,
+        "label": "",
+        "language": "id",
+        "access": "public",
+        "evidence": "https://otakotaku.com"
+      },
+      {
+        "type": "social",
+        "url": "https://www.facebook.com/otakotakuindo",
+        "primary": true,
+        "label": "",
+        "language": "id",
+        "access": "public",
+        "evidence": "https://otakotaku.com"
+      },
+      {
+        "type": "documentation",
+        "url": "https://otakotaku.com/about",
+        "primary": true,
+        "label": "",
+        "language": "id",
+        "access": "public",
+        "evidence": "https://otakotaku.com"
+      }
+    ],
+    "proxer": [
+      {
+        "type": "documentation",
+        "url": "https://proxer.me/wiki/Proxer_API/v1",
+        "primary": true,
+        "label": "",
+        "language": "de",
+        "access": "public",
+        "evidence": "https://proxer.me/wiki/Proxer_API/v1"
+      },
+      {
+        "type": "social",
+        "url": "https://twitter.com/proxerme",
+        "primary": true,
+        "label": "",
+        "language": "de",
+        "access": "public",
+        "evidence": "https://proxer.me"
+      },
+      {
+        "type": "social",
+        "url": "https://www.instagram.com/anime.proxer.me",
+        "primary": true,
+        "label": "",
+        "language": "de",
+        "access": "public",
+        "evidence": "https://proxer.me"
+      },
+      {
+        "type": "social",
+        "url": "https://www.tiktok.com/@proxerme",
+        "primary": true,
+        "label": "",
+        "language": "de",
+        "access": "public",
+        "evidence": "https://proxer.me"
+      },
+      {
+        "type": "discord",
+        "url": "https://discord.gg/XwrEDmA",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://proxer.me"
+      },
+      {
+        "type": "social",
+        "url": "http://www.youtube.com/channel/UC7h-fT9Y9XFxuZ5GZpbcrtA/feed",
+        "primary": true,
+        "label": "YouTube",
+        "language": "de",
+        "access": "public",
+        "evidence": "https://proxer.me"
+      },
+      {
+        "type": "github",
+        "url": "https://github.com/proxer/ProxerAndroid",
+        "primary": true,
+        "label": "Android application",
+        "language": "de",
+        "access": "public",
+        "evidence": "https://proxer.me"
+      }
+    ],
+    "shikimori": [
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/shikimori",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://shikimori.io/forum/site/270099-my-v-sotsialnyh-setyah"
+      },
+      {
+        "type": "telegram_group",
+        "url": "https://t.me/shikichat",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://shikimori.io/forum/site/270099-my-v-sotsialnyh-setyah"
+      },
+      {
+        "type": "discord",
+        "url": "https://discord.gg/gYQNpUKPdH",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://shikimori.io/forum/site/270099-my-v-sotsialnyh-setyah"
+      },
+      {
+        "type": "social",
+        "url": "https://tiktok.com/@shikimori_one",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://shikimori.io/forum/site/270099-my-v-sotsialnyh-setyah"
+      },
+      {
+        "type": "social",
+        "url": "https://twitter.com/shikimori_org",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://shikimori.io/forum/site/270099-my-v-sotsialnyh-setyah"
+      },
+      {
+        "type": "social",
+        "url": "https://vk.com/shikimori",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://shikimori.io/forum/site/270099-my-v-sotsialnyh-setyah"
+      },
+      {
+        "type": "social",
+        "url": "https://vk.com/shikimoriarts",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://shikimori.io/forum/site/270099-my-v-sotsialnyh-setyah"
+      },
+      {
+        "type": "social",
+        "url": "https://www.youtube.com/@shikimori_one",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://shikimori.io/forum/site/270099-my-v-sotsialnyh-setyah"
+      },
+      {
+        "type": "social",
+        "url": "https://www.youtube.com/shikimori_ru",
+        "primary": true,
+        "label": "",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://shikimori.io/forum/site/270099-my-v-sotsialnyh-setyah"
+      },
+      {
+        "type": "github",
+        "url": "https://github.com/shikimori/shikimori",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/shikimori/shikimori"
+      }
+    ],
+    "silveryasha": [
+      {
+        "type": "dataset",
+        "url": "https://github.com/rensetsu/db.rensetsu.public-dump",
+        "primary": false,
+        "label": "Configured data source",
+        "language": "und",
+        "access": "public",
+        "evidence": "Existing configured source endpoint"
+      }
+    ],
+    "simkl": [
+      {
+        "type": "documentation",
+        "url": "https://api.simkl.com",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://api.simkl.com"
+      },
+      {
+        "type": "app",
+        "url": "https://simkl.com/apps/",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://simkl.com/apps/"
+      }
+    ],
+    "sovetromantica": [
+      {
+        "type": "github",
+        "url": "https://github.com/sovetromantica",
+        "primary": true,
+        "label": "Project archive",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/sovetromantica"
+      },
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/sovetromantica",
+        "primary": false,
+        "label": "Historical official channel",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/sovetromantica"
+      },
+      {
+        "type": "social",
+        "url": "https://vk.com/sovetromantica",
+        "primary": false,
+        "label": "Historical official community",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://t.me/sovetromantica"
+      }
+    ],
+    "tmdb": [
+      {
+        "type": "documentation",
+        "url": "https://developer.themoviedb.org/docs/getting-started",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://developer.themoviedb.org/docs/getting-started"
+      }
+    ],
+    "trakt": [
+      {
+        "type": "github",
+        "url": "https://github.com/trakt/trakt-api",
+        "primary": true,
+        "label": "API repository",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/trakt/trakt-api/discussions/808"
+      },
+      {
+        "type": "documentation",
+        "url": "https://docs.trakt.tv",
+        "primary": true,
+        "label": "Current API documentation",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/trakt/trakt-api/discussions/808"
+      },
+      {
+        "type": "documentation",
+        "url": "https://developer.trakt.tv/docs/create-an-app",
+        "primary": true,
+        "label": "Developer portal",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://developer.trakt.tv/docs/create-an-app"
+      },
+      {
+        "type": "app",
+        "url": "https://apps.apple.com/us/app/trakt/id1514873602",
+        "primary": true,
+        "label": "Official iOS app",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://app.trakt.tv"
+      }
+    ],
+    "tvdb": [
+      {
+        "type": "documentation",
+        "url": "https://thetvdb.com/api-information",
+        "primary": true,
+        "label": "Developer information",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://thetvdb.com/api-information"
+      },
+      {
+        "type": "documentation",
+        "url": "https://thetvdb.github.io/v4-api/",
+        "primary": true,
+        "label": "API v4",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://github.com/thetvdb/v4-api"
+      },
+      {
+        "type": "github",
+        "url": "https://github.com/thetvdb/v4-api",
+        "primary": true,
+        "label": "API repository",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://thetvdb.com/api-information"
+      },
+      {
+        "type": "support",
+        "url": "https://support.thetvdb.com",
+        "primary": true,
+        "label": "Support center",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://thetvdb.com/api-information"
+      },
+      {
+        "type": "social",
+        "url": "https://twitter.com/thetvdb",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://thetvdb.com"
+      },
+      {
+        "type": "social",
+        "url": "https://www.facebook.com/TheTVDB",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://thetvdb.com"
+      }
+    ],
+    "wikidata": [
+      {
+        "type": "documentation",
+        "url": "https://www.wikidata.org/wiki/Wikidata:Data_access",
+        "primary": true,
+        "label": "",
+        "language": "en",
+        "access": "public",
+        "evidence": "https://www.wikidata.org/wiki/Wikidata:Data_access"
+      }
+    ],
+    "yummyani": [
+      {
+        "type": "telegram_channel",
+        "url": "https://t.me/yummyanime",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://en.yummyani.me/pages/about-yummy"
+      },
+      {
+        "type": "support",
+        "url": "https://boosty.to/yummyanime",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://en.yummyani.me/pages/about-yummy"
+      },
+      {
+        "type": "support",
+        "url": "https://t.me/YummyAnime_support",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://en.yummyani.me/pages/about-yummy"
+      },
+      {
+        "type": "discord",
+        "url": "https://discord.com/invite/yummyanime-1103691943881474048",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "invite",
+        "evidence": "https://en.yummyani.me/pages/about-yummy"
+      },
+      {
+        "type": "social",
+        "url": "https://vk.com/yummyanime_official",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://en.yummyani.me/pages/about-yummy"
+      },
+      {
+        "type": "social",
+        "url": "https://youtube.com/channel/UCP-IYfKnhDCcZV7sZWG1ZwA",
+        "primary": true,
+        "label": "",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://en.yummyani.me/pages/about-yummy"
+      },
+      {
+        "type": "documentation",
+        "url": "https://api.yani.tv/swagger",
+        "primary": true,
+        "label": "Swagger documentation",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://api.yani.tv/swagger"
+      },
+      {
+        "type": "documentation",
+        "url": "https://api.yani.tv",
+        "primary": false,
+        "label": "API overview",
+        "language": "und",
+        "access": "public",
+        "evidence": "https://api.yani.tv/"
+      }
+    ]
   }
 }

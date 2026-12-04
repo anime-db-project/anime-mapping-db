@@ -176,6 +176,8 @@ Une reconstruction préserve les anchors des œuvres conservées ou enrichies. L
 
 Nouveaux collecteurs de métadonnées : An1me, AnimeZone, FrixySubs, AnimeXin, Anoboye, DonghuaStream, Lucifer Donghua, FRAnime, AnimeAV1, Latanime, MonosChinos, AnimeONE (distinct d’AnimeOn) et Proxer. La collecte et la redistribution exigent `MAPPINGS_<SOURCE>_TITLES_PERMISSION_CONFIRMED=1` ; Proxer requiert le secret `MAPPINGS_PROXER_API_KEY`. Animeyard et Voiranime sont facultatifs. AniZone utilise la pagination publique Livewire vérifiée pour les ID et les titres. Tsukuyomi prend en charge les ID natifs, slugs et références MAL explicites, mais reste désactivé par défaut car robots.txt interdit /api/. Uniquement avec autorisation explicite de l’API browse et de la redistribution, régler les deux variables sur 1. L’exception ne couvre que browse ; les restrictions spécifiques et refus HTTP restent appliqués. Les collecteurs Telegram des sujets OnWave et des noms de fichiers Dublyazhnaya sont désactivés par défaut et nécessitent autorisation et authentification explicites. Aucun média ni donnée de participant n’est collecté. La configuration détaillée figure dans la version anglaise.
 
+Le [catalogue Dublyazhnaya](https://dublyajnaya.studio/) fournit les titres russes des anime et donghua et les identifiants Kinopoisk dans un JSON public. Aucun identifiant propre au studio ; dramas et émissions exclus. Autorisation de collecte et redistribution : `MAPPINGS_DUBLYAZHNAYA_TITLES_PERMISSION_CONFIRMED=1` ; option : `MAPPINGS_ENABLE_DUBLYAZHNAYA_TITLES`.
+
 - [AnimeOn](https://api.animeon.cloud/api/anime) — API native ; identifiants, titres et alias.
 - [AllAnime](https://api.allanime.day/api) — GraphQL, API native ; identifiants, titres et alias.
 - [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, API native ; identifiants, titres et alias.
@@ -491,3 +493,5 @@ python -m ruff check .
 ## Licence et attribution
 
 Code sous Apache-2.0. Les données compilées conservent les conditions tierces, notamment ODbL/DbCL et les obligations d'attribution. Lire les deux documents avant redistribution. [Apache-2.0](../LICENSE) · [DATA_LICENSE.md](../DATA_LICENSE.md) · [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+Les ressources des sources sont conservées séparément des URL de titres dans `source_links` et `source_link_evidence`. Plusieurs sites, canaux et API principaux ou complémentaires sont possibles. `URLResolver.source_links(source, link_type=None, primary_only=False, language=None)` fournit le type, l’accès et la provenance ; `source_link_evidence(source)` fournit les preuves. Les invitations publiées sont vérifiées manuellement. Les données automatiques proviennent des domaines observés et des points d’accès configurés, sans requêtes supplémentaires ni équivalence d’identifiants.

@@ -177,6 +177,8 @@ Anime Mapping DB выдаёт собственный стабильный ID т�
 
 Новые коллекторы метаданных: An1me, AnimeZone, FrixySubs, AnimeXin, Anoboye, DonghuaStream, Lucifer Donghua, FRAnime, AnimeAV1, Latanime, MonosChinos, AnimeONE (отдельно от AnimeOn) и Proxer. Для сбора и распространения необходимо подтверждение разрешения: `MAPPINGS_<SOURCE>_TITLES_PERMISSION_CONFIRMED=1`; переключатель — `MAPPINGS_ENABLE_<SOURCE>_TITLES`. Proxer требует Secret `MAPPINGS_PROXER_API_KEY`. Animeyard и Voiranime опциональны. AniZone использует проверенную пагинацию Livewire, собственные ID, названия и алиасы. Tsukuyomi поддерживает схему JSON API каталога, шестисимвольный ID, slug и явные MAL-ссылки, но отключён по умолчанию: robots.txt запрещает /api/. При явном разрешении поставщика на сбор через browse API и распространение данных установите обе Variables включения и разрешения в 1. Исключение из общего правила /api/ действует только для browse; отдельные запреты и HTTP-отказы соблюдаются. Telegram-коллекторы OnWave (темы форума) и Дубляжной (имена MKV [DUB], ID сообщений в пределах группы) отключены по умолчанию. Их включение требует отдельного разрешения на распространение, ключей MTProto и авторизованной Telethon-сессии в Secrets; точные имена переменных приведены в английской версии. Медиафайлы и сведения об участниках не собираются. Связи не создают автоматических рёбер эквивалентности.
 
+[Официальный каталог Дубляжной](https://dublyajnaya.studio/) содержит русские названия аниме и дунхуа и явные ID Кинопоиска в JSON. Собственных ID не заявляем; дорамы и шоу исключены. Для сбора и распространения необходимо разрешение: `MAPPINGS_DUBLYAZHNAYA_TITLES_PERMISSION_CONFIRMED=1`. Опциональный переключатель — `MAPPINGS_ENABLE_DUBLYAZHNAYA_TITLES`.
+
 - [AnimeOn](https://api.animeon.cloud/api/anime) — нативный API; ID, названия и алиасы.
 - [AllAnime](https://api.allanime.day/api) — GraphQL, нативный API; ID, названия и алиасы.
 - [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, нативный API; ID, названия и алиасы.
@@ -509,3 +511,5 @@ python -m ruff check .
 YummyAnime: до 100 запросов подробных карточек за сбор (`MAPPINGS_YUMMYANI_DETAIL_LIMIT`) в общем лимите источника. Сохраняются только исходные названия и алиасы; контрольные точки обновляются через 30 дней.
 
 </details>
+
+Ресурсы источников хранятся отдельно от ссылок тайтлов в `source_links` и `source_link_evidence`. Допускается несколько основных и дополнительных сайтов, каналов, API и других ресурсов. `URLResolver.source_links(source, link_type=None, primary_only=False, language=None)` возвращает тип ссылки, условия доступа и происхождение manual/automatic/hybrid; `source_link_evidence(source)` — отдельные подтверждения. Публично опубликованные приглашения добавляются вручную, без приватных сессий. Автоматические данные берутся из наблюдаемых доменов карточек и настроенных точек сбора без дополнительных запросов; они не устанавливают эквивалентность ID.

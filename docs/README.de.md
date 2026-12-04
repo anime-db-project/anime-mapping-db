@@ -176,6 +176,8 @@ Bei Neubauten bleiben Anker für unveränderte oder erweiterte Einheiten erhalte
 
 Neue Metadaten-Collector: An1me, AnimeZone, FrixySubs, AnimeXin, Anoboye, DonghuaStream, Lucifer Donghua, FRAnime, AnimeAV1, Latanime, MonosChinos, AnimeONE (nicht AnimeOn) und Proxer. Sammlung und Weitergabe erfordern `MAPPINGS_<SOURCE>_TITLES_PERMISSION_CONFIRMED=1`; Proxer benötigt das Secret `MAPPINGS_PROXER_API_KEY`. Animeyard und Voiranime sind optional. AniZone nutzt die geprüfte öffentliche Livewire-Paginierung für IDs und Titel. Tsukuyomi unterstützt die eigene ID, den Slug und explizite MAL-Referenzen, bleibt aber standardmäßig deaktiviert, da robots.txt /api/ verbietet. Nur mit ausdrücklicher Genehmigung für die Browse-API und Weitergabe beide Variablen auf 1 setzen. Die Ausnahme gilt nur für browse; spezifische Regeln und HTTP-Zugriffsverweigerungen bleiben wirksam. Telegram-Collector für OnWave-Forenthemen und Dublyazhnaya-Dateinamen sind standardmäßig deaktiviert und benötigen ausdrückliche Genehmigung und Authentifizierung. Keine Mediendateien oder Teilnehmerdaten. Konfigurationsdetails stehen in der englischen Version.
 
+Das [Dublyazhnaya-Studioportfolio](https://dublyajnaya.studio/) liefert russische Anime- und Donghua-Titel sowie Kinopoisk-IDs aus öffentlichem JSON. Keine eigenen Studio-IDs; Dramen und Shows sind ausgeschlossen. Erlaubnis für Sammlung und Weitergabe: `MAPPINGS_DUBLYAZHNAYA_TITLES_PERMISSION_CONFIRMED=1`; optionaler Schalter: `MAPPINGS_ENABLE_DUBLYAZHNAYA_TITLES`.
+
 - [AnimeOn](https://api.animeon.cloud/api/anime) — native API; IDs, Titel und Alternativtitel.
 - [AllAnime](https://api.allanime.day/api) — GraphQL, native API; IDs, Titel und Alternativtitel.
 - [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, native API; IDs, Titel und Alternativtitel.
@@ -491,3 +493,5 @@ python -m ruff check .
 ## Lizenz und Quellenangaben
 
 Der Code ist Apache-2.0-lizenziert. Kompilierte Daten unterliegen Drittanbieterbedingungen, darunter ODbL/DbCL und Namensnennungspflichten. Vor der Weitergabe beide Lizenzdokumente lesen. [Apache-2.0](../LICENSE) · [DATA_LICENSE.md](../DATA_LICENSE.md) · [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+Quellenressourcen werden getrennt von Titellinks in `source_links` und `source_link_evidence` gespeichert. Mehrere primäre oder zusätzliche Websites, Kanäle und API-Endpunkte sind möglich. `URLResolver.source_links(source, link_type=None, primary_only=False, language=None)` liefert Typ, Zugriff und Herkunft; `source_link_evidence(source)` liefert die Nachweise. Öffentlich veröffentlichte Einladungen werden manuell geprüft. Automatische Angaben stammen aus beobachteten Titeldomains und konfigurierten Endpunkten, ohne zusätzliche Anfragen oder ID-Gleichsetzungen.

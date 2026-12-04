@@ -193,6 +193,8 @@ def _copy_profile(
                     "manual_url_domains",
                     "manual_provider_origins",
                     "manual_title_templates",
+                    "source_link_urls",
+                    "source_link_claims",
                 ):
                     if table in schema:
                         exists = conn.execute(

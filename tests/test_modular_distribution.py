@@ -160,6 +160,23 @@ class ModularTests(unittest.TestCase):
             self.assertEqual(result[1], ("未確認", None))
             with self.assertRaises(sqlite3.OperationalError):
                 c.execute("DELETE FROM title_names_grouped")
+        with open_module(out / "mappings-urls.db", registry) as c:
+            self.assertGreater(
+                c.execute(
+                    "SELECT COUNT(*) FROM source_links WHERE source='onwave'"
+                ).fetchone()[0],
+                5,
+            )
+            self.assertEqual(
+                c.execute(
+                    "SELECT COUNT(*) FROM source_link_urls WHERE url='https://onwavedub.org'"
+                ).fetchone(),
+                (1,),
+            )
+        with open_evidence(self.pair, self.runtime) as c:
+            self.assertGreater(
+                c.execute("SELECT COUNT(*) FROM source_links").fetchone()[0], 100
+            )
         with open_module(out / "mappings-catalogues.db", registry) as c:
             self.assertEqual(
                 c.execute(
@@ -275,6 +292,9 @@ class ModularTests(unittest.TestCase):
         ):
             tables = list(specs(rt, ev, "all"))
             self.assertTrue(any(t[2] == "identifier_only_observations" for t in tables))
+            self.assertTrue(
+                {"source_links", "source_link_evidence"} <= {t[2] for t in tables}
+            )
             for _, conn, table, cols in tables:
                 for _ in batches(conn, table, cols):
                     pass

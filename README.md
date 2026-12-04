@@ -189,6 +189,8 @@ New permission-gated metadata collectors: An1me (WordPress ID and slug), AnimeZo
 
 Telegram collectors are disabled by default. OnWave uses forum topics; Dublyazhnaya uses title metadata from [DUB] MKV filenames and group-scoped message IDs, not media downloads. Both require explicit enable and redistribution consent (`MAPPINGS_ENABLE_ONWAVE_TELEGRAM_TITLES=1` or `MAPPINGS_ENABLE_DUBLYAZHNAYA_TELEGRAM_TITLES=1`, plus the corresponding `MAPPINGS_<SOURCE>_TITLES_PERMISSION_CONFIRMED=1`). Use secrets `MAPPINGS_TELEGRAM_API_ID`, `MAPPINGS_TELEGRAM_API_HASH`, `MAPPINGS_TELEGRAM_SESSION` (an authorized Telethon StringSession) and the respective `MAPPINGS_ONWAVE_TELEGRAM_GROUP_ID` or `MAPPINGS_DUBLYAZHNAYA_TELEGRAM_GROUP_ID`. Existing local session files are not uploaded. No sender metadata, messages' free-form text or media are exported.
 
+The [Dublyazhnaya studio portfolio](https://dublyajnaya.studio/) supplies Russian anime/donghua names and explicit Kinopoisk card IDs through public JSON. No studio-native title ID is asserted; dramas and shows are excluded. Set `MAPPINGS_DUBLYAZHNAYA_TITLES_PERMISSION_CONFIRMED=1` after obtaining collection and redistribution permission. The optional switch is `MAPPINGS_ENABLE_DUBLYAZHNAYA_TITLES`.
+
 - [AnimeOn](https://api.animeon.cloud/api/anime) — native catalogue, scoped IDs, slugs and names.
 - [AllAnime](https://api.allanime.day/api) — GraphQL IDs and names; full live catalogue collection not yet verified.
 - [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — official ranking API, title/alternative_titles; provider-issued client ID.
@@ -776,6 +778,8 @@ claims and falls back to curated generation (disable it with
 explicit opt-in for AMDB-wide generated fallbacks. No generated link adds a
 mapping edge, identity, or observed URL claim. The config hash is part of the
 release URL profile, so manual edits invalidate the release fingerprint.
+
+Source resources are stored independently of title URLs in `source_links` and `source_link_evidence`. A source may have multiple primary or additional websites, channels, API endpoints, documentation and other resources. `URLResolver.source_links(source, link_type=None, primary_only=False, language=None)` returns typed links with access type and manual/automatic/hybrid provenance; `source_link_evidence(source)` returns individual evidence claims. Publicly advertised invitations are curated manually, not taken from private sessions. Automatic claims use observed title origins and configured source endpoints, without additional network requests. These links do not establish ID equivalence.
 
 </details>
 
