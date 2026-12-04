@@ -14,6 +14,8 @@
 
 Catalogo SQLite riutilizzabile per collegare ID anime tra servizi. Conserva identità AMDB stabili, fonti, nomi alternativi e ambiguità senza unificazioni arbitrarie.
 
+Nelle nuove versioni, ogni namespace corrisponde a una fonte. `source_namespaces` registra le fonti e `source_identifier_types` distingue il tipo di entità e di identificatore (ad esempio `id` e `slug`). `typed_identifier_registry` e `typed_identifier_aliases` consentono query tipizzate. Le chiavi del grafo e le query precedenti restano compatibili; i valori ambigui non vengono risolti automaticamente.
+
 <a name="database-overview"></a>
 
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->

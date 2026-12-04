@@ -19,6 +19,8 @@ SHARED_TABLES = (
     "identity_namespace_dictionary",
     "identity_values",
     "metadata_dataset_dictionary",
+    "source_namespaces",
+    "source_identifier_keys",
     "identifier_namespaces",
     "source_registry",
     "entities",
@@ -82,7 +84,10 @@ MODULES = {
             "title_catalogue_references",
             "source_references",
             "identifier_aliases",
+            "typed_identifier_aliases",
             "identifier_labels",
+            "typed_identifier_labels",
+            "typed_source_references",
             "kodik_materials",
             "kodik_translations",
             "scoped_anchor_link_claims",
@@ -95,7 +100,7 @@ MODULES = {
             "metadata_catalogue_members",
             "metadata_catalogue_identity_sets",
         ),
-        ("title_catalogue_ids", "identifier_provenance"),
+        ("title_catalogue_ids", "identifier_provenance", "typed_identifier_registry"),
     ),
 }
 
@@ -276,8 +281,11 @@ def create_modules(runtime: Path, output: Path, *, executor: Executor | None = N
             conn.execute("PRAGMA foreign_keys=ON")
             _metadata(conn, {**common, "category": "registry"})
             for name in SHARED_TABLES:
-                if name in schema:
+                if name in schema and schema[name][0] == "table":
                     _copy_table(conn, name, schema)
+            from anime_mapping_db.source_identity import create_source_views
+
+            create_source_views(conn)
             conn.execute(schema["metadata_identity_dictionary"][1])
             conn.execute("""CREATE TABLE identity_anchors(identity_id INTEGER PRIMARY KEY REFERENCES identity_values(id),
                 anchor_id INTEGER NOT NULL REFERENCES entities(anchor_id))""")

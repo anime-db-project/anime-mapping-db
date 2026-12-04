@@ -14,6 +14,8 @@
 
 Wiederverwendbarer SQLite-Katalog zur Zuordnung von Anime-IDs verschiedener Dienste. Stabile AMDB-IDs, Herkunft, alternative Titel und Mehrdeutigkeiten bleiben getrennt dokumentiert.
 
+In neuen Releases entspricht ein Namespace einer Quelle. `source_namespaces` enthält die Quellen; `source_identifier_types` unterscheidet Entitätstyp und ID-Art (etwa `id` und `slug`). `typed_identifier_registry` und `typed_identifier_aliases` ermöglichen typisierte Abfragen. Bestehende Graphschlüssel und Abfragen bleiben kompatibel; mehrdeutige Werte werden nicht automatisch aufgelöst.
+
 <a name="database-overview"></a>
 
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->

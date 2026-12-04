@@ -6,6 +6,7 @@ from contextlib import closing
 from pathlib import Path
 
 from anime_mapping_db.identifier_types import TABLES, create_identifier_tables
+from anime_mapping_db.source_identity import create_source_views
 from anime_mapping_db.storage.metadata_storage import (
     compact_catalogue_memberships,
     compact_metadata,
@@ -69,6 +70,7 @@ def compact_runtime_database(source: Path, destination: Path) -> None:
         compact_scopes_and_text(conn)
         compact_native_ids(conn)
         compact_conflict_reason(conn)
+        create_source_views(conn)
         conn.execute("ANALYZE")
         conn.commit()
         conn.execute("VACUUM")
@@ -242,6 +244,7 @@ def compact_evidence_database(source: Path, destination: Path) -> None:
         compact_metadata(conn)
         compact_catalogue_memberships(conn)
         compact_name_claims(conn)
+        create_source_views(conn)
         conn.execute("ANALYZE")
         conn.commit()
         conn.execute("VACUUM")

@@ -14,6 +14,8 @@
 
 サービス間のアニメ ID を関連付ける、根拠を追跡可能な SQLite データベース。安定した AMDB ID、元 ID、別名、曖昧な対応を区別して保持します。
 
+新しいリリースでは、各ソースに一つの名前空間を割り当てます。`source_namespaces` はソースを、`source_identifier_types` はエンティティと ID の種類（`id`、`slug` など）を管理します。`typed_identifier_registry` と `typed_identifier_aliases` で型付き検索ができます。従来のグラフキーと検索方法は互換性のために維持され、曖昧な値は自動解決されません。
+
 <a name="database-overview"></a>
 
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->

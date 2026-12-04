@@ -30,6 +30,8 @@ CORE_TABLES = (
     "ambiguity_source_snapshots",
     "ambiguity_scope_claims",
     "ambiguity_classifications",
+    "source_namespaces",
+    "source_identifier_keys",
     "identifier_namespaces",
     "kodik_material_ids",
 )
@@ -111,6 +113,8 @@ def _copy_profile(
                     "ambiguity_scope_claims_packed",
                 )
                 views = (*views, "ambiguity_scope_claims")
+            if aliases and schema.get("identifier_namespaces", ("", ""))[0] == "view":
+                tables = tuple(t for t in tables if t != "identifier_namespaces")
             shared_nodes = aliases and schema["nodes"][0] == "view"
             copied = []
             # Preserve the source table's DDL and all its explicit indexes.
@@ -158,6 +162,10 @@ def _copy_profile(
             for view in views:
                 if view in schema:
                     conn.execute(schema[view][1])
+            if aliases:
+                from anime_mapping_db.source_identity import create_source_views
+
+                create_source_views(conn)
             for table in copied:
                 _same(conn, table)
             for view in views:

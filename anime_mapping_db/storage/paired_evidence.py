@@ -56,6 +56,12 @@ SHARED_VIEWS = (
     "kodik_translations",
     "source_registry",
     "identifier_provenance",
+    "source_namespaces",
+    "source_identifier_types",
+    "typed_identifier_aliases",
+    "typed_identifier_labels",
+    "typed_source_references",
+    "typed_identifier_registry",
 )
 # These are lossless implementations of the shared logical objects above, not
 # additional source observations. Fail closed if a future builder adds another
@@ -63,6 +69,8 @@ SHARED_VIEWS = (
 LEGACY_PHYSICAL = {
     "nodes",
     "edge_evidence",
+    "source_namespaces",
+    "source_identifier_keys",
     "metadata_catalogue_identity_sets",
     "metadata_catalogue_members",
     "metadata_catalogue_sets",

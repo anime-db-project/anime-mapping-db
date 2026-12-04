@@ -253,20 +253,28 @@ An `amdb:<anchor_id>` is a durable title identifier; provider IDs are aliases ba
 <details>
 <summary><strong>Typed identifiers and references</strong></summary>
 
-SQLite retains the legacy one-to-one identity graph. The additive
-`identifier_namespaces`, `identifier_aliases`, `identifier_labels`, and
-`source_references` tables preserve typed multi-valued IDs and their scope.
-AnimeOn current slugs and confirmed historical IDs have a distinct namespace;
-ambiguous reused aliases never resolve automatically. Kodik materials and
-translation IDs/names are collected only with a provider-issued token and
-confirmed permission, and remain scoped references, not anime equivalence.
+SQLite retains the legacy one-to-one identity graph and stable AMDB IDs. New
+release databases normalize the source dictionary into `source_namespaces`
+and `source_identifier_keys`. The public `source_identifier_types` view
+separates the source, entity type and ID representation. The old
+`identifier_namespaces` relation is a compatibility view; existing graph
+keys and lookup routes are preserved.
+
+Query `typed_identifier_registry`, `typed_identifier_aliases`,
+`typed_identifier_labels` and `typed_source_references` for source-centric
+identifiers and references. Historical aliases are retained, and ambiguous
+reused aliases or overlapping ID/slug values do not resolve automatically.
+Kodik materials and translation IDs/names remain scoped references, not
+anime equivalence, and require a provider-issued token and confirmed permission.
 
 ```python
 from pathlib import Path
 from anime_mapping_db import IdentifierResolver
 
 resolver = IdentifierResolver(Path("mappings.db"))
-print(resolver.canonical("animeon_slug", "magicheskaya-bitva-40748"))
+print(resolver.canonical("animeon", "magicheskaya-bitva-40748", id_type="slug"))
+print(resolver.identifiers("animeon", "magicheskaya-bitva-40748", id_type="slug"))
+# Legacy alias lookups still work.
 print(resolver.related("shikimori", "40748"))
 print(resolver.labels("kodik_translation", "10"))
 ```

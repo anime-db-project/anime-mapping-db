@@ -31,6 +31,8 @@ COMMON = (
     "anchor_redirects",
     "anchor_lineage",
     "identifier_namespaces",
+    "source_namespaces",
+    "source_identifier_types",
     "source_registry",
 )
 CATEGORIES = {
@@ -54,12 +56,19 @@ CATEGORIES = {
         "title_catalogue_references",
         "source_references",
         "identifier_aliases",
+        "typed_identifier_aliases",
         "identifier_labels",
+        "typed_identifier_labels",
+        "typed_source_references",
         "kodik_material_ids",
         "kodik_translation_types",
         "scoped_anchor_link_claims",
     ),
-    "provenance": ("title_catalogue_ids", "identifier_provenance"),
+    "provenance": (
+        "title_catalogue_ids",
+        "identifier_provenance",
+        "typed_identifier_registry",
+    ),
 }
 EVIDENCE = (
     "metadata",
