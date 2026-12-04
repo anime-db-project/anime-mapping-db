@@ -1224,7 +1224,8 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [],
+      "note": "Numeric WordPress ID does not determine public card slug"
     },
     "animezone": {
       "origins": [
@@ -1235,7 +1236,14 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [
+        {
+          "origin": "https://animezone.pl",
+          "path": "/pl/series/{id}",
+          "id_pattern": "[A-Za-z0-9][A-Za-z0-9_-]{0,240}",
+          "evidence": "Public series sitemap, Polish locale, 2026-12-04"
+        }
+      ]
     },
     "frixysubs": {
       "origins": [
@@ -1246,7 +1254,14 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [
+        {
+          "origin": "https://frixysubs.pl",
+          "path": "/anime/{id}",
+          "id_pattern": "[A-Za-z0-9_][A-Za-z0-9_-]{0,240}",
+          "evidence": "https://frixysubs.pl/FrixySubsAnime-sitemap.xml.gz"
+        }
+      ]
     },
     "animexin": {
       "origins": [
@@ -1257,7 +1272,8 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [],
+      "note": "Both root and /anime/ slug routes observed; retain actual card URL rather than generate an ambiguous path"
     },
     "anoboye": {
       "origins": [
@@ -1268,7 +1284,14 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [
+        {
+          "origin": "https://anoboye.com",
+          "path": "/{id}/",
+          "id_pattern": "[A-Za-z0-9][A-Za-z0-9_-]{0,240}",
+          "evidence": "https://anoboye.com/the-apothecary-diaries-season-2/"
+        }
+      ]
     },
     "donghuastream": {
       "origins": [
@@ -1279,7 +1302,14 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [
+        {
+          "origin": "https://donghuastream.org",
+          "path": "/anime/{id}/",
+          "id_pattern": "[A-Za-z0-9_][A-Za-z0-9_-]{0,240}",
+          "evidence": "https://donghuastream.org/anime/against-the-gods-season-2/"
+        }
+      ]
     },
     "luciferdonghua": {
       "origins": [
@@ -1290,7 +1320,14 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [
+        {
+          "origin": "https://luciferdonghua.in",
+          "path": "/anime/{id}/",
+          "id_pattern": "[A-Za-z0-9_][A-Za-z0-9_-]{0,240}",
+          "evidence": "https://luciferdonghua.in/anime/xyrin-empire-xyrin-jiyuan/"
+        }
+      ]
     },
     "franime_series": {
       "origins": [
@@ -1301,7 +1338,8 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [],
+      "note": "Observed series slug does not establish a season-specific card URL"
     },
     "franime_season": {
       "origins": [
@@ -1312,7 +1350,8 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [],
+      "note": "Composite season key; preserve explicit observed season metadata rather than generate a URL"
     },
     "animeav1": {
       "origins": [
@@ -1323,7 +1362,14 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [
+        {
+          "origin": "https://animeav1.com",
+          "path": "/media/{id}",
+          "id_pattern": "[A-Za-z0-9][A-Za-z0-9_-]{0,240}",
+          "evidence": "https://animeav1.com/media/one-piece"
+        }
+      ]
     },
     "anizone": {
       "origins": [
@@ -1334,7 +1380,14 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [
+        {
+          "origin": "https://anizone.to",
+          "path": "/anime/{id}",
+          "id_pattern": "[A-Za-z0-9]{8}",
+          "evidence": "Verified catalogue.url and native slug, 2026-12-04"
+        }
+      ]
     },
     "latanime": {
       "origins": [
@@ -1345,7 +1398,14 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [
+        {
+          "origin": "https://latanime.org",
+          "path": "/anime/{id}",
+          "id_pattern": "[A-Za-z0-9_][A-Za-z0-9_-]{0,240}",
+          "evidence": "https://latanime.org/anime/one-piece-latino"
+        }
+      ]
     },
     "monoschinos": {
       "origins": [
@@ -1356,7 +1416,14 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [
+        {
+          "origin": "https://monoschinos.st",
+          "path": "/anime/{id}",
+          "id_pattern": "[A-Za-z0-9_][A-Za-z0-9_-]{0,240}",
+          "evidence": "Public catalogue title links 2026-12-04"
+        }
+      ]
     },
     "voiranime": {
       "origins": [
@@ -1367,7 +1434,14 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [
+        {
+          "origin": "https://voiranime.cx",
+          "path": "/anime/{id}/",
+          "id_pattern": "[A-Za-z0-9_][A-Za-z0-9_-]{0,240}",
+          "evidence": "Public anime directory and title links 2026-12-04"
+        }
+      ]
     },
     "proxer": {
       "origins": [
@@ -1396,7 +1470,8 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [],
+      "note": "Numeric ID needs the full observed card slug and path"
     },
     "animeyard": {
       "origins": [
@@ -1407,7 +1482,8 @@
           "evidence": "Public metadata audit 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [],
+      "note": "Numeric ID needs the full observed card slug and path"
     },
     "tsukuyomi": {
       "origins": [
@@ -1418,7 +1494,382 @@
           "evidence": "Verified public catalogue and title route 2026-12-04"
         }
       ],
-      "templates": []
+      "templates": [],
+      "note": "Native six-character ID does not determine the complete public card slug"
+    },
+    "onwave": {
+      "origins": [
+        {
+          "url": "https://onwavedub.org",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://onwavedub.org",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Verified public client title route, 2026-12-04"
+        }
+      ]
+    },
+    "animevost": {
+      "origins": [
+        {
+          "url": "https://animevost.org",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": [],
+      "note": "Numeric ID needs category and slug from observed card URL"
+    },
+    "animevost_slug": {
+      "origins": [
+        {
+          "url": "https://animevost.org",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": [],
+      "note": "Slug alone does not establish category and numeric ID"
+    },
+    "animego": {
+      "origins": [
+        {
+          "url": "https://animego.me",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": [],
+      "note": "Numeric ID needs observed card slug"
+    },
+    "animego_slug": {
+      "origins": [
+        {
+          "url": "https://animego.me",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": [],
+      "note": "Slug alone does not establish numeric ID"
+    },
+    "bsto_series": {
+      "origins": [
+        {
+          "url": "https://bs.to",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": [],
+      "note": "Series route documented by the collector; live access was unavailable during audit"
+    },
+    "bsto_season": {
+      "origins": [
+        {
+          "url": "https://bs.to",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": [],
+      "note": "Season key includes series slug and season number; use observed season links"
+    },
+    "an1me_slug": {
+      "origins": [
+        {
+          "url": "https://an1me.to",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://an1me.to",
+          "path": "/anime/{id}/",
+          "id_pattern": "[A-Za-z0-9][A-Za-z0-9_-]{0,240}",
+          "evidence": "WordPress anime catalogue link observed 2026-12-04"
+        }
+      ],
+      "note": "Public card slug; numeric WordPress ID is separate"
+    },
+    "animeone_slug": {
+      "origins": [
+        {
+          "url": "https://animeone.click",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": [],
+      "note": "Slug alone does not establish numeric ID and full card path"
+    },
+    "animeyard_slug": {
+      "origins": [
+        {
+          "url": "https://animeyard.org",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": [],
+      "note": "Slug alone does not establish numeric ID and full card path"
+    },
+    "tsukuyomi_slug": {
+      "origins": [
+        {
+          "url": "https://tsukuyomi.tv",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://tsukuyomi.tv",
+          "path": "/anime/{id}",
+          "id_pattern": "[A-Za-z0-9_-]{1,240}-[A-Za-z0-9_-]{6}",
+          "evidence": "Verified public card route and full slug, 2026-12-04"
+        }
+      ],
+      "note": "Complete public card slug including native ID suffix"
+    },
+    "tsukuyomi_observed_id": {
+      "origins": [
+        {
+          "url": "https://tsukuyomi.tv",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": [],
+      "note": "Observed numeric value is not a verified native card ID"
+    },
+    "franime_observed_id": {
+      "origins": [
+        {
+          "url": "https://franime.fr",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Public metadata audit 2026-12-04"
+        }
+      ],
+      "templates": [],
+      "note": "Observed numeric anime_id has unverified identity scope"
+    },
+    "onwave_telegram_topic": {
+      "origins": [
+        {
+          "url": "https://t.me",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Telegram public platform origin; not an individual group address"
+        }
+      ],
+      "templates": [],
+      "note": "Private group metadata; do not generate or publish group, topic or message URLs from this registry"
+    },
+    "dublyazhnaya_telegram_title": {
+      "origins": [
+        {
+          "url": "https://t.me",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Telegram public platform origin; not an individual group address"
+        }
+      ],
+      "templates": [],
+      "note": "Private group metadata; do not generate or publish group, topic or message URLs from this registry"
+    },
+    "dublyazhnaya_telegram_message": {
+      "origins": [
+        {
+          "url": "https://t.me",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Telegram public platform origin; not an individual group address"
+        }
+      ],
+      "templates": [],
+      "note": "Private group metadata; do not generate or publish group, topic or message URLs from this registry"
+    },
+    "aniyan": {
+      "origins": [
+        {
+          "url": "https://aniyan.net",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Configured public metadata catalogue origin; MALSync adapter audit"
+        }
+      ],
+      "templates": [],
+      "note": "Use observed card URLs; native ID may not be the public card path"
+    },
+    "anidream": {
+      "origins": [
+        {
+          "url": "https://anidream.cc",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Configured public metadata catalogue origin; MALSync adapter audit"
+        }
+      ],
+      "templates": [],
+      "note": "Use observed card URLs; native ID may not be the public card path"
+    },
+    "aninexus": {
+      "origins": [
+        {
+          "url": "https://aninexus.to",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Configured public metadata catalogue origin; MALSync adapter audit"
+        }
+      ],
+      "templates": [],
+      "note": "Use observed card URLs; native ID may not be the public card path"
+    },
+    "animepahe": {
+      "origins": [
+        {
+          "url": "https://animepahe.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Configured public metadata catalogue origin; MALSync adapter audit"
+        }
+      ],
+      "templates": [],
+      "note": "Use observed card URLs; native ID may not be the public card path"
+    },
+    "animeunity": {
+      "origins": [
+        {
+          "url": "https://animeunity.cx",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Configured public metadata catalogue origin; MALSync adapter audit"
+        }
+      ],
+      "templates": [],
+      "note": "Use observed card URLs; native ID may not be the public card path"
+    },
+    "animeonsen": {
+      "origins": [
+        {
+          "url": "https://www.animeonsen.xyz",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Configured public metadata catalogue origin; MALSync adapter audit"
+        }
+      ],
+      "templates": [],
+      "note": "Use observed card URLs; native ID may not be the public card path"
+    },
+    "animewho": {
+      "origins": [
+        {
+          "url": "https://animewho.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Configured public metadata catalogue origin; MALSync adapter audit"
+        }
+      ],
+      "templates": [],
+      "note": "Use observed card URLs; native ID may not be the public card path"
+    },
+    "hinatasoul": {
+      "origins": [
+        {
+          "url": "https://hinatasoul.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Configured public metadata catalogue origin; MALSync adapter audit"
+        }
+      ],
+      "templates": [],
+      "note": "Use observed card URLs; native ID may not be the public card path"
+    },
+    "witanime": {
+      "origins": [
+        {
+          "url": "https://witanime.pics",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Configured public metadata catalogue origin; MALSync adapter audit"
+        }
+      ],
+      "templates": [],
+      "note": "Use observed card URLs; native ID may not be the public card path"
+    },
+    "miruro": {
+      "origins": [
+        {
+          "url": "https://miruro.to",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Configured public metadata catalogue origin; MALSync adapter audit"
+        }
+      ],
+      "templates": [],
+      "note": "Use observed card URLs; native ID may not be the public card path"
+    },
+    "tioanime": {
+      "origins": [
+        {
+          "url": "https://tioanime.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Verified public directory and title card routes"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://tioanime.com",
+          "path": "/anime/{id}",
+          "id_pattern": "[A-Za-z0-9_][A-Za-z0-9_-]{0,240}",
+          "evidence": "TioAnime catalogue collector verifies exact slug and title page"
+        }
+      ]
+    },
+    "animelib": {
+      "origins": [
+        {
+          "url": "https://v5.animelib.org",
+          "kind": "candidate",
+          "preferred": false,
+          "evidence": "AnimeLib public client Referer in existing collector"
+        }
+      ],
+      "templates": [],
+      "note": "Public client origin; numeric ID does not establish a public title slug"
+    },
+    "allanime": {
+      "origins": [
+        {
+          "url": "https://allanime.day",
+          "kind": "candidate",
+          "preferred": false,
+          "evidence": "Domain family of configured catalogue API api.allanime.day"
+        }
+      ],
+      "templates": [],
+      "note": "Public homepage and title route not independently verified"
     }
   }
 }
