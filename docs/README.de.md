@@ -174,6 +174,8 @@ Bei Neubauten bleiben Anker für unveränderte oder erweiterte Einheiten erhalte
 <details>
 <summary><strong>Unabhängige Erfassung von Titeln und Alternativtiteln</strong></summary>
 
+Neue Metadaten-Collector: An1me, AnimeZone, FrixySubs, AnimeXin, Anoboye, DonghuaStream, Lucifer Donghua, FRAnime, AnimeAV1, Latanime, MonosChinos, AnimeONE (nicht AnimeOn) und Proxer. Sammlung und Weitergabe erfordern `MAPPINGS_<SOURCE>_TITLES_PERMISSION_CONFIRMED=1`; Proxer benötigt das Secret `MAPPINGS_PROXER_API_KEY`. Animeyard und Voiranime sind optional. AniZone nutzt die geprüfte öffentliche Livewire-Paginierung für IDs und Titel. Tsukuyomi unterstützt die eigene ID, den Slug und explizite MAL-Referenzen, bleibt aber standardmäßig deaktiviert, da robots.txt /api/ verbietet. Ein erlaubter Zugang ist erforderlich; die Sperre wird nicht umgangen. Telegram-Collector für OnWave-Forenthemen und Dublyazhnaya-Dateinamen sind standardmäßig deaktiviert und benötigen ausdrückliche Genehmigung und Authentifizierung. Keine Mediendateien oder Teilnehmerdaten. Konfigurationsdetails stehen in der englischen Version.
+
 - [AnimeOn](https://api.animeon.cloud/api/anime) — native API; IDs, Titel und Alternativtitel.
 - [AllAnime](https://api.allanime.day/api) — GraphQL, native API; IDs, Titel und Alternativtitel.
 - [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, native API; IDs, Titel und Alternativtitel.

@@ -379,7 +379,12 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
     snapshot_dates: dict[str, str] = {}
 
     def download_for_update(spec: MappingSourceSpec, target: Path) -> str:
+        from anime_mapping_db.collectors.candidate_catalogues import NEW_IMPORTERS
+        from anime_mapping_db.collectors.telegram_catalogues import TELEGRAM_IMPORTERS
+
         if spec.importer not in {
+            *NEW_IMPORTERS,
+            *TELEGRAM_IMPORTERS,
             "animeon",
             "titles_anisearch",
             "yummyani",

@@ -25,6 +25,37 @@ TITLE_URL_PROFILE = (
 # These are validation rules, not URL-generation templates.
 # Existing aggregate parser handles the ten AOD providers.
 _CARD_PATHS = {
+    "animeone.click": (
+        "animeone",
+        r"/(?:[A-Za-z0-9_-]+/)*([1-9]\d*)-[A-Za-z0-9_-]+\.html",
+    ),
+    "animezone.pl": (
+        "animezone",
+        r"/(?:pl|en)/series/([A-Za-z0-9][A-Za-z0-9_-]{0,240})/?",
+    ),
+    "frixysubs.pl": ("frixysubs", r"/anime/([A-Za-z0-9_][A-Za-z0-9_-]{0,240})/?"),
+    "animexin.dev": ("animexin", r"/(?:anime/)?([A-Za-z0-9][A-Za-z0-9_-]{0,240})/?"),
+    "anoboye.com": ("anoboye", r"/([A-Za-z0-9][A-Za-z0-9_-]{0,240})/?"),
+    "donghuastream.org": (
+        "donghuastream",
+        r"/anime/([A-Za-z0-9_][A-Za-z0-9_-]{0,240})/?",
+    ),
+    "luciferdonghua.in": (
+        "luciferdonghua",
+        r"/anime/([A-Za-z0-9_][A-Za-z0-9_-]{0,240})/?",
+    ),
+    "animeav1.com": ("animeav1", r"/media/([A-Za-z0-9][A-Za-z0-9_-]{0,240})/?"),
+    "anizone.to": ("anizone", r"/anime/([A-Za-z0-9]{8})/?"),
+    "tsukuyomi.tv": ("tsukuyomi", r"/anime/[A-Za-z0-9_-]{1,240}-([A-Za-z0-9_-]{6})/?"),
+    "latanime.org": ("latanime", r"/anime/([A-Za-z0-9_][A-Za-z0-9_-]{0,240})/?"),
+    "monoschinos.st": ("monoschinos", r"/anime/([A-Za-z0-9_][A-Za-z0-9_-]{0,240})/?"),
+    "voiranime.cx": ("voiranime", r"/anime/([A-Za-z0-9_][A-Za-z0-9_-]{0,240})/?"),
+    "proxer.me": ("proxer", r"/info/([1-9]\d*)/?"),
+    "animeyard.org": (
+        "animeyard",
+        r"/(?:[A-Za-z0-9_-]+/)+([1-9]\d*)-[A-Za-z0-9_-]+\.html",
+    ),
+    "an1me.to": ("an1me_slug", r"/(?:wm|anime)/([A-Za-z0-9][A-Za-z0-9_-]{0,240})/?"),
     "onwavedub.org": ("onwave", r"/anime/([1-9][0-9]*)/?"),
     "animevost.org": ("animevost", r"/tip/[a-z0-9-]+/([1-9][0-9]*)-[a-z0-9-]+\.html"),
     "bs.to": ("bsto_series", r"/serie/([A-Za-z0-9][A-Za-z0-9_-]{0,240})/?"),
@@ -408,6 +439,15 @@ def _claims(importer: str, path: Path):
                         or not re.fullmatch(pattern, address[2])
                     ):
                         continue
+                if (
+                    importer == "titles_an1me"
+                    and provider == "an1me"
+                    and value == row.get("id")
+                    and field == "api.link"
+                    and isinstance(row.get("slug"), str)
+                    and parse_card_id(url) == ("an1me_slug", row["slug"])
+                ):
+                    checked = True
                 if observed_url(provider, value, url, field, checked_page=checked):
                     basis = (
                         "formatter"

@@ -30,6 +30,44 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  MAPPINGS_ENABLE_TSUKUYOMI_TITLES: ${{ vars.MAPPINGS_ENABLE_TSUKUYOMI_TITLES }}
+  MAPPINGS_TSUKUYOMI_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_TSUKUYOMI_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ONWAVE_TELEGRAM_TITLES: ${{ vars.MAPPINGS_ENABLE_ONWAVE_TELEGRAM_TITLES }}
+  MAPPINGS_ONWAVE_TELEGRAM_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ONWAVE_TELEGRAM_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_DUBLYAZHNAYA_TELEGRAM_TITLES: ${{ vars.MAPPINGS_ENABLE_DUBLYAZHNAYA_TELEGRAM_TITLES }}
+  MAPPINGS_DUBLYAZHNAYA_TELEGRAM_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_DUBLYAZHNAYA_TELEGRAM_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANIMEONE_TITLES: ${{ vars.MAPPINGS_ENABLE_ANIMEONE_TITLES }}
+  MAPPINGS_ANIMEONE_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANIMEONE_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_AN1ME_TITLES: ${{ vars.MAPPINGS_ENABLE_AN1ME_TITLES }}
+  MAPPINGS_AN1ME_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_AN1ME_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANIMEZONE_TITLES: ${{ vars.MAPPINGS_ENABLE_ANIMEZONE_TITLES }}
+  MAPPINGS_ANIMEZONE_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANIMEZONE_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_FRIXYSUBS_TITLES: ${{ vars.MAPPINGS_ENABLE_FRIXYSUBS_TITLES }}
+  MAPPINGS_FRIXYSUBS_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_FRIXYSUBS_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANIMEXIN_TITLES: ${{ vars.MAPPINGS_ENABLE_ANIMEXIN_TITLES }}
+  MAPPINGS_ANIMEXIN_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANIMEXIN_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANOBOYE_TITLES: ${{ vars.MAPPINGS_ENABLE_ANOBOYE_TITLES }}
+  MAPPINGS_ANOBOYE_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANOBOYE_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_DONGHUASTREAM_TITLES: ${{ vars.MAPPINGS_ENABLE_DONGHUASTREAM_TITLES }}
+  MAPPINGS_DONGHUASTREAM_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_DONGHUASTREAM_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_LUCIFERDONGHUA_TITLES: ${{ vars.MAPPINGS_ENABLE_LUCIFERDONGHUA_TITLES }}
+  MAPPINGS_LUCIFERDONGHUA_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_LUCIFERDONGHUA_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_FRANIME_TITLES: ${{ vars.MAPPINGS_ENABLE_FRANIME_TITLES }}
+  MAPPINGS_FRANIME_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_FRANIME_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANIMEAV1_TITLES: ${{ vars.MAPPINGS_ENABLE_ANIMEAV1_TITLES }}
+  MAPPINGS_ANIMEAV1_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANIMEAV1_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANIZONE_TITLES: ${{ vars.MAPPINGS_ENABLE_ANIZONE_TITLES }}
+  MAPPINGS_ANIZONE_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANIZONE_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_LATANIME_TITLES: ${{ vars.MAPPINGS_ENABLE_LATANIME_TITLES }}
+  MAPPINGS_LATANIME_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_LATANIME_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_MONOSCHINOS_TITLES: ${{ vars.MAPPINGS_ENABLE_MONOSCHINOS_TITLES }}
+  MAPPINGS_MONOSCHINOS_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_MONOSCHINOS_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_VOIRANIME_TITLES: ${{ vars.MAPPINGS_ENABLE_VOIRANIME_TITLES }}
+  MAPPINGS_VOIRANIME_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_VOIRANIME_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_PROXER_TITLES: ${{ vars.MAPPINGS_ENABLE_PROXER_TITLES }}
+  MAPPINGS_PROXER_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_PROXER_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ENABLE_ANIMEYARD_TITLES: ${{ vars.MAPPINGS_ENABLE_ANIMEYARD_TITLES }}
+  MAPPINGS_ANIMEYARD_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANIMEYARD_TITLES_PERMISSION_CONFIRMED }}
   MAPPINGS_ENABLE_SORULY_CHINESE_TITLES: ${{ vars.MAPPINGS_ENABLE_SORULY_CHINESE_TITLES }}
   MAPPINGS_SORULY_CHINESE_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_SORULY_CHINESE_TITLES_PERMISSION_CONFIRMED }}
   MAPPINGS_ENABLE_ANIMEGO_TITLES: ${{ vars.MAPPINGS_ENABLE_ANIMEGO_TITLES }}
@@ -199,7 +237,7 @@ jobs:
           cache: pip
       - run: python -m pip install -e .
       - name: Restore AnimeOn detail checkpoint
-        if: (matrix.importer == 'animeon' || matrix.importer == 'titles_anisearch' || matrix.importer == 'yummyani' || matrix.importer == 'animelib' || matrix.importer == 'titles_hikka' || matrix.importer == 'titles_simkl' || matrix.importer == 'titles_tmdb_movie' || matrix.importer == 'titles_tmdb_tv') && matrix.due && needs.plan.outputs.previous_run != ''
+        if: (matrix.importer == 'titles_onwave_telegram' || matrix.importer == 'titles_dublyazhnaya_telegram' || matrix.importer == 'titles_animeone' || matrix.importer == 'titles_an1me' || matrix.importer == 'titles_animezone' || matrix.importer == 'titles_frixysubs' || matrix.importer == 'titles_animexin' || matrix.importer == 'titles_anoboye' || matrix.importer == 'titles_donghuastream' || matrix.importer == 'titles_luciferdonghua' || matrix.importer == 'titles_franime' || matrix.importer == 'titles_animeav1' || matrix.importer == 'titles_anizone' || matrix.importer == 'titles_latanime' || matrix.importer == 'titles_monoschinos' || matrix.importer == 'titles_voiranime' || matrix.importer == 'titles_proxer' || matrix.importer == 'titles_animeyard' || matrix.importer == 'animeon' || matrix.importer == 'titles_anisearch' || matrix.importer == 'yummyani' || matrix.importer == 'animelib' || matrix.importer == 'titles_hikka' || matrix.importer == 'titles_simkl' || matrix.importer == 'titles_tmdb_movie' || matrix.importer == 'titles_tmdb_tv') && matrix.due && needs.plan.outputs.previous_run != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS_RUN: ${{ needs.plan.outputs.previous_run }}
@@ -230,11 +268,20 @@ jobs:
           with open("known.db.zst", "rb") as src, open("known.db", "wb") as dst:
               z.ZstdDecompressor().copy_stream(src, dst)
           PY
+      - name: Install optional Telegram client
+        if: matrix.importer == 'titles_onwave_telegram' || matrix.importer == 'titles_dublyazhnaya_telegram'
+        run: python -m pip install telethon==1.46.0
       - name: Collect and validate source
         env:
           MAPPINGS_KNOWN_IDS_DB: known.db
           MAPPINGS_SIMKL_CLIENT_ID: ${{ secrets.MAPPINGS_SIMKL_CLIENT_ID }}
           MAPPINGS_TMDB_ACCESS_TOKEN: ${{ secrets.MAPPINGS_TMDB_ACCESS_TOKEN }}
+          MAPPINGS_TELEGRAM_API_ID: ${{ ((matrix.importer == 'titles_onwave_telegram' || matrix.importer == 'titles_dublyazhnaya_telegram')) && secrets.MAPPINGS_TELEGRAM_API_ID || '' }}
+          MAPPINGS_TELEGRAM_API_HASH: ${{ ((matrix.importer == 'titles_onwave_telegram' || matrix.importer == 'titles_dublyazhnaya_telegram')) && secrets.MAPPINGS_TELEGRAM_API_HASH || '' }}
+          MAPPINGS_TELEGRAM_SESSION: ${{ ((matrix.importer == 'titles_onwave_telegram' || matrix.importer == 'titles_dublyazhnaya_telegram')) && secrets.MAPPINGS_TELEGRAM_SESSION || '' }}
+          MAPPINGS_ONWAVE_TELEGRAM_GROUP_ID: ${{ (matrix.importer == 'titles_onwave_telegram') && secrets.MAPPINGS_ONWAVE_TELEGRAM_GROUP_ID || '' }}
+          MAPPINGS_DUBLYAZHNAYA_TELEGRAM_GROUP_ID: ${{ (matrix.importer == 'titles_dublyazhnaya_telegram') && secrets.MAPPINGS_DUBLYAZHNAYA_TELEGRAM_GROUP_ID || '' }}
+          MAPPINGS_PROXER_API_KEY: ${{ secrets.MAPPINGS_PROXER_API_KEY }}
           MAPPINGS_MAL_CLIENT_ID: ${{ secrets.MAPPINGS_MAL_CLIENT_ID }}
           SOURCE_KEY: ${{ matrix.key }}
           SOURCE_DUE: ${{ matrix.due }}

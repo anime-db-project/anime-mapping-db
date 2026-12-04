@@ -1,6 +1,73 @@
 """Fixed title catalogue endpoints shared by configuration and collectors."""
 
 CATALOGUES = {
+    "titles_onwave_telegram": (
+        "onwave_telegram_topic",
+        "https://telegram.org",
+        "paginated",
+    ),
+    "titles_dublyazhnaya_telegram": (
+        "dublyazhnaya_telegram_title",
+        "https://telegram.org",
+        "paginated",
+    ),
+    "titles_animeone": ("animeone", "https://animeone.click/sitemap.xml", "paginated"),
+    "titles_an1me": ("an1me", "https://an1me.to/wp-json/wp/v2/anime", "paginated"),
+    "titles_animezone": ("animezone", "https://animezone.pl/sitemap.xml", "paginated"),
+    "titles_frixysubs": (
+        "frixysubs",
+        "https://frixysubs.pl/FrixySubsAnime-sitemap.xml.gz",
+        "paginated",
+    ),
+    "titles_animexin": (
+        "animexin",
+        "https://animexin.dev/sitemap_index.xml",
+        "paginated",
+    ),
+    "titles_anoboye": ("anoboye", "https://anoboye.com/sitemap.xml", "paginated"),
+    "titles_donghuastream": (
+        "donghuastream",
+        "https://donghuastream.org/sitemap_index.xml",
+        "paginated",
+    ),
+    "titles_luciferdonghua": (
+        "luciferdonghua",
+        "https://luciferdonghua.in/sitemap_index.xml",
+        "paginated",
+    ),
+    "titles_franime": (
+        "franime_season",
+        "https://franime.fr/sitemap_animes.txt",
+        "paginated",
+    ),
+    "titles_animeav1": ("animeav1", "https://animeav1.com/catalogo", "paginated"),
+    "titles_anizone": ("anizone", "https://anizone.to/anime", "paginated"),
+    "titles_tsukuyomi": (
+        "tsukuyomi",
+        "https://tsukuyomi.tv/api/library/media/browse",
+        "paginated",
+    ),
+    "titles_latanime": ("latanime", "https://latanime.org/animes", "paginated"),
+    "titles_monoschinos": (
+        "monoschinos",
+        "https://monoschinos.st/sitemap.xml",
+        "paginated",
+    ),
+    "titles_voiranime": (
+        "voiranime",
+        "https://voiranime.cx/liste-danimes/",
+        "paginated",
+    ),
+    "titles_proxer": (
+        "proxer",
+        "https://proxer.me/api/v1/list/entrysearch",
+        "paginated",
+    ),
+    "titles_animeyard": (
+        "animeyard",
+        "https://animeyard.org/news_pages.xml",
+        "paginated",
+    ),
     "titles_onwave": ("onwave", "https://onwavedub.org/api/v1/catalog", "paginated"),
     "titles_animevost": ("animevost", "https://animevost.org/sitemap.xml", "paginated"),
     "titles_bsto": ("bsto_series", "https://bs.to/andere-serien", "paginated"),
