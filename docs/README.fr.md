@@ -14,6 +14,8 @@
 
 Catalogue SQLite réutilisable des identifiants d’anime entre services. Il conserve les identités AMDB stables, les sources, les noms alternatifs et les ambiguïtés sans fusion abusive.
 
+Dans les nouvelles versions, un espace de noms correspond à une source. `source_namespaces` recense les sources et `source_identifier_types` distingue le type d’entité et d’identifiant (`id`, `slug`, etc.). `typed_identifier_registry` et `typed_identifier_aliases` permettent des requêtes typées. Les anciennes clés du graphe et requêtes restent compatibles ; les valeurs ambiguës ne sont pas résolues automatiquement.
+
 <a name="database-overview"></a>
 
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
