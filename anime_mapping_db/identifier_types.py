@@ -10,6 +10,23 @@ from pathlib import Path
 # Unknown legacy namespaces are intentionally not assigned a guessed title scope.
 NAMESPACE_TYPES = {
     "onwave": ("onwave", "title", "one"),
+    "kaize": ("kaize", "title", "one"),
+    "kaize_id": ("kaize", "title", "one"),
+    "nautiljon": ("nautiljon", "title", "one"),
+    "nautiljon_id": ("nautiljon", "title", "one"),
+    "yummyani": ("yummyani", "unverified_title_scope", "one"),
+    "yummyani_id": ("yummyani", "unverified_title_scope", "one"),
+    "letterboxd_lid": ("letterboxd", "unverified_title_scope", "one"),
+    "letterboxd_uid": ("letterboxd", "unverified_title_scope", "one"),
+    "letterboxd_slug": ("letterboxd", "unverified_title_scope", "one"),
+    "netflix": ("netflix", "series_or_title", "many"),
+    "netflix_season": ("netflix", "season", "many"),
+    "hulu_movie": ("hulu", "movie", "one"),
+    "hulu_series": ("hulu", "series", "many"),
+    "disneyplus_movie": ("disneyplus", "movie", "one"),
+    "disneyplus_series": ("disneyplus", "series", "many"),
+    "amazon_prime_video_asin": ("primevideo", "unverified_title_scope", "many"),
+    "primevideo_title": ("primevideo", "unverified_title_scope", "many"),
     "animevost": ("animevost", "title", "one"),
     "animevost_slug": ("animevost", "slug", "many"),
     "bsto_series": ("bsto", "series", "many"),
@@ -185,12 +202,17 @@ class IdentifierResolver:
             return None
         with closing(self._connect()) as conn:
             types = descriptors(conn)
-            if entity_type is not None or id_type is not None or any(
-                source == namespace for source, _, _ in types.values()
+            if (
+                entity_type is not None
+                or id_type is not None
+                or any(source == namespace for source, _, _ in types.values())
             ):
                 return resolve_typed(
-                    conn, namespace, external_id,
-                    entity_type=entity_type, id_type=id_type,
+                    conn,
+                    namespace,
+                    external_id,
+                    entity_type=entity_type,
+                    id_type=id_type,
                 )
             return canonical_alias(conn, namespace, external_id)
 
