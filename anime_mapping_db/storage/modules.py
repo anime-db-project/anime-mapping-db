@@ -19,6 +19,8 @@ SHARED_TABLES = (
     "identity_namespace_dictionary",
     "identity_values",
     "metadata_dataset_dictionary",
+    "source_namespaces",
+    "source_identifier_keys",
     "identifier_namespaces",
     "source_registry",
     "entities",
@@ -277,7 +279,7 @@ def create_modules(runtime: Path, output: Path, *, executor: Executor | None = N
             conn.execute("PRAGMA foreign_keys=ON")
             _metadata(conn, {**common, "category": "registry"})
             for name in SHARED_TABLES:
-                if name in schema:
+                if name in schema and schema[name][0] == "table":
                     _copy_table(conn, name, schema)
             from anime_mapping_db.source_identity import create_source_views
 
