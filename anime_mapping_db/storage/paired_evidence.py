@@ -41,6 +41,11 @@ SHARED_OBJECTS = (
     "manual_title_templates",
     "source_link_urls",
     "source_link_claims",
+    "work_relation_claims",
+    "work_resource_claims",
+    "work_match_facts",
+    "work_entity_names",
+    "franchise_group_assignments",
 )
 PAIR_TABLES = ("metadata", "datasets", "evidence_groups", "records", "record_nodes")
 SHARED_VIEWS = (
@@ -54,6 +59,12 @@ SHARED_VIEWS = (
     "url_template_catalogue",
     "source_links",
     "source_link_evidence",
+    "franchises",
+    "franchise_members",
+    "franchise_groups",
+    "franchise_group_members",
+    "work_relation_anchors",
+    "unmatched_catalogue",
     "manual_source_urls",
     "manual_url_templates",
     "kodik_materials",
@@ -96,6 +107,11 @@ LEGACY_PHYSICAL = {
             "url_origin",
             "url_path",
             "url_provenance",
+            "work_relation",
+            "work_url",
+            "work_resource",
+            "work_fact",
+            "work_name",
         )
     ),
 }

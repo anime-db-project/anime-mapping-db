@@ -23,6 +23,7 @@ from anime_mapping_db.title_names import create_title_names
 from anime_mapping_db.title_urls import create_url_tables
 from anime_mapping_db.collectors.title_catalogues import create_catalogue_tables
 from anime_mapping_db.collectors.kodik import create_kodik_tables
+from anime_mapping_db.work_catalogue import create_work_tables
 
 STORAGE_PROFILE = "compact-v13"
 
@@ -189,6 +190,7 @@ def compact_evidence_database(source: Path, destination: Path) -> None:
             create_url_tables(conn)
             create_catalogue_tables(conn)
             create_kodik_tables(conn)
+            create_work_tables(conn)
             for table in (
                 *TABLES,
                 "title_names",
@@ -198,6 +200,10 @@ def compact_evidence_database(source: Path, destination: Path) -> None:
                 "manual_title_templates",
                 "source_link_urls",
                 "source_link_claims",
+                "work_relation_claims",
+                "work_resource_claims",
+                "work_match_facts",
+                "work_entity_names",
                 "title_catalogue_ids",
                 "title_catalogue_references",
                 "kodik_translation_types",

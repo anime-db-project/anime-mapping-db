@@ -469,13 +469,19 @@ for _provider, _display, _url in (
     )
 
 
+# Explicit administrative suspension, independent of stale repository variables.
+# Keep the specification for cache retention and future reactivation.
+SUSPENDED_IMPORTERS = frozenset({"titles_proxer"})
+
 # Independent title/alias catalogues. Full collection and public redistribution
 # must be explicitly allowed by the provider; credentials are not permission.
 from anime_mapping_db.config.title_catalogue_specs import CATALOGUES
 
 for _importer, (_provider, _url, _mode) in CATALOGUES.items():
     _source = (
-        "SORULY_CHINESE"
+        "ANILIBERTY_FRANCHISES"
+        if _importer == "titles_aniliberty_franchises"
+        else "SORULY_CHINESE"
         if _importer == "titles_soruly_chinese"
         else "BSTO"
         if _importer == "titles_bsto"
@@ -491,6 +497,7 @@ for _importer, (_provider, _url, _mode) in CATALOGUES.items():
     )
     _switch = f"MAPPINGS_ENABLE_{_source}_TITLES"
     _default = _provider not in {
+        "aniliberty_franchise",
         "tmdb_movie",
         "tmdb_tv",
         "onwave_telegram_topic",
@@ -504,7 +511,7 @@ for _importer, (_provider, _url, _mode) in CATALOGUES.items():
         if os.environ.get(_switch, "").strip()
         else _default
     )
-    if not _enabled or (
+    if (_importer not in SUSPENDED_IMPORTERS and not _enabled) or (
         _importer in {"titles_onwave_telegram", "titles_dublyazhnaya_telegram"}
         and os.environ.get(f"MAPPINGS_{_source}_TITLES_PERMISSION_CONFIRMED") != "1"
     ):
@@ -587,6 +594,8 @@ if _env_bool("MAPPINGS_ENABLE_ATHANASSO", True):
 
 def source_preflight(spec: MappingSourceSpec) -> str | None:
     """Return a non-sensitive skip reason, never a credential value."""
+    if spec.importer in SUSPENDED_IMPORTERS:
+        return "source_suspended"
     if not spec.url:
         return "missing_source_url"
     if spec.credential_env and not os.environ.get(spec.credential_env, "").strip():

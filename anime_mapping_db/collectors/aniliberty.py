@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+import os
+from urllib.parse import urlencode
 import sqlite3
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -17,6 +20,8 @@ from anime_mapping_db.collectors.crawler_policy import (
     user_agent,
 )
 from anime_mapping_db.title_names import project_names
+from anime_mapping_db.work_catalogue import related
+from anime_mapping_db.collectors._public_http import PublicReader
 from anime_mapping_db.collectors._native_common import slug_id
 
 _PAGE_SIZE = 50
@@ -263,3 +268,92 @@ def write_aniliberty_aliases(
             if slug_id(row.get("slug")) and positive_id(row.get("id"))
         ),
     )
+
+
+# Separate opt-in dataset. Keep the existing release catalogue independent.
+FRANCHISES_URL = "https://api.anilibria.app/api/v1/anime/franchises"
+_UUID = re.compile(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+
+
+def _uuid(value):
+    if not isinstance(value, str) or not _UUID.fullmatch(value):
+        raise ValueError("Invalid AniLiberty UUID")
+    return value
+
+
+def project_franchise(item):
+    native = _uuid(item["id"])
+    members = item.get("franchise_releases")
+    if not isinstance(members, list):
+        raise ValueError("Missing AniLiberty franchise membership")
+    row = {
+        "id": native,
+        "title_names": [],
+        "entity_names": project_names(
+            item, (("name", "ru", "primary"), ("name_english", "und", "alias"))
+        ),
+    }
+    seen = set()
+    for member in members:
+        if not isinstance(member, dict) or _uuid(member["franchise_id"]) != native:
+            raise ValueError("AniLiberty franchise member parent mismatch")
+        release = _id(member.get("release_id"))
+        order = member.get("sort_order")
+        membership = _uuid(member.get("id"))
+        if (
+            release is None
+            or membership in seen
+            or type(order) is not int
+            or not 1 <= order <= 100000
+        ):
+            raise ValueError("Invalid AniLiberty franchise member")
+        seen.add(membership)
+        related(
+            row,
+            "aniliberty",
+            release,
+            "has_member",
+            "franchise_releases.release_id",
+            position=order,
+            membership=("aniliberty_franchise_membership", membership),
+        )
+    return row
+
+
+def fetch_franchise_titles(client, url, previous=None, target=None):
+    if (
+        url != FRANCHISES_URL
+        or os.environ.get("MAPPINGS_ANILIBERTY_FRANCHISES_TITLES_PERMISSION_CONFIRMED")
+        != "1"
+    ):
+        raise ValueError(
+            "AniLiberty franchise collection requires confirmed permission"
+        )
+    reader = PublicReader(
+        client, "titles_aniliberty_franchises", "https://api.anilibria.app"
+    )
+    listing = reader.get(
+        url + "?" + urlencode({"include": "id"}), accept="application/json"
+    ).json()
+    if not isinstance(listing, list) or not listing:
+        raise ValueError("Empty AniLiberty franchise catalogue")
+    ids = [_uuid(item["id"]) for item in listing]
+    if (
+        len(set(ids)) != len(ids)
+        or len(ids) > reader.paced.policy.max_requests - reader.paced.requests
+    ):
+        raise ValueError("Duplicate franchise IDs or collection budget exceeded")
+    fields = "id,name,name_english,franchise_releases.id,franchise_releases.franchise_id,franchise_releases.release_id,franchise_releases.sort_order"
+    rows = []
+    for native in sorted(ids):
+        detail = reader.get(
+            url + "/" + native + "?" + urlencode({"include": fields}),
+            accept="application/json",
+        ).json()
+        row = project_franchise(detail)
+        if row["id"] != native:
+            raise ValueError("AniLiberty franchise detail identity mismatch")
+        rows.append(row)
+    if not any(row.get("work_relations") for row in rows):
+        raise ValueError("No explicit AniLiberty franchise membership")
+    return rows

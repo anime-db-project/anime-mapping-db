@@ -14,6 +14,7 @@ from anime_mapping_db.title_names import (
     project_names,
 )
 
+from anime_mapping_db.work_catalogue import make_facts, add_resource
 from anime_mapping_db.collectors._title_common import _row, validate_catalogue, _add
 
 
@@ -43,6 +44,22 @@ def project_shikimori(item: dict) -> dict:
             add_observed(row, provider, pair[1], link["url"], "externalLinks.url")
     if refs:
         row["external_references"] = {p: sorted(values) for p, values in refs.items()}
+    aired = item.get("airedOn") or {}
+    facts = make_facts(
+        aired.get("year"), str(item.get("kind") or "").lower(), item.get("episodes")
+    )
+    if facts:
+        row["match_facts"] = facts
+    for link in item.get("externalLinks") or []:
+        if not isinstance(link, dict):
+            continue
+        kind = {
+            "official_site": "official_website",
+            "wikipedia": "wikipedia",
+            "twitter": "social",
+        }.get(link.get("kind"))
+        if kind:
+            add_resource(row, link.get("url"), kind, "externalLinks.url")
     return row
 
 
@@ -57,7 +74,7 @@ def fetch_titles(client, url, previous=None, target=None, *, max_pages=None):
         query = (
             "query{animes(page:"
             + str(page)
-            + ",limit:50,order:id){id malId name russian english japanese licenseNameRu synonyms url externalLinks{kind url}}}"
+            + ",limit:50,order:id){id malId name russian english japanese licenseNameRu synonyms url kind episodes airedOn{year} externalLinks{kind url}}}"
         )
         payload = paced.post(url, json={"query": query}).json()
         if payload.get("errors"):

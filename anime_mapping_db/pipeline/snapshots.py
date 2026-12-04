@@ -8,7 +8,7 @@ import os
 import time
 from pathlib import Path
 
-from anime_mapping_db.config import SOURCE_SPECS, MappingSourceSpec
+from anime_mapping_db.config import SOURCE_SPECS, MappingSourceSpec, source_preflight
 from anime_mapping_db.config.sources import (
     _WIKIDATA_MULTI_LEGACY_URL,
     _WIKIDATA_MULTI_URL,
@@ -223,6 +223,11 @@ def collect(
         status = "unavailable"
         started = time.monotonic()
         try:
+            if source_preflight(spec) == "source_suspended":
+                status = "source_suspended"
+                if spec.name in previous:
+                    entries.append(previous[spec.name])
+                continue
             if spec.importer in {
                 *NEW_IMPORTERS,
                 *TELEGRAM_IMPORTERS,
@@ -307,7 +312,13 @@ def collect(
                     "collection_mode": spec.collection_mode,
                     "status": status,
                     "duration_seconds": round(time.monotonic() - started, 3),
-                    "bytes": target.stat().st_size if target.exists() else 0,
+                    "bytes": (
+                        (directory / previous[spec.name]["file"]).stat().st_size
+                        if status == "source_suspended" and spec.name in previous
+                        else target.stat().st_size
+                        if target.exists()
+                        else 0
+                    ),
                 }
             )
     manifest = {

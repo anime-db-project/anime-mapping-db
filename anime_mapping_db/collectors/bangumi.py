@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from decimal import Decimal, InvalidOperation
 import zipfile
 import json
 import re
@@ -14,6 +15,8 @@ import httpx
 from anime_mapping_db.collectors.crawler_policy import (
     user_agent,
 )
+from anime_mapping_db.work_catalogue import related, make_facts
+from anime_mapping_db.native_ids import positive_id
 from anime_mapping_db.title_names import (
     project_names,
 )
@@ -54,6 +57,86 @@ def project_bangumi(item: dict) -> dict:
             ),
         ),
     )
+
+
+_EPISODE_TYPES = {
+    0: "has_episode",
+    1: "has_special",
+    2: "has_opening",
+    3: "has_ending",
+    4: "has_trailer",
+    5: "has_music_video",
+    6: "has_other",
+}
+
+
+def project_archive_structure(zipped, rows):
+    """Read published archive members only; filter by the anime subjects already loaded."""
+    for filename in ("episode.jsonlines", "subject-relations.jsonlines"):
+        entries = [
+            entry
+            for entry in zipped.infolist()
+            if Path(entry.filename).name == filename
+        ]
+        if not entries:
+            continue  # historical archive compatibility
+        if len(entries) != 1 or entries[0].file_size > 3 * 1024**3:
+            raise ValueError("Invalid Bangumi structure archive member")
+        with zipped.open(entries[0]) as stream:
+            for line in stream:
+                item = json.loads(line)
+                parent = positive_id(item.get("subject_id"))
+                if parent not in rows:
+                    continue
+                row = rows[parent]
+                if filename == "episode.jsonlines":
+                    episode = positive_id(item.get("id"))
+                    code = item.get("type")
+                    if not episode or type(code) is not int or code < 0:
+                        raise ValueError("Invalid Bangumi episode identity")
+                    try:
+                        number = Decimal(str(item.get("sort")))
+                        position = (
+                            format(number, "f")
+                            if number.is_finite() and abs(number) < 10**9
+                            else ""
+                        )
+                        if len(position) > 20:
+                            position = ""
+                    except (InvalidOperation, ValueError):
+                        position = ""
+                    names = project_names(
+                        item,
+                        (
+                            ("name", "und", "original"),
+                            ("name_cn", "zh-Hans", "primary"),
+                        ),
+                    )
+                    related(
+                        row,
+                        "bangumi_episode",
+                        episode,
+                        _EPISODE_TYPES.get(code, "has_other"),
+                        f"episode.type.{code}",
+                        position=position,
+                        names=names,
+                    )
+                else:
+                    target = positive_id(item.get("related_subject_id"))
+                    code = item.get("relation_type")
+                    if (
+                        target in rows
+                        and target != parent
+                        and type(code) is int
+                        and 0 <= code <= 99999
+                    ):
+                        related(
+                            row,
+                            "bangumi",
+                            target,
+                            f"bangumi_relation_{code}",
+                            "subject-relations.relation_type",
+                        )
 
 
 def fetch_bangumi(client: httpx.Client, url: str, target: Path) -> list[dict]:

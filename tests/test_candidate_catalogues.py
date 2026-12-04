@@ -139,7 +139,13 @@ class CandidateCatalogueTests(unittest.TestCase):
 
     @patch.dict("os.environ", {"MAPPINGS_PROXER_API_KEY": "fixture"}, clear=True)
     @patch("anime_mapping_db.collectors.crawler_policy.PacedClient._pace")
-    def test_proxer_deduplicates_anime(self, _pace):
+    @patch("anime_mapping_db.collectors.proxer.SUSPENDED_IMPORTERS", frozenset())
+    @patch("anime_mapping_db.collectors._public_http.load_policy")
+    def test_proxer_deduplicates_anime(self, policy, _pace):
+        from dataclasses import replace
+        from anime_mapping_db.collectors.crawler_policy import load_policy
+
+        policy.return_value = replace(load_policy("titles_proxer"), enabled=True)
         with self.client(
             lambda r: httpx.Response(
                 200,

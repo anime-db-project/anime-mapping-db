@@ -18,6 +18,12 @@ from anime_mapping_db.ambiguity import build_ambiguity_index
 from anime_mapping_db.collectors.allanime import download_allanime
 from anime_mapping_db.collectors.animeon import download_animeon
 from anime_mapping_db.title_names import create_title_names, write_title_names
+from anime_mapping_db.work_catalogue import (
+    create_work_tables,
+    write_work_catalogue,
+    import_existing_structure,
+    create_work_views,
+)
 from anime_mapping_db.title_urls import create_url_tables, write_title_urls
 from anime_mapping_db.manual_urls import load_manual_urls
 from anime_mapping_db.source_links import refresh_automatic_source_links
@@ -751,6 +757,7 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
 
             conn, prior = builder.conn, db_path
             create_title_names(conn)
+            create_work_tables(conn)
             create_url_tables(conn)
             load_manual_urls(conn)
             create_catalogue_tables(conn)
@@ -793,6 +800,14 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
                     item[0] if item else None,
                     prior if snapshot_dir is None else None,
                 )
+                write_work_catalogue(
+                    conn,
+                    spec.importer,
+                    spec.name,
+                    item[0] if item else None,
+                    prior if snapshot_dir is None else None,
+                )
+            import_existing_structure(conn)
             refresh_automatic_source_links(conn)
             wikidata_item = staged.get(WIKIDATA_DATASET)
             write_wikidata_references(
@@ -869,6 +884,17 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
             )
             phase_started = time.monotonic()
 
+            from anime_mapping_db.work_matching import promote_independent_catalogues
+
+            independent_stats = promote_independent_catalogues(
+                builder, built_at=checked_at
+            )
+            if independent_stats is not None:
+                stats = independent_stats
+                retain_evidence_ids(builder.conn, builder.evidence_conn)
+                finalize_registry(builder.conn, runtime=True)
+                builder.conn.commit()
+
             # Scope claims explain existing blocked routes; they must never
             # change accepted edges, conflicts, overrides or AMDB assignments.
             ambiguity = build_ambiguity_index(
@@ -911,6 +937,15 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
         from anime_mapping_db.language_inference import infer_title_languages
 
         with closing(sqlite3.connect(new_path)) as language_conn:
+            create_work_views(language_conn)
+            from anime_mapping_db.franchise_groups import (
+                materialize_franchise_groups,
+                create_franchise_group_views,
+            )
+
+            franchise_stats = materialize_franchise_groups(language_conn, db_path)
+            create_franchise_group_views(language_conn)
+            logging.info("Franchise groups: %s", franchise_stats)
             inferred = infer_title_languages(language_conn)
             language_conn.commit()
         logging.info("Inferred title languages: %s", inferred)

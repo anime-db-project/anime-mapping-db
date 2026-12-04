@@ -34,7 +34,7 @@ def flat_file_record(group_id, message_id, filename):
     key = hashlib.sha256(f"{group_id}:{normalized}:{season or 0}".encode()).hexdigest()[
         :32
     ]
-    return {
+    row = {
         "id": f"{group_id}:{key}",
         "title_names": project_names(
             {"filename_title": name}, (("filename_title", "und", "primary"),)
@@ -44,6 +44,17 @@ def flat_file_record(group_id, message_id, filename):
         },
         "last_message_id": message_id,
     }
+    from anime_mapping_db.work_catalogue import related
+
+    related(
+        row,
+        "dublyazhnaya_telegram_message",
+        f"{group_id}:{message_id}",
+        "has_message",
+        "filename.episode",
+        position=f"S{season}E{episode}" if season is not None else str(episode),
+    )
+    return row
 
 
 def merge_flat(previous, fresh):
@@ -59,6 +70,10 @@ def merge_flat(previous, fresh):
         key = "dublyazhnaya_telegram_message"
         refs = old.setdefault("external_references", {}).setdefault(key, [])
         refs[:] = sorted(set(refs + r["external_references"][key]))
+        claims = old.setdefault("work_relations", [])
+        for claim in r.get("work_relations", []):
+            if claim not in claims:
+                claims.append(claim)
     return list(rows.values())
 
 

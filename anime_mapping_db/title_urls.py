@@ -51,6 +51,7 @@ _CARD_PATHS = {
     "monoschinos.st": ("monoschinos", r"/anime/([A-Za-z0-9_][A-Za-z0-9_-]{0,240})/?"),
     "voiranime.cx": ("voiranime", r"/anime/([A-Za-z0-9_][A-Za-z0-9_-]{0,240})/?"),
     "proxer.me": ("proxer", r"/info/([1-9]\d*)/?"),
+    "bgm.tv": ("bangumi_episode", r"/ep/([1-9][0-9]*)/?"),
     "animeyard.org": (
         "animeyard",
         r"/(?:[A-Za-z0-9_-]+/)+([1-9]\d*)-[A-Za-z0-9_-]+\.html",

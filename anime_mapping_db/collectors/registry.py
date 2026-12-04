@@ -6,6 +6,7 @@ from anime_mapping_db.collectors import (
     an1me,
     anidb,
     anilist,
+    aniliberty,
     animeav1,
     animego,
     animeone,
@@ -44,6 +45,9 @@ from anime_mapping_db.collectors import (
 )
 
 TITLE_COLLECTORS = {
+    "titles_aniliberty_franchises": SimpleNamespace(
+        fetch_titles=aniliberty.fetch_franchise_titles
+    ),
     "titles_dublyazhnaya": dublyazhnaya,
     "titles_onwave_telegram": onwave_telegram,
     "titles_dublyazhnaya_telegram": dublyazhnaya_telegram,

@@ -36,6 +36,18 @@ COMMON = (
     "source_registry",
 )
 CATEGORIES = {
+    "works": (
+        "work_relation_claims",
+        "work_resource_claims",
+        "work_match_facts",
+        "work_entity_names",
+        "franchises",
+        "franchise_members",
+        "franchise_group_assignments",
+        "franchise_groups",
+        "franchise_group_members",
+        "work_relation_anchors",
+    ),
     "core": (
         "edges",
         "conflicts",
@@ -72,6 +84,7 @@ CATEGORIES = {
         "title_catalogue_ids",
         "identifier_provenance",
         "typed_identifier_registry",
+        "unmatched_catalogue",
     ),
 }
 EVIDENCE = (
@@ -86,6 +99,8 @@ NUMERIC = {
     "id",
     "entity_id",
     "anchor_id",
+    "target_anchor_id",
+    "source_franchises",
     "node_id",
     "a_node",
     "b_node",
