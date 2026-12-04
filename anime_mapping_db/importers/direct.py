@@ -193,7 +193,13 @@ _URL_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("mal", re.compile(r"myanimelist\.net/anime/(\d+)", re.I)),
     ("kitsu", re.compile(r"kitsu\.(?:app|io)/anime/([^/?#]+)", re.I)),
     ("animeplanet", re.compile(r"anime-planet\.com/anime/([^/?#]+)", re.I)),
-    ("anisearch", re.compile(r"anisearch\.com/anime/(\d+)", re.I)),
+    (
+        "anisearch",
+        re.compile(
+            r"anisearch\.(?:com|de|fr|it|es|jp)/anime/([1-9][0-9]*)(?:,[A-Za-z0-9][A-Za-z0-9_-]{0,240})?",
+            re.I,
+        ),
+    ),
     (
         "ann",
         re.compile(r"animenewsnetwork\.com/encyclopedia/anime\.php\?id=(\d+)", re.I),

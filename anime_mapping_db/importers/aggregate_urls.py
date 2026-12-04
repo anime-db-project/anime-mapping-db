@@ -30,7 +30,14 @@ _PATTERNS = {
     "kitsu.app": ("kitsu", r"/anime/([1-9][0-9]*)/?"),
     "kitsu.io": ("kitsu", r"/anime/([1-9][0-9]*)/?"),
     "anime-planet.com": ("animeplanet", r"/anime/([a-z0-9][a-z0-9_-]*)/?"),
-    "anisearch.com": ("anisearch", r"/anime/([1-9][0-9]*)/?"),
+    **{
+        host: (
+            "anisearch",
+            r"/anime/([1-9][0-9]*)(?:,[A-Za-z0-9][A-Za-z0-9_-]{0,240})?/?",
+        )
+        for tld in ("com", "de", "fr", "it", "es", "jp")
+        for host in (f"anisearch.{tld}", f"www.anisearch.{tld}")
+    },
     "livechart.me": ("livechart", r"/anime/([1-9][0-9]*)/?"),
     "simkl.com": ("simkl", r"/anime/([1-9][0-9]*)/?"),
     "animecountdown.com": ("animecountdown", r"/([1-9][0-9]*)/?"),

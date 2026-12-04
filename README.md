@@ -779,7 +779,7 @@ explicit opt-in for AMDB-wide generated fallbacks. No generated link adds a
 mapping edge, identity, or observed URL claim. The config hash is part of the
 release URL profile, so manual edits invalidate the release fingerprint.
 
-Source resources are stored independently of title URLs in `source_links` and `source_link_evidence`. A source may have multiple primary or additional websites, channels, API endpoints, documentation and other resources. `URLResolver.source_links(source, link_type=None, primary_only=False)` returns typed links with access type and manual/automatic/hybrid provenance; `source_link_evidence(source)` returns individual evidence claims. Publicly advertised invitations are curated manually, not taken from private sessions. Automatic claims use observed title origins and configured source endpoints, without additional network requests. These links do not establish ID equivalence.
+Source resources are stored independently of title URLs in `source_links` and `source_link_evidence`. A source may have multiple primary or additional websites, channels, API endpoints, documentation and other resources. `URLResolver.source_links(source, link_type=None, primary_only=False, language=None)` returns typed links with access type and manual/automatic/hybrid provenance; `source_link_evidence(source)` returns individual evidence claims. Publicly advertised invitations are curated manually, not taken from private sessions. Automatic claims use observed title origins and configured source endpoints, without additional network requests. These links do not establish ID equivalence.
 
 </details>
 

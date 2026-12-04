@@ -444,13 +444,50 @@
           "url": "https://www.anisearch.com",
           "kind": "official",
           "preferred": true,
-          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path",
+          "language": "en"
         },
         {
           "url": "https://anisearch.com",
           "kind": "official",
           "preferred": false,
-          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+          "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path",
+          "language": "en"
+        },
+        {
+          "url": "https://www.anisearch.de",
+          "kind": "official",
+          "preferred": false,
+          "language": "de",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "url": "https://www.anisearch.fr",
+          "kind": "official",
+          "preferred": false,
+          "language": "fr",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "url": "https://www.anisearch.it",
+          "kind": "official",
+          "preferred": false,
+          "language": "it",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "url": "https://www.anisearch.es",
+          "kind": "official",
+          "preferred": false,
+          "language": "es",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "url": "https://www.anisearch.jp",
+          "kind": "official",
+          "preferred": false,
+          "language": "ja",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
         }
       ],
       "templates": [
@@ -465,8 +502,39 @@
           "path": "/anime/{id}",
           "id_pattern": "[1-9][0-9]*",
           "evidence": "Released v2026.11.30.60: observed URL or Wikidata P1630; reviewed path"
+        },
+        {
+          "origin": "https://www.anisearch.de",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "origin": "https://www.anisearch.fr",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "origin": "https://www.anisearch.it",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "origin": "https://www.anisearch.es",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
+        },
+        {
+          "origin": "https://www.anisearch.jp",
+          "path": "/anime/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "2026-12-05: official hreflang, HTML language and /anime/3633 redirect verified; Wikidata P12477"
         }
-      ]
+      ],
+      "note": "Six official language editions share numeric anime IDs; English remains the default. Locale affects presentation, not identity."
     },
     "anison": {
       "origins": [],
@@ -2781,7 +2849,7 @@
         "url": "https://www.anisearch.com/faq/contact",
         "primary": true,
         "label": "",
-        "language": "und",
+        "language": "en",
         "access": "public",
         "evidence": "https://www.anisearch.com"
       },
@@ -2790,7 +2858,7 @@
         "url": "https://www.anisearch.com/faq/support",
         "primary": true,
         "label": "",
-        "language": "und",
+        "language": "en",
         "access": "public",
         "evidence": "https://www.anisearch.com"
       },
@@ -2799,7 +2867,7 @@
         "url": "https://www.anisearch.com/faq",
         "primary": true,
         "label": "",
-        "language": "und",
+        "language": "en",
         "access": "public",
         "evidence": "https://www.anisearch.com"
       }

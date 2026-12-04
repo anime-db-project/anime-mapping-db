@@ -194,6 +194,7 @@ def load_source_links(conn, config):
                         "type": kinds[origin["kind"]],
                         "url": origin["url"],
                         "primary": origin["preferred"],
+                        "language": origin.get("language", "und"),
                         "evidence": origin["evidence"],
                     },
                     "manual",

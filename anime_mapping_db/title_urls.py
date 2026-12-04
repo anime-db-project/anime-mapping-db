@@ -517,7 +517,24 @@ class URLResolver(ReadSessionMixin):
             (provider, str(external_id)),
         )
 
-    def generated_urls(self, provider: str, external_id: str) -> list[dict]:
+    def _localized_rows(self, provider: str, rows: list[dict], language: str | None):
+        if language is None:
+            return rows
+        origins = {
+            (urlsplit(row["url"]).scheme, urlsplit(row["url"]).netloc)
+            for row in self.source_links(provider, language=language)
+            if row["link_type"] in {"website", "alternative", "mirror", "legacy"}
+            and urlsplit(row["url"]).path in ("", "/")
+        }
+        return [
+            row
+            for row in rows
+            if (urlsplit(row["url"]).scheme, urlsplit(row["url"]).netloc) in origins
+        ]
+
+    def generated_urls(
+        self, provider: str, external_id: str, *, language: str | None = None
+    ) -> list[dict]:
         """Construct only from curated templates for known IDs; not observations."""
         if not self.path.is_file():
             return []
@@ -589,17 +606,24 @@ class URLResolver(ReadSessionMixin):
                             "basis": "generated",
                         }
                     )
-            return result
+            return self._localized_rows(provider, result, language)
 
     def url_for(
-        self, provider: str, external_id: str, *, allow_generated: bool = True
+        self,
+        provider: str,
+        external_id: str,
+        *,
+        allow_generated: bool = True,
+        language: str | None = None,
     ) -> str | None:
         if not self.path.is_file():
             return None
         with self.session():
-            rows = self.urls(provider, external_id)
+            rows = self._localized_rows(
+                provider, self.urls(provider, external_id), language
+            )
             if not rows and allow_generated:
-                rows = self.generated_urls(provider, external_id)
+                rows = self.generated_urls(provider, external_id, language=language)
             return rows[0]["url"] if rows else None
 
     def template_catalogue(self, provider: str) -> list[dict]:
@@ -625,7 +649,12 @@ class URLResolver(ReadSessionMixin):
         )
 
     def source_links(
-        self, source: str, *, link_type: str | None = None, primary_only: bool = False
+        self,
+        source: str,
+        *,
+        link_type: str | None = None,
+        primary_only: bool = False,
+        language: str | None = None,
     ) -> list[dict]:
         from anime_mapping_db.source_links import canonical_source, LINK_TYPES
 
@@ -636,6 +665,11 @@ class URLResolver(ReadSessionMixin):
         if link_type is not None:
             sql += " AND link_type=?"
             args.append(link_type)
+        if language is not None:
+            if not re.fullmatch(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*", language):
+                raise ValueError("Invalid source link language")
+            sql += " AND language=?"
+            args.append(language)
         if primary_only:
             sql += " AND is_primary=1"
         return self._query(sql + " ORDER BY is_primary DESC,link_type,url", args)

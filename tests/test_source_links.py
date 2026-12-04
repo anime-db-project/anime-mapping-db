@@ -193,6 +193,80 @@ class SourceLinksTests(unittest.TestCase):
             )
             self.assertEqual(c.execute("PRAGMA foreign_key_check").fetchall(), [])
 
+    def test_anisearch_language_editions(self):
+        from anime_mapping_db.collectors.title_catalogues import create_catalogue_tables
+        from anime_mapping_db.importers.aggregate_urls import parse_id
+        from anime_mapping_db.importers.direct import _ids_from_source_urls
+        from anime_mapping_db.title_urls import parse_card_id
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "localized.db"
+            with closing(sqlite3.connect(db)) as c:
+                create_url_tables(c)
+                create_catalogue_tables(c)
+                load_manual_urls(c)
+                c.execute(
+                    "INSERT INTO title_catalogue_ids VALUES (?,?,?)",
+                    ("anisearch", "3633", "fixture"),
+                )
+                c.commit()
+            r = URLResolver(db)
+            self.assertEqual(r.source_url("anisearch"), "https://www.anisearch.com")
+            self.assertEqual(
+                r.url_for("anisearch", "3633"), "https://www.anisearch.com/anime/3633"
+            )
+            for language, tld in (
+                ("en", "com"),
+                ("de", "de"),
+                ("es", "es"),
+                ("fr", "fr"),
+                ("it", "it"),
+                ("ja", "jp"),
+            ):
+                origin = f"https://www.anisearch.{tld}"
+                address = origin + "/anime/3633"
+                card = address + ",death-note"
+                with self.subTest(language=language):
+                    self.assertIn(
+                        origin,
+                        [
+                            x["url"]
+                            for x in r.source_links(
+                                "anisearch", link_type="website", language=language
+                            )
+                        ],
+                    )
+                    self.assertEqual(parse_id(card), ("anisearch", "3633"))
+                    self.assertEqual(parse_card_id(card), ("anisearch", "3633"))
+                    self.assertEqual(
+                        _ids_from_source_urls([card]), {"anisearch": ("3633",)}
+                    )
+                    self.assertIn(
+                        address,
+                        [
+                            x["url"]
+                            for x in r.generated_urls(
+                                "anisearch", "3633", language=language
+                            )
+                        ],
+                    )
+                    self.assertIn(
+                        r.url_for("anisearch", "3633", language=language),
+                        [address, address.replace("www.", "")],
+                    )
+            self.assertEqual(r.generated_urls("anisearch", "999999", language="de"), [])
+            self.assertIsNone(r.url_for("anisearch", "3633", language="ru"))
+            self.assertIsNone(
+                r.url_for("anisearch", "3633", language="de", allow_generated=False)
+            )
+            for bad in (
+                "https://anisearch.de.example.com/anime/3633",
+                "https://www.anisearch.de/manga/3633",
+                "https://www.anisearch.de/anime/3633/episodes",
+            ):
+                self.assertIsNone(parse_id(bad))
+                self.assertIsNone(parse_card_id(bad))
+
     def test_empty_legacy_database(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "old.db"
