@@ -9,7 +9,8 @@ from __future__ import annotations
 import sqlite3
 
 # Only explicitly known representations are classified as slugs.
-SLUG_KEYS = frozenset({
+SLUG_KEYS = frozenset(
+    {
     "animeon_slug",
     "animego_slug",
     "animevost_slug",
@@ -17,17 +18,27 @@ SLUG_KEYS = frozenset({
     "animethemes_slug",
     "hikka",
     "bsto_series",
-})
-ALIAS_ONLY_KEYS = SLUG_KEYS - {"hikka", "bsto_series"}
+    "kaize",
+    "nautiljon",
+    "yummyani",
+    "letterboxd_slug",
+    }
+)
+ALIAS_ONLY_KEYS = frozenset(
+    {"animeon_slug", "animego_slug", "animevost_slug", "aniliberty_slug", "animethemes_slug"}
+)
+SPECIAL_KINDS = {
+    "bsto_season": "season_key",
+    "letterboxd_lid": "lid",
+    "letterboxd_uid": "uid",
+    "amazon_prime_video_asin": "asin",
+}
 
 
 def descriptor(key: str, source: str, scope: str) -> tuple[str, str, str]:
     if scope in {"slug", "title_slug"}:
         scope = "title"
-    kind = (
-        "slug" if key in SLUG_KEYS else
-        "season_key" if key == "bsto_season" else "id"
-    )
+    kind = "slug" if key in SLUG_KEYS else SPECIAL_KINDS.get(key, "id")
     return source, scope, kind
 
 
@@ -195,12 +206,31 @@ def create_source_views(conn: sqlite3.Connection) -> None:
             JOIN source_identifier_types a ON a.legacy_namespace=x.namespace
             JOIN source_identifier_types c ON c.legacy_namespace=x.canonical_provider
         """)
+    if _exists(conn, "source_references"):
+        conn.execute("""
+            CREATE VIEW IF NOT EXISTS typed_source_references AS
+            SELECT a.namespace AS source_namespace, a.entity_type AS source_entity_type,
+                a.id_type AS source_id_type, r.source_id,
+                b.namespace AS target_namespace, b.entity_type AS target_entity_type,
+                b.id_type AS target_id_type, r.target_id, r.relation_scope
+            FROM source_references r
+            JOIN source_identifier_types a ON a.legacy_namespace=r.source_provider
+            JOIN source_identifier_types b ON b.legacy_namespace=r.target_provider
+        """)
+    if _exists(conn, "identifier_labels"):
+        conn.execute("""
+            CREATE VIEW IF NOT EXISTS typed_identifier_labels AS
+            SELECT t.namespace,t.entity_type,t.id_type,l.external_id AS value,
+                l.label,l.dataset
+            FROM identifier_labels l
+            JOIN source_identifier_types t ON t.legacy_namespace=l.namespace
+        """)
     if _exists(conn, "title_catalogue_ids") and _exists(conn, "nodes"):
         conn.execute("""
             CREATE VIEW IF NOT EXISTS typed_identifier_registry AS
             SELECT DISTINCT t.namespace,t.entity_type,t.id_type,i.external_id AS value
             FROM (
                 SELECT provider,external_id FROM title_catalogue_ids
-                UNION SELECT provider,external_id FROM nodes
+                UNION ALL SELECT provider,external_id FROM nodes
             ) i JOIN source_identifier_types t ON t.legacy_namespace=i.provider
         """)
