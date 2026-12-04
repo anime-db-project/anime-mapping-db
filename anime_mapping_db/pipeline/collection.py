@@ -45,6 +45,7 @@ def _due(spec: MappingSourceSpec, old: dict, now: datetime) -> bool:
         "missing_api_key",
         "permission_not_confirmed",
         "missing_source_url",
+        "source_suspended",
     }:
         return True
     if not old or not spec.collection_interval_hours:
@@ -166,6 +167,7 @@ def assemble(
             "missing_api_key",
             "permission_not_confirmed",
             "missing_source_url",
+            "source_suspended",
         }:
             raise ValueError(f"Invalid collection status for {spec.name}")
         fresh = load_snapshot(part, (replace(spec, required=False),)).get(spec.name)
@@ -177,6 +179,7 @@ def assemble(
                 "missing_api_key",
                 "permission_not_confirmed",
                 "missing_source_url",
+                "source_suspended",
             }
         ):
             raise ValueError(f"Collection report disagrees with data: {spec.name}")
@@ -193,6 +196,7 @@ def assemble(
             "missing_api_key",
             "permission_not_confirmed",
             "missing_source_url",
+            "source_suspended",
         }:
             selected = old
             reason = status
@@ -240,6 +244,7 @@ def assemble(
                         "missing_api_key",
                         "permission_not_confirmed",
                         "missing_source_url",
+                        "source_suspended",
                     }
                     else report["checked_at"]
                 ),

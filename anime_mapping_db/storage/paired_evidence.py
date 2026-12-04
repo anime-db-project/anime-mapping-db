@@ -45,6 +45,7 @@ SHARED_OBJECTS = (
     "work_resource_claims",
     "work_match_facts",
     "work_entity_names",
+    "franchise_group_assignments",
 )
 PAIR_TABLES = ("metadata", "datasets", "evidence_groups", "records", "record_nodes")
 SHARED_VIEWS = (
@@ -60,6 +61,8 @@ SHARED_VIEWS = (
     "source_link_evidence",
     "franchises",
     "franchise_members",
+    "franchise_groups",
+    "franchise_group_members",
     "work_relation_anchors",
     "unmatched_catalogue",
     "manual_source_urls",

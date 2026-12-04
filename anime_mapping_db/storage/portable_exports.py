@@ -43,6 +43,9 @@ CATEGORIES = {
         "work_entity_names",
         "franchises",
         "franchise_members",
+        "franchise_group_assignments",
+        "franchise_groups",
+        "franchise_group_members",
         "work_relation_anchors",
     ),
     "core": (
@@ -97,6 +100,7 @@ NUMERIC = {
     "entity_id",
     "anchor_id",
     "target_anchor_id",
+    "source_franchises",
     "node_id",
     "a_node",
     "b_node",

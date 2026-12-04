@@ -29,6 +29,8 @@ VIEWS = ("franchises", "franchise_members", "work_relation_anchors")
 RELATIONS = frozenset(
     {
         "has_member",
+        "has_membership",
+        "membership_release",
         "has_season",
         "has_episode",
         "has_special",
@@ -199,6 +201,7 @@ def related(
     reverse=False,
     names=None,
     links=None,
+    membership=None,
 ):
     claim = {
         "provider": provider,
@@ -214,6 +217,9 @@ def related(
         claim["names"] = names
     if links:
         claim["links"] = links
+    if membership is not None:
+        mp, mid = _identity(*membership)
+        claim["membership"] = {"provider": mp, "id": mid}
     _identity(provider, claim["id"])
     _relation(relation)
     _field(field)
@@ -279,6 +285,7 @@ def write_work_catalogue(conn, importer, dataset, path, previous_db=None):
         "titles_bangumi",
         "animeon",
         "titles_dublyazhnaya_telegram",
+        "titles_aniliberty_franchises",
     }:
         return
     if path is None:
@@ -302,10 +309,14 @@ def write_work_catalogue(conn, importer, dataset, path, previous_db=None):
         raise ValueError("Invalid work catalogue snapshot")
     for row in rows:
         # Legacy native snapshots may have no work claims at all.
-        if not any(k in row for k in ("work_relations", "work_links", "match_facts")):
+        if not any(
+            k in row
+            for k in ("work_relations", "work_links", "match_facts", "entity_names")
+        ):
             continue
         subject = _identity(provider, str(row["id"]))
         _resources(conn, *subject, dataset, row.get("work_links", []))
+        _names(conn, *subject, dataset, importer, row.get("entity_names", []))
         facts = row.get("match_facts")
         if facts:
             try:
@@ -347,6 +358,35 @@ def write_work_catalogue(conn, importer, dataset, path, previous_db=None):
                     _field(claim["field"]),
                 ),
             )
+            if membership := claim.get("membership"):
+                if claim["relation"] != "has_member":
+                    raise ValueError(
+                        "Membership identity requires a franchise relation"
+                    )
+                middle = _identity(membership["provider"], membership["id"])
+                if middle in (left, right):
+                    raise ValueError("Invalid franchise membership identity")
+                conn.executemany(
+                    "INSERT OR IGNORE INTO work_relation_claims VALUES(?,?,?,?,?,?,?,?)",
+                    (
+                        (
+                            *left,
+                            "has_membership",
+                            *middle,
+                            _position(claim.get("position")),
+                            dataset,
+                            _field(claim["field"]),
+                        ),
+                        (
+                            *middle,
+                            "membership_release",
+                            *right,
+                            "",
+                            dataset,
+                            _field(claim["field"]),
+                        ),
+                    ),
+                )
             _names(conn, *target, dataset, importer, claim.get("names", []))
             _resources(conn, *target, dataset, claim.get("links", []))
 
@@ -430,7 +470,9 @@ def create_work_views(conn):
     conn.executescript("""
         CREATE VIEW IF NOT EXISTS franchises AS
             SELECT DISTINCT 'franchise:'||provider||':'||external_id AS franchise_key,
-                provider,external_id FROM work_relation_claims WHERE relation='has_member';
+                provider,external_id FROM work_relation_claims WHERE relation='has_member'
+            UNION SELECT DISTINCT 'franchise:'||provider||':'||external_id,provider,external_id
+            FROM work_entity_names WHERE provider IN ('animeon_franchise','aniliberty_franchise');
         CREATE VIEW IF NOT EXISTS franchise_members AS
             SELECT DISTINCT 'franchise:'||w.provider||':'||w.external_id AS franchise_key,
                 w.provider AS franchise_provider,w.external_id AS franchise_id,
@@ -532,6 +574,30 @@ class WorkResolver(ReadSessionMixin):
                )
             ORDER BY f.franchise_key""",
             (provider, str(external_id), provider, str(external_id)),
+        )
+
+    def franchise_group(self, franchise_key):
+        """Resolve a source-native franchise key or any of its stable seeds."""
+        rows = self._query(
+            "SELECT group_id FROM franchise_group_assignments "
+            "WHERE franchise_key=? OR native_group_id=?",
+            (franchise_key, franchise_key),
+        )
+        return rows[0]["group_id"] if rows else None
+
+    def group_franchises(self, group_id):
+        group_id = self.franchise_group(group_id) or group_id
+        return self._query(
+            "SELECT * FROM franchise_group_assignments WHERE group_id=? ORDER BY franchise_key",
+            (group_id,),
+        )
+
+    def group_members(self, group_id):
+        group_id = self.franchise_group(group_id) or group_id
+        return self._query(
+            "SELECT * FROM franchise_group_members WHERE group_id=? "
+            "ORDER BY anchor_id,provider,external_id,franchise_key,dataset",
+            (group_id,),
         )
 
     def franchise_candidates(self, franchise_key, *, limit=100):

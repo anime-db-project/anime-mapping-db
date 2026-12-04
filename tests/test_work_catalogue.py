@@ -385,6 +385,13 @@ class WorkCatalogueTests(unittest.TestCase):
             materialize_anchor_index(stage, force=True)
             with closing(sqlite3.connect(stage)) as c:
                 create_work_views(c)
+                from anime_mapping_db.franchise_groups import (
+                    materialize_franchise_groups,
+                    create_franchise_group_views,
+                )
+
+                materialize_franchise_groups(c)
+                create_franchise_group_views(c)
                 c.commit()
             compact_runtime_database(stage, full)
             for db in (stage, full):
@@ -469,6 +476,12 @@ class WorkCatalogueTests(unittest.TestCase):
             )
             manifest = create_modules(full, root / "modules")
             self.assertIn("works", manifest["modules"])
+            r = WorkResolver(full)
+            key = r.franchises_for("mal", "1")[0]["franchise_key"]
+            group = r.franchise_group(key)
+            self.assertTrue(group.startswith("amfr:"))
+            self.assertEqual(len(r.group_members(group)), 2)
+
             with open_module(
                 root / "modules/mappings-works.db",
                 root / "modules/mappings-registry.db",

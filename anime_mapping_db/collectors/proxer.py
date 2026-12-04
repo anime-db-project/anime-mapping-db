@@ -5,12 +5,17 @@ from __future__ import annotations
 
 import re
 from anime_mapping_db.collectors._public_http import PublicReader
+from anime_mapping_db.config.sources import SUSPENDED_IMPORTERS
 from anime_mapping_db.title_names import project_names
 
 
 def fetch_proxer(client, url):
     import os
 
+    if "titles_proxer" in SUSPENDED_IMPORTERS:
+        raise ValueError(
+            "Proxer API integration suspended pending upstream replacement"
+        )
     token = os.environ.get("MAPPINGS_PROXER_API_KEY", "").strip()
     if not token:
         raise ValueError("Proxer API key required")
@@ -55,6 +60,10 @@ def fetch_titles(client, url, previous=None, target=None):
 def configure_headers(headers):
     import os
 
+    if "titles_proxer" in SUSPENDED_IMPORTERS:
+        raise ValueError(
+            "Proxer API integration suspended pending upstream replacement"
+        )
     token = os.environ.get("MAPPINGS_PROXER_API_KEY", "").strip()
     if not token:
         raise ValueError("Proxer API key required")

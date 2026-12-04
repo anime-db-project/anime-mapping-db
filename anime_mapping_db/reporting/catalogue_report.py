@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections import defaultdict
+from collections import defaultdict, Counter
 from pathlib import Path
 
 from anime_mapping_db.collectors.malsync_authorized import PROVIDERS
@@ -68,6 +68,16 @@ def catalogue_stats(importer: str, path: Path | None) -> dict | None:
                 for row in rows
                 for v in row.get("external_references", {}).get("bsto_season", [])
             }
+        )
+    if any(row.get("work_relations") for row in rows):
+        extra["work_relation_counts"] = dict(
+            sorted(
+                Counter(
+                    claim["relation"]
+                    for row in rows
+                    for claim in row.get("work_relations", [])
+                ).items()
+            )
         )
     return {
         **extra,

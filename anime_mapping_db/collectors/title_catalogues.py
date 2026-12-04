@@ -80,7 +80,9 @@ def download_catalogue(
 ) -> None:
     provider, expected, _mode = CATALOGUES[importer]
     source = (
-        "SORULY_CHINESE"
+        "ANILIBERTY_FRANCHISES"
+        if importer == "titles_aniliberty_franchises"
+        else "SORULY_CHINESE"
         if importer == "titles_soruly_chinese"
         else "BSTO"
         if importer == "titles_bsto"

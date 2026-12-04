@@ -1,6 +1,11 @@
 """Fixed title catalogue endpoints shared by configuration and collectors."""
 
 CATALOGUES = {
+    "titles_aniliberty_franchises": (
+        "aniliberty_franchise",
+        "https://api.anilibria.app/api/v1/anime/franchises",
+        "paginated",
+    ),
     "titles_dublyazhnaya": (
         "kinopoisk",
         "https://dublyajnaya.studio/projects.json",

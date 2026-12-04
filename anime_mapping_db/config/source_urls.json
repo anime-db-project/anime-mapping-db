@@ -2185,6 +2185,18 @@
       ],
       "templates": [],
       "note": "Source-level origin; native card route not verified"
+    },
+    "aniliberty_franchise_membership": {
+      "origins": [
+        {
+          "url": "https://aniliberty.top",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Known provider homepage"
+        }
+      ],
+      "templates": [],
+      "note": "Explicit UUID of release-to-franchise association; not a title or a public card route."
     }
   },
   "source_links": {

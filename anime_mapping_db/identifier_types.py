@@ -66,6 +66,7 @@ NAMESPACE_TYPES = {
     "bangumi_episode": ("bangumi", "episode", "many"),
     "aniliberty_episode": ("aniliberty", "episode", "many"),
     "aniliberty_franchise": ("aniliberty", "franchise", "many"),
+    "aniliberty_franchise_membership": ("aniliberty", "franchise_membership", "many"),
     "animethemes": ("animethemes", "title", "one"),
     "animethemes_slug": ("animethemes", "slug", "many"),
     "simkl": ("simkl", "title", "one"),

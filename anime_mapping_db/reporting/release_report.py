@@ -58,6 +58,15 @@ def build_report(
                 "SELECT COUNT(*) FROM franchises"
             ).fetchone()[0]
         if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='franchise_groups'"
+        ).fetchone():
+            typed["franchise_group_count"] = conn.execute(
+                "SELECT COUNT(*) FROM franchise_groups"
+            ).fetchone()[0]
+            typed["cross_source_franchise_count"] = conn.execute(
+                "SELECT COUNT(*) FROM franchise_groups WHERE source_franchises>=2"
+            ).fetchone()[0]
+        if conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='title_urls'"
         ).fetchone():
             typed["title_url_claims"] = conn.execute(

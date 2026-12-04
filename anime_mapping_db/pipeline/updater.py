@@ -938,6 +938,14 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
 
         with closing(sqlite3.connect(new_path)) as language_conn:
             create_work_views(language_conn)
+            from anime_mapping_db.franchise_groups import (
+                materialize_franchise_groups,
+                create_franchise_group_views,
+            )
+
+            franchise_stats = materialize_franchise_groups(language_conn, db_path)
+            create_franchise_group_views(language_conn)
+            logging.info("Franchise groups: %s", franchise_stats)
             inferred = infer_title_languages(language_conn)
             language_conn.commit()
         logging.info("Inferred title languages: %s", inferred)
