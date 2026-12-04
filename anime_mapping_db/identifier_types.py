@@ -22,6 +22,7 @@ NAMESPACE_TYPES = {
     "animethemes": ("animethemes", "title", "one"),
     "animethemes_slug": ("animethemes", "slug", "many"),
     "simkl": ("simkl", "title", "one"),
+    "aniliberty": ("aniliberty", "title", "one"),
     "aniliberty_slug": ("aniliberty", "slug", "many"),
     "kodik_material": ("kodik", "material", "many"),
     "animeon_slug": ("animeon", "slug", "many"),
@@ -170,11 +171,46 @@ class IdentifierResolver:
     def _connect(self) -> sqlite3.Connection:
         return sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
 
-    def canonical(self, namespace: str, external_id: str) -> tuple[str, str] | None:
+    def canonical(
+        self,
+        namespace: str,
+        external_id: str,
+        *,
+        entity_type: str | None = None,
+        id_type: str | None = None,
+    ) -> tuple[str, str] | None:
+        from anime_mapping_db.source_identity import descriptors, resolve_typed
+
         if not self.path.is_file():
             return None
         with closing(self._connect()) as conn:
+            types = descriptors(conn)
+            if entity_type is not None or id_type is not None or any(
+                source == namespace for source, _, _ in types.values()
+            ):
+                return resolve_typed(
+                    conn, namespace, external_id,
+                    entity_type=entity_type, id_type=id_type,
+                )
             return canonical_alias(conn, namespace, external_id)
+
+    def identifiers(
+        self,
+        namespace: str,
+        external_id: str,
+        *,
+        entity_type: str | None = None,
+        id_type: str | None = None,
+    ) -> list[dict[str, str]]:
+        from anime_mapping_db.source_identity import identifier_rows
+
+        canonical = self.canonical(
+            namespace, external_id, entity_type=entity_type, id_type=id_type
+        )
+        if canonical is None:
+            return []
+        with closing(self._connect()) as conn:
+            return identifier_rows(conn, canonical)
 
     def aliases(self, namespace: str, external_id: str) -> list[dict]:
         if not self.path.is_file():
