@@ -41,6 +41,23 @@ def build_report(
         typed = {}
         ambiguity = ambiguity_summary(conn)
         if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='work_relation_claims'"
+        ).fetchone():
+            typed["work_relation_counts"] = dict(
+                conn.execute(
+                    "SELECT relation,COUNT(*) FROM work_relation_claims GROUP BY relation"
+                )
+            )
+            typed["work_resource_count"] = conn.execute(
+                "SELECT COUNT(*) FROM work_resource_claims"
+            ).fetchone()[0]
+            typed["work_match_fact_count"] = conn.execute(
+                "SELECT COUNT(*) FROM work_match_facts"
+            ).fetchone()[0]
+            typed["native_franchise_count"] = conn.execute(
+                "SELECT COUNT(*) FROM franchises"
+            ).fetchone()[0]
+        if conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='title_urls'"
         ).fetchone():
             typed["title_url_claims"] = conn.execute(

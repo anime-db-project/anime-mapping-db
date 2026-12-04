@@ -14,6 +14,7 @@ from anime_mapping_db.title_names import (
     project_names,
 )
 
+from anime_mapping_db.work_catalogue import make_facts
 from anime_mapping_db.collectors._title_common import _row, validate_catalogue, _add
 
 
@@ -32,6 +33,18 @@ def project_mal(item: dict) -> dict:
         names.append(name)
     row = _row("mal", item.get("id"), names)
     add_observed(row, "mal", row["id"], item.get("url"), "url")
+    raw_date = item.get("start_date") or ""
+    year = (
+        int(raw_date[:4])
+        if isinstance(raw_date, str)
+        and raw_date[:4].isascii()
+        and raw_date[:4].isdigit()
+        and len(raw_date) >= 4
+        else None
+    )
+    facts = make_facts(year, item.get("media_type"), item.get("num_episodes"))
+    if facts:
+        row["match_facts"] = facts
     return row
 
 
@@ -49,7 +62,7 @@ def fetch_titles(client, url, previous=None, target=None, *, max_pages=None):
                 "ranking_type": "all",
                 "limit": 500,
                 "offset": offset,
-                "fields": "id,title,alternative_titles",
+                "fields": "id,title,alternative_titles,start_date,media_type,num_episodes",
                 "nsfw": "true",
             },
         ).json()

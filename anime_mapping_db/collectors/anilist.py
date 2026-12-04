@@ -14,6 +14,7 @@ from anime_mapping_db.title_names import (
     project_names,
 )
 
+from anime_mapping_db.work_catalogue import make_facts, related, add_resource
 from anime_mapping_db.collectors._title_common import _row, validate_catalogue, _add
 
 
@@ -36,6 +37,45 @@ def project_anilist(item: dict) -> dict:
         if isinstance(link, dict) and (pair := parse_card_id(link.get("url"))):
             if pair[0] != "anilist":
                 add_observed(row, *pair, link["url"], "externalLinks.url")
+    date = item.get("startDate") or {}
+    format = str(item.get("format") or "").lower()
+    facts = make_facts(date.get("year"), format, item.get("episodes"))
+    if facts:
+        row["match_facts"] = facts
+    for edge in (item.get("relations") or {}).get("edges") or []:
+        node = edge.get("node") or {}
+        relation = str(edge.get("relationType") or "").lower()
+        from anime_mapping_db.work_catalogue import RELATIONS
+        from anime_mapping_db.native_ids import positive_id
+
+        if (
+            node.get("type") == "ANIME"
+            and relation in RELATIONS
+            and (target := positive_id(node.get("id")))
+        ):
+            if target != row["id"]:
+                related(row, "anilist", target, relation, "relations.edges")
+    for link in item.get("externalLinks") or []:
+        if not isinstance(link, dict):
+            continue
+        site = str(link.get("site") or "").casefold()
+        kind = (
+            "official_website"
+            if site in {"official site", "official website"}
+            else "wikipedia"
+            if site == "wikipedia"
+            else "social"
+            if link.get("type") == "SOCIAL"
+            else None
+        )
+        if kind:
+            add_resource(
+                row,
+                link.get("url"),
+                kind,
+                "externalLinks.url",
+                link.get("language") or "und",
+            )
     return row
 
 
@@ -47,7 +87,7 @@ def fetch_titles(client, url, previous=None, target=None, *, max_pages=None):
     page = 1
     offset = 0
     while True:
-        query = "query($page:Int!){Page(page:$page,perPage:50){pageInfo{hasNextPage} media(type:ANIME,sort:ID){id idMal siteUrl title{romaji english native} synonyms externalLinks{url}}}}"
+        query = "query($page:Int!){Page(page:$page,perPage:50){pageInfo{hasNextPage} media(type:ANIME,sort:ID){id idMal siteUrl title{romaji english native} synonyms startDate{year} format episodes relations{edges{relationType node{id type}}} externalLinks{url site type language}}}}"
         payload = paced.post(
             url, json={"query": query, "variables": {"page": page}}
         ).json()

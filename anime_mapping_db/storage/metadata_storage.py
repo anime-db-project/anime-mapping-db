@@ -8,6 +8,28 @@ import sqlite3
 # Column groups are independent dictionaries. Never identify a title by its name.
 # Each public view has the original column order, values and provenance.
 _LAYOUTS = {
+    "work_entity_names": (
+        ("identity", ("provider", "external_id")),
+        ("work_name", ("language", "kind", "name", "normalized_name", "source_field")),
+        ("dataset", ("dataset",)),
+    ),
+    "work_relation_claims": (
+        ("identity", ("provider", "external_id")),
+        ("target_identity", ("target_provider", "target_id")),
+        ("work_relation", ("relation", "position", "source_field")),
+        ("dataset", ("dataset",)),
+    ),
+    "work_resource_claims": (
+        ("identity", ("provider", "external_id")),
+        ("work_url", ("url",)),
+        ("work_resource", ("link_type", "language", "source_field")),
+        ("dataset", ("dataset",)),
+    ),
+    "work_match_facts": (
+        ("identity", ("provider", "external_id")),
+        ("work_fact", ("year", "format", "episodes")),
+        ("dataset", ("dataset",)),
+    ),
     "title_url_parts": (
         ("identity", ("provider", "external_id")),
         ("url_origin", ("provider", "scheme", "host")),
@@ -48,6 +70,11 @@ _LAYOUTS = {
     ),
 }
 _DICT_COLUMNS = {
+    "work_name": ("language", "kind", "name", "normalized_name", "source_field"),
+    "work_relation": ("relation", "position", "source_field"),
+    "work_url": ("url",),
+    "work_resource": ("link_type", "language", "source_field"),
+    "work_fact": ("year", "format", "episodes"),
     "url_origin": ("provider", "scheme", "host"),
     "url_path": ("prefix", "suffix", "embedded"),
     "url_provenance": ("dataset", "source_field", "basis"),

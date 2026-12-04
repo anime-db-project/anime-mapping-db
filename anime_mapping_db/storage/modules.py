@@ -28,6 +28,28 @@ SHARED_TABLES = (
     "anchor_lineage",
 )
 MODULES = {
+    "works": (
+        (
+            "metadata_work_relation_dictionary",
+            "metadata_work_url_dictionary",
+            "metadata_work_resource_dictionary",
+            "metadata_work_fact_dictionary",
+            "metadata_work_name_dictionary",
+            "work_relation_claims_packed",
+            "work_resource_claims_packed",
+            "work_match_facts_packed",
+            "work_entity_names_packed",
+        ),
+        (
+            "work_relation_claims",
+            "work_resource_claims",
+            "work_match_facts",
+            "work_entity_names",
+            "franchises",
+            "franchise_members",
+            "work_relation_anchors",
+        ),
+    ),
     "names": (
         (
             "metadata_language_dictionary",
@@ -104,7 +126,12 @@ MODULES = {
             "metadata_catalogue_members",
             "metadata_catalogue_identity_sets",
         ),
-        ("title_catalogue_ids", "identifier_provenance", "typed_identifier_registry"),
+        (
+            "title_catalogue_ids",
+            "identifier_provenance",
+            "typed_identifier_registry",
+            "unmatched_catalogue",
+        ),
     ),
 }
 
@@ -252,7 +279,16 @@ def create_modules(runtime: Path, output: Path, *, executor: Executor | None = N
     """
     runtime, output = map(Path, (runtime, output))
     output.mkdir(parents=True, exist_ok=True)
-    names = ["core", "registry", *MODULES]
+    with closing(_connect(runtime)) as src:
+        categories = tuple(
+            c
+            for c in MODULES
+            if c != "works"
+            or src.execute(
+                "SELECT 1 FROM sqlite_master WHERE name='work_relation_claims'"
+            ).fetchone()
+        )
+    names = ["core", "registry", *categories]
     paths = {name: output / f"mappings-{name}.db" for name in names}
     if any(p.exists() or p.resolve() == runtime.resolve() for p in paths.values()):
         raise ValueError("Module destinations must be new")
@@ -389,7 +425,7 @@ def create_modules(runtime: Path, output: Path, *, executor: Executor | None = N
         if executor is None:
             results["core"] = timed("core", create_core_profile, runtime, paths["core"])
             results["registry"] = timed("registry", build_registry)
-            for category in MODULES:
+            for category in categories:
                 results[category] = timed(
                     category, build_category, category, results["registry"]["sha256"]
                 )
@@ -401,8 +437,8 @@ def create_modules(runtime: Path, output: Path, *, executor: Executor | None = N
             )
             pending.append(core)
             results["registry"] = registry.result()
-            categories = {}
-            for category in MODULES:
+            category_futures = {}
+            for category in categories:
                 future = executor.submit(
                     timed,
                     category,
@@ -411,9 +447,9 @@ def create_modules(runtime: Path, output: Path, *, executor: Executor | None = N
                     results["registry"]["sha256"],
                 )
                 pending.append(future)
-                categories[category] = future
+                category_futures[category] = future
             results["core"] = core.result()
-            for category, future in categories.items():
+            for category, future in category_futures.items():
                 results[category] = future.result()
         return {
             "profile": MODULE_PROFILE,

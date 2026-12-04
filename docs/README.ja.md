@@ -495,3 +495,5 @@ python -m ruff check .
 コードは Apache-2.0 です。生成データには ODbL/DbCL や出典表示義務を含む外部の条件が適用されます。再配布前にライセンス文書を確認してください。 [Apache-2.0](../LICENSE) · [DATA_LICENSE.md](../DATA_LICENSE.md) · [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
 ソースの関連リソースは作品 URL と分けて `source_links` と `source_link_evidence` に格納します。複数の主要・補助サイト、チャンネル、API に対応します。`URLResolver.source_links(source, link_type=None, primary_only=False, language=None)` は種類・アクセス条件・由来を返し、`source_link_evidence(source)` は根拠を返します。公開された招待リンクは手動で確認します。自動情報は観測済みの作品ドメインと設定済みのエンドポイントに由来し、追加リクエストや ID の同一視は行いません。
+
+**フランチャイズと独立データ.** Works（`mappings-works.db` と Registry）はソース固有のフランチャイズ、作品間の関係、エピソード・シーズン・素材の ID、名称、公式リソースを保持します。`franchise:<provider>:<id>` は AMDB 作品を統合しません。`WorkResolver.relations_for_amdb(anchor)`、`franchises_for(provider, id)`、`franchise_members(key)`、`resources(provider, id)`、`names(provider, id)`、`unmatched(provider)` で取得できます。名称とメタデータの一致は候補のみで、自動追加には同じ既存 AMDB グループへの整合した明示的参照が二つ必要です。

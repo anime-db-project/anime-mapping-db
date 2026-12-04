@@ -646,7 +646,7 @@ Evidence record keys use lossless decimal templates when a literal pattern repea
 <details>
 <summary><strong>Modular SQLite and portable exports</strong></summary>
 
-Release builds include compressed Core, Registry, Names, URLs, Catalogues and Provenance modules. Full and Core remain standalone; the four metadata categories share the exact Registry file. Registry stores the complete identity dictionary, source registry, current AMDB membership and anchor history. Catalogue-only IDs are retained even when their AMDB anchor is absent. Integer dictionary keys are release-local; only public anchor IDs and provider/external ID pairs are portable between generations.
+Release builds include compressed Core, Registry, Names, URLs, Catalogues, Provenance and Works modules. Full and Core remain standalone; the metadata categories share the exact Registry file. Registry stores the complete identity dictionary, source registry, current AMDB membership and anchor history. Catalogue-only IDs are retained even when their AMDB anchor is absent. Integer dictionary keys are release-local; only public anchor IDs and provider/external ID pairs are portable between generations.
 
 After decompression, use the matching registry:
 
@@ -780,6 +780,8 @@ mapping edge, identity, or observed URL claim. The config hash is part of the
 release URL profile, so manual edits invalidate the release fingerprint.
 
 Source resources are stored independently of title URLs in `source_links` and `source_link_evidence`. A source may have multiple primary or additional websites, channels, API endpoints, documentation and other resources. `URLResolver.source_links(source, link_type=None, primary_only=False, language=None)` returns typed links with access type and manual/automatic/hybrid provenance; `source_link_evidence(source)` returns individual evidence claims. Publicly advertised invitations are curated manually, not taken from private sessions. Automatic claims use observed title origins and configured source endpoints, without additional network requests. These links do not establish ID equivalence.
+
+**Works and independent matching.** The Works module (`mappings-works.db`, with Registry) stores source-native franchise memberships, title relationships, episode/season/material identifiers, entity names and official resources. A franchise key is scoped to its source (`franchise:<provider>:<id>`); membership does not merge AMDB titles. `WorkResolver.relations_for_amdb(anchor)` returns scoped relationships across accepted title IDs. `WorkResolver.franchises_for(provider, id)`, `franchise_members(key)`, `resources(provider, id)`, `names(provider, id)` and `unmatched(provider)` expose independent observations. Exact name + year + format + episode-count matches are candidates only; automatic graph promotion requires two consistent explicit references to the same existing AMDB component. Cross-source franchise consolidation is not automatic.
 
 </details>
 

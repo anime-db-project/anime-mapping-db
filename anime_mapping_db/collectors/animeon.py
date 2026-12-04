@@ -21,6 +21,7 @@ from anime_mapping_db.collectors.crawler_policy import (
 from anime_mapping_db.database import MappingRecord
 from anime_mapping_db.native_ids import enrich_native_ids, positive_id
 from anime_mapping_db.title_names import project_names
+from anime_mapping_db.work_catalogue import related
 
 URL = "https://api.animeon.cloud/api/anime"
 PAGE_SIZE = 50
@@ -122,6 +123,25 @@ def _project(item: object) -> dict:
     franchise = item.get("franchise")
     if isinstance(franchise, dict) and "id" in franchise:
         row["animeon_franchise"] = _reference("animeon_franchise", franchise["id"])
+    if row.get("animeon_franchise") and isinstance(franchise, dict):
+        names = project_names(
+            franchise,
+            (
+                ("name", "und", "primary"),
+                ("title", "und", "primary"),
+                ("title_orig", "und", "original"),
+            ),
+        )
+        if names:
+            related(
+                row,
+                "animeon_franchise",
+                row["animeon_franchise"],
+                "has_member",
+                "franchise.id",
+                reverse=True,
+                names=names,
+            )
     return row
 
 

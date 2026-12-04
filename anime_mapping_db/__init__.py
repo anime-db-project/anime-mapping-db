@@ -23,6 +23,7 @@ from anime_mapping_db.resolver import MappingResolver
 from anime_mapping_db.title_names import TitleNameResolver
 from anime_mapping_db.title_urls import URLResolver
 from anime_mapping_db.scoped_links import ScopedLinkResolver
+from anime_mapping_db.work_catalogue import WorkResolver
 from anime_mapping_db.storage.paired_evidence import open_evidence
 from anime_mapping_db.storage.modules import open_module
 
@@ -44,6 +45,7 @@ __all__ = [
     "TitleNameResolver",
     "URLResolver",
     "ScopedLinkResolver",
+    "WorkResolver",
     "open_evidence",
     "open_module",
     "format_anchor",

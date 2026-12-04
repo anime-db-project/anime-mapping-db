@@ -13,6 +13,7 @@ from anime_mapping_db.title_names import (
     project_names,
 )
 
+from anime_mapping_db.work_catalogue import make_facts
 from anime_mapping_db.collectors._title_common import (
     language_tag,
     _id,
@@ -62,6 +63,19 @@ def project_kitsu(item: dict, included: dict) -> dict:
         row["external_references"] = {
             key: sorted(values) for key, values in refs.items()
         }
+    raw_date = attrs.get("startDate") or ""
+    year = (
+        int(raw_date[:4])
+        if isinstance(raw_date, str)
+        and raw_date[:4].isascii()
+        and raw_date[:4].isdigit()
+        and len(raw_date) >= 4
+        else None
+    )
+    subtype = str(attrs.get("subtype") or "").lower()
+    facts = make_facts(year, subtype, attrs.get("episodeCount"))
+    if facts:
+        row["match_facts"] = facts
     return row
 
 
@@ -79,7 +93,7 @@ def fetch_titles(client, url, previous=None, target=None, *, max_pages=None):
                 "page[limit]": 20,
                 "page[offset]": offset,
                 "sort": "id",
-                "fields[anime]": "titles,canonicalTitle,abbreviatedTitles,mappings",
+                "fields[anime]": "titles,canonicalTitle,abbreviatedTitles,mappings,startDate,subtype,episodeCount",
                 "include": "mappings",
                 "fields[mappings]": "externalSite,externalId",
             },
