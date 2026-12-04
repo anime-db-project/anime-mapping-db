@@ -576,18 +576,36 @@ class MappingResolver(ReadSessionMixin):
                 )
         return additions
 
-    def resolve_alias(self, namespace: str, external_id: str) -> dict[str, str]:
+    def resolve_alias(
+        self,
+        namespace: str,
+        external_id: str,
+        *,
+        entity_type: str | None = None,
+        id_type: str | None = None,
+    ) -> dict[str, str]:
         """Opt-in direct lookup through one unambiguous canonical alias."""
         from anime_mapping_db.identifier_types import canonical_alias
+        from anime_mapping_db.source_identity import resolve_typed
 
         namespace, external_id = _clean_provider(namespace), _clean_id(external_id)
         if not self.available or not namespace or not external_id:
             return {}
         with self.session():
             with self._read_connection() as conn:
-                canonical = canonical_alias(conn, namespace, external_id)
+                typed = entity_type is not None or id_type is not None
+                if typed:
+                    canonical = resolve_typed(
+                        conn,
+                        namespace,
+                        external_id,
+                        entity_type=entity_type,
+                        id_type=id_type,
+                    )
+                else:
+                    canonical = canonical_alias(conn, namespace, external_id)
             if canonical is None:
-                return self.resolve({namespace: external_id})
+                return {} if typed else self.resolve({namespace: external_id})
             provider, native = canonical
             result = self.resolve({provider: native})
             if (provider, native) != (namespace, external_id):
