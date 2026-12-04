@@ -150,6 +150,63 @@ class ManualURLTests(unittest.TestCase):
                 1,
             )
 
+    def test_telegram_composite_links_for_known_ids(self):
+        from anime_mapping_db.collectors.title_catalogues import create_catalogue_tables
+        from anime_mapping_db.identifier_types import create_identifier_tables
+        from anime_mapping_db.title_names import create_title_names
+
+        with tempfile.TemporaryDirectory() as temporary:
+            db = Path(temporary) / "links.db"
+            with closing(sqlite3.connect(db)) as conn:
+                create_identifier_tables(conn)
+                create_title_names(conn)
+                create_url_tables(conn)
+                create_catalogue_tables(conn)
+                load_manual_urls(conn)
+                conn.executemany(
+                    "INSERT INTO title_catalogue_ids VALUES (?, ?, ?)",
+                    [
+                        ("onwave_telegram_topic", "100:50", "fixture"),
+                        ("onwave_telegram_topic", "100:1", "fixture"),
+                        ("onwave_telegram_topic", "100:0", "fixture"),
+                        ("onwave_telegram_topic", "100:5/6", "fixture"),
+                        ("dublyazhnaya_telegram_message", "200:12", "fixture"),
+                        ("dublyazhnaya_telegram_title", "200:" + "a" * 32, "fixture"),
+                    ],
+                )
+                conn.commit()
+                self.assertEqual(
+                    conn.execute("PRAGMA foreign_key_check").fetchall(), []
+                )
+            resolver = URLResolver(db)
+            self.assertEqual(
+                resolver.url_for("onwave_telegram_topic", "100:50"),
+                "https://t.me/c/100/50",
+            )
+            self.assertEqual(
+                resolver.url_for("dublyazhnaya_telegram_message", "200:12"),
+                "https://t.me/c/200/12",
+            )
+            self.assertEqual(
+                resolver.generated_urls("onwave_telegram_topic", "100:50")[0]["basis"],
+                "generated",
+            )
+            self.assertIsNone(
+                resolver.url_for(
+                    "onwave_telegram_topic", "100:50", allow_generated=False
+                )
+            )
+            self.assertIsNone(resolver.url_for("onwave_telegram_topic", "100:1"))
+            self.assertIsNone(resolver.url_for("onwave_telegram_topic", "100:0"))
+            self.assertIsNone(resolver.url_for("onwave_telegram_topic", "100:5/6"))
+            self.assertIsNone(resolver.url_for("onwave_telegram_topic", "100:999"))
+            self.assertIsNone(
+                resolver.url_for("dublyazhnaya_telegram_title", "200:" + "a" * 32)
+            )
+            self.assertEqual(
+                resolver.urls("dublyazhnaya_telegram_message", "200:12"), []
+            )
+
     def test_packaged_curated_registry_is_valid(self):
         with closing(sqlite3.connect(":memory:")) as conn:
             create_url_tables(conn)

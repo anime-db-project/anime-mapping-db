@@ -564,8 +564,23 @@ class URLResolver(ReadSessionMixin):
             for row in rows:
                 if not re.fullmatch(row["id_pattern"], value):
                     continue
-                url = row["template"].replace("{id}", quote(value, safe=""))
-                if split_public_url(url):
+                # Source-specific composite IDs require a lossless formatter.
+                # All other identifiers keep the existing single-segment escaping.
+                if provider == "onwave_telegram_topic":
+                    from anime_mapping_db.collectors.onwave_telegram import (
+                        format_title_url,
+                    )
+                elif provider == "dublyazhnaya_telegram_message":
+                    from anime_mapping_db.collectors.dublyazhnaya_telegram import (
+                        format_title_url,
+                    )
+                else:
+                    format_title_url = None
+                if format_title_url is not None:
+                    url = format_title_url(provider, row["template"], value)
+                else:
+                    url = row["template"].replace("{id}", quote(value, safe=""))
+                if url and split_public_url(url):
                     result.append(
                         {
                             "url": url,

@@ -111,3 +111,14 @@ async def fetch_group(previous):
 
 def fetch_titles(client, url, previous=None, target=None):
     return run_telegram(fetch_group(previous))
+
+
+def format_title_url(provider, template, value):
+    if provider != "dublyazhnaya_telegram_message" or template != "https://t.me/c/{id}":
+        return None
+    if not re.fullmatch(r"[1-9][0-9]*:[1-9][0-9]*", value):
+        return None
+    group, message = value.split(":")
+    if not (True):
+        return None
+    return f"https://t.me/c/{group}/{message}"

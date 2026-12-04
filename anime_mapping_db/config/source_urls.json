@@ -1682,8 +1682,15 @@
           "evidence": "Telegram public platform origin; not an individual group address"
         }
       ],
-      "templates": [],
-      "note": "Private group metadata; do not generate or publish group, topic or message URLs from this registry"
+      "templates": [
+        {
+          "origin": "https://t.me",
+          "path": "/c/{id}",
+          "id_pattern": "[1-9][0-9]*:[1-9][0-9]*",
+          "evidence": "https://core.telegram.org/api/links#message-links"
+        }
+      ],
+      "note": "Stored group_id:message_id (topic ID for OnWave) is rendered as group_id/message_id. Private message links are not invitations; access still requires Telegram authorization."
     },
     "dublyazhnaya_telegram_title": {
       "origins": [
@@ -1695,7 +1702,7 @@
         }
       ],
       "templates": [],
-      "note": "Private group metadata; do not generate or publish group, topic or message URLs from this registry"
+      "note": "Derived title grouping key has no direct Telegram message URL; use its scoped message references."
     },
     "dublyazhnaya_telegram_message": {
       "origins": [
@@ -1706,8 +1713,15 @@
           "evidence": "Telegram public platform origin; not an individual group address"
         }
       ],
-      "templates": [],
-      "note": "Private group metadata; do not generate or publish group, topic or message URLs from this registry"
+      "templates": [
+        {
+          "origin": "https://t.me",
+          "path": "/c/{id}",
+          "id_pattern": "[1-9][0-9]*:[1-9][0-9]*",
+          "evidence": "https://core.telegram.org/api/links#message-links"
+        }
+      ],
+      "note": "Stored group_id:message_id (topic ID for OnWave) is rendered as group_id/message_id. Private message links are not invitations; access still requires Telegram authorization."
     },
     "aniyan": {
       "origins": [

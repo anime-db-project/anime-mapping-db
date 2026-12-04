@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 
 from anime_mapping_db.title_names import clean_name, project_names
 from anime_mapping_db.collectors._telegram_transport import telegram_group, run_telegram
@@ -70,3 +72,14 @@ async def fetch_group():
 
 def fetch_titles(client, url, previous=None, target=None):
     return run_telegram(fetch_group())
+
+
+def format_title_url(provider, template, value):
+    if provider != "onwave_telegram_topic" or template != "https://t.me/c/{id}":
+        return None
+    if not re.fullmatch(r"[1-9][0-9]*:[1-9][0-9]*", value):
+        return None
+    group, message = value.split(":")
+    if not (int(message) > 1):
+        return None
+    return f"https://t.me/c/{group}/{message}"
