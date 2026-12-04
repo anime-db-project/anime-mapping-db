@@ -100,7 +100,7 @@ MODULES = {
             "metadata_catalogue_members",
             "metadata_catalogue_identity_sets",
         ),
-        ("title_catalogue_ids", "identifier_provenance"),
+        ("title_catalogue_ids", "identifier_provenance", "typed_identifier_registry"),
     ),
 }
 
