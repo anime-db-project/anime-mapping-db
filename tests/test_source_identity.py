@@ -82,7 +82,9 @@ class SourceIdentityTests(unittest.TestCase):
                     [("title", "id", "123"), ("title", "slug", "123")],
                 )
                 self.assertEqual(
-                    conn.execute("SELECT COUNT(*) FROM typed_identifier_aliases").fetchone(),
+                    conn.execute(
+                        "SELECT COUNT(*) FROM typed_identifier_aliases"
+                    ).fetchone(),
                     (4,),
                 )
                 self.assertEqual(
