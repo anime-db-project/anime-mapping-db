@@ -11,21 +11,27 @@ import sqlite3
 # Only explicitly known representations are classified as slugs.
 SLUG_KEYS = frozenset(
     {
-    "animeon_slug",
-    "animego_slug",
-    "animevost_slug",
-    "aniliberty_slug",
-    "animethemes_slug",
-    "hikka",
-    "bsto_series",
-    "kaize",
-    "nautiljon",
-    "yummyani",
-    "letterboxd_slug",
+        "animeon_slug",
+        "animego_slug",
+        "animevost_slug",
+        "aniliberty_slug",
+        "animethemes_slug",
+        "hikka",
+        "bsto_series",
+        "kaize",
+        "nautiljon",
+        "yummyani",
+        "letterboxd_slug",
     }
 )
 ALIAS_ONLY_KEYS = frozenset(
-    {"animeon_slug", "animego_slug", "animevost_slug", "aniliberty_slug", "animethemes_slug"}
+    {
+        "animeon_slug",
+        "animego_slug",
+        "animevost_slug",
+        "aniliberty_slug",
+        "animethemes_slug",
+    }
 )
 SPECIAL_KINDS = {
     "bsto_season": "season_key",
@@ -43,10 +49,13 @@ def descriptor(key: str, source: str, scope: str) -> tuple[str, str, str]:
 
 
 def _exists(conn: sqlite3.Connection, relation: str) -> bool:
-    return conn.execute(
-        "SELECT 1 FROM sqlite_master WHERE name=? AND type IN ('table','view')",
-        (relation,),
-    ).fetchone() is not None
+    return (
+        conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name=? AND type IN ('table','view')",
+            (relation,),
+        ).fetchone()
+        is not None
+    )
 
 
 def descriptors(conn: sqlite3.Connection) -> dict[str, tuple[str, str, str]]:
@@ -60,24 +69,32 @@ def descriptors(conn: sqlite3.Connection) -> dict[str, tuple[str, str, str]]:
         for key, source, scope in conn.execute(
             "SELECT namespace,source,identifier_type FROM identifier_namespaces"
         ):
-            result[key] = descriptor(key, source, scope)
+            result.setdefault(key, descriptor(key, source, scope))
     return result
 
 
 def _known(conn: sqlite3.Connection, key: str, value: str) -> bool:
     for relation, field in (("nodes", "provider"), ("title_catalogue_ids", "provider")):
-        if _exists(conn, relation) and conn.execute(
-            f"SELECT 1 FROM {relation} WHERE {field}=? AND external_id=? LIMIT 1",
-            (key, value),
-        ).fetchone():
+        if (
+            _exists(conn, relation)
+            and conn.execute(
+                f"SELECT 1 FROM {relation} WHERE {field}=? AND external_id=? LIMIT 1",
+                (key, value),
+            ).fetchone()
+        ):
             if relation == "nodes" or key not in ALIAS_ONLY_KEYS:
                 return True
     if key in ALIAS_ONLY_KEYS:
         return False
-    return _exists(conn, "identifier_aliases") and conn.execute(
-        "SELECT 1 FROM identifier_aliases WHERE canonical_provider=? "
-        "AND canonical_id=? LIMIT 1", (key, value),
-    ).fetchone() is not None
+    return (
+        _exists(conn, "identifier_aliases")
+        and conn.execute(
+            "SELECT 1 FROM identifier_aliases WHERE canonical_provider=? "
+            "AND canonical_id=? LIMIT 1",
+            (key, value),
+        ).fetchone()
+        is not None
+    )
 
 
 def resolve_typed(
@@ -101,10 +118,13 @@ def resolve_typed(
         if alias is not None:
             candidates.add(alias)
             continue
-        if _exists(conn, "identifier_aliases") and conn.execute(
-            "SELECT 1 FROM identifier_aliases WHERE namespace=? AND external_id=? LIMIT 1",
-            (key, value),
-        ).fetchone():
+        if (
+            _exists(conn, "identifier_aliases")
+            and conn.execute(
+                "SELECT 1 FROM identifier_aliases WHERE namespace=? AND external_id=? LIMIT 1",
+                (key, value),
+            ).fetchone()
+        ):
             # Includes reused historical slugs and shadowed canonical identifiers.
             return None
         if _known(conn, key, value):
@@ -119,10 +139,15 @@ def identifier_rows(
     types = descriptors(conn)
     key, value = canonical
     source, scope, kind = types.get(key, (key, "legacy_unverified", "id"))
-    rows = [{
-        "namespace": source, "entity_type": scope, "id_type": kind,
-        "value": value, "status": "canonical",
-    }]
+    rows = [
+        {
+            "namespace": source,
+            "entity_type": scope,
+            "id_type": kind,
+            "value": value,
+            "status": "canonical",
+        }
+    ]
     if not _exists(conn, "identifier_aliases"):
         return rows
     for alias_key, alias_value, status, dataset in conn.execute(
@@ -133,11 +158,16 @@ def identifier_rows(
         alias_source, alias_scope, alias_kind = types.get(
             alias_key, (alias_key, "legacy_unverified", "id")
         )
-        rows.append({
-            "namespace": alias_source, "entity_type": alias_scope,
-            "id_type": alias_kind, "value": alias_value, "status": status,
-            "dataset": dataset,
-        })
+        rows.append(
+            {
+                "namespace": alias_source,
+                "entity_type": alias_scope,
+                "id_type": alias_kind,
+                "value": alias_value,
+                "status": status,
+                "dataset": dataset,
+            }
+        )
     return rows
 
 
