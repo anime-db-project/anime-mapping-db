@@ -1884,6 +1884,18 @@
       ],
       "templates": [],
       "note": "Public homepage and title route not independently verified"
+    },
+    "dublyazhnaya": {
+      "origins": [
+        {
+          "url": "https://dublyajnaya.studio",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "https://dublyajnaya.studio/"
+        }
+      ],
+      "templates": [],
+      "note": "Studio portfolio links directly to Kinopoisk; no native title ID or title route exposed."
     }
   },
   "source_links": {
@@ -2098,6 +2110,60 @@
         "language": "ru",
         "access": "invite",
         "evidence": "https://t.me/dublyajnaya"
+      },
+      {
+        "type": "social",
+        "url": "https://vk.com/dublyajnaya",
+        "primary": true,
+        "label": "VK",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://vk.com/dublyajnaya"
+      },
+      {
+        "type": "social",
+        "url": "https://www.tiktok.com/@dublyaznaya",
+        "primary": true,
+        "label": "TikTok",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://www.tiktok.com/@dublyaznaya"
+      },
+      {
+        "type": "social",
+        "url": "https://www.youtube.com/@DublyajnayaOf",
+        "primary": true,
+        "label": "YouTube",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://www.youtube.com/@DublyajnayaOf"
+      },
+      {
+        "type": "social",
+        "url": "https://www.instagram.com/dublyajna/",
+        "primary": true,
+        "label": "Instagram",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://www.instagram.com/dublyajna/"
+      },
+      {
+        "type": "support",
+        "url": "https://boosty.to/dubl",
+        "primary": true,
+        "label": "Boosty",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://boosty.to/dubl"
+      },
+      {
+        "type": "dataset",
+        "url": "https://dublyajnaya.studio/projects.json",
+        "primary": true,
+        "label": "Official studio portfolio",
+        "language": "ru",
+        "access": "public",
+        "evidence": "https://dublyajnaya.studio/"
       }
     ],
     "hikka": [

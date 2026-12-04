@@ -176,6 +176,8 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
 
 追加のメタデータコレクター: An1me、AnimeZone、FrixySubs、AnimeXin、Anoboye、DonghuaStream、Lucifer Donghua、FRAnime、AnimeAV1、Latanime、MonosChinos、AnimeONE（AnimeOn とは別）、Proxer。収集と再配布には `MAPPINGS_<SOURCE>_TITLES_PERMISSION_CONFIRMED=1` が必要です。Proxer は Secret `MAPPINGS_PROXER_API_KEY` を使用します。Animeyard と Voiranime は任意です。AniZone は公開 Livewire カタログのページングを利用し、ID と名称を取得します。Tsukuyomi は独自 ID、slug、明示的な MAL 参照に対応しますが、robots.txt が /api/ を禁止するため既定で無効です。提供者から browse API の収集と再配布を明示的に許可された場合に限り、両方の変数を 1 に設定します。例外は browse のみで、個別の制限と HTTP 拒否は遵守します。OnWave のフォーラムトピックと Dublyazhnaya のファイル名由来の Telegram メタデータは明示的な許可と認証がある場合のみ有効です。メディアや参加者情報は収集しません。設定の詳細は英語版を参照してください。
 
+[Dublyazhnaya の公式作品一覧](https://dublyajnaya.studio/) の公開 JSON からアニメ・中国アニメのロシア語タイトルと Kinopoisk ID を取得します。スタジオ固有 ID は付与せず、ドラマ・番組は除外します。収集・再配布の許可には `MAPPINGS_DUBLYAZHNAYA_TITLES_PERMISSION_CONFIRMED=1` を使用し、任意の切替は `MAPPINGS_ENABLE_DUBLYAZHNAYA_TITLES` です。
+
 - [AnimeOn](https://api.animeon.cloud/api/anime) — ネイティブ API：ID、タイトル、別名.
 - [AllAnime](https://api.allanime.day/api) — GraphQL, ネイティブ API：ID、タイトル、別名.
 - [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, ネイティブ API：ID、タイトル、別名.

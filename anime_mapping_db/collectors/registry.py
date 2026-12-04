@@ -20,6 +20,7 @@ from anime_mapping_db.collectors import (
     bangumi,
     bsto,
     donghuastream,
+    dublyazhnaya,
     dublyazhnaya_telegram,
     franime,
     frixysubs,
@@ -43,6 +44,7 @@ from anime_mapping_db.collectors import (
 )
 
 TITLE_COLLECTORS = {
+    "titles_dublyazhnaya": dublyazhnaya,
     "titles_onwave_telegram": onwave_telegram,
     "titles_dublyazhnaya_telegram": dublyazhnaya_telegram,
     "titles_animeone": animeone,

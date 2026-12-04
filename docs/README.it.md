@@ -176,6 +176,8 @@ Le ricompilazioni mantengono gli anchor delle entità riconosciute. Le fusioni v
 
 Nuovi collector di metadati: An1me, AnimeZone, FrixySubs, AnimeXin, Anoboye, DonghuaStream, Lucifer Donghua, FRAnime, AnimeAV1, Latanime, MonosChinos, AnimeONE (distinto da AnimeOn) e Proxer. Raccolta e ridistribuzione richiedono `MAPPINGS_<SOURCE>_TITLES_PERMISSION_CONFIRMED=1`; Proxer richiede il secret `MAPPINGS_PROXER_API_KEY`. Animeyard e Voiranime sono opzionali. AniZone usa la paginazione pubblica Livewire verificata per ID e titoli. Tsukuyomi supporta ID nativi, slug e riferimenti MAL espliciti, ma è disattivato per impostazione predefinita perché robots.txt vieta /api/. Solo con autorizzazione esplicita per l’API browse e la ridistribuzione, impostare entrambe le variabili a 1. L’eccezione riguarda solo browse; restrizioni specifiche e rifiuti HTTP restano applicati. I collector Telegram dei topic OnWave e dei nomi dei file Dublyazhnaya sono disattivati per impostazione predefinita e richiedono autorizzazione e autenticazione esplicite. Non raccolgono media o dati dei partecipanti. Per la configurazione vedere la versione inglese.
 
+Il [catalogo Dublyazhnaya](https://dublyajnaya.studio/) fornisce titoli russi di anime e donghua e ID Kinopoisk tramite JSON pubblico. Nessun ID nativo dello studio; drama e show esclusi. Autorizzazione alla raccolta e ridistribuzione: `MAPPINGS_DUBLYAZHNAYA_TITLES_PERMISSION_CONFIRMED=1`; opzione: `MAPPINGS_ENABLE_DUBLYAZHNAYA_TITLES`.
+
 - [AnimeOn](https://api.animeon.cloud/api/anime) — API nativa; ID, titoli e alias.
 - [AllAnime](https://api.allanime.day/api) — GraphQL, API nativa; ID, titoli e alias.
 - [MyAnimeList](https://myanimelist.net/apiconfig/references/api/v2) — REST, API nativa; ID, titoli e alias.

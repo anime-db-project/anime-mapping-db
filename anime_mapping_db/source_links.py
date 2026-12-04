@@ -243,6 +243,8 @@ def refresh_automatic_source_links(conn):
     # Known fixed catalogue endpoints; no secrets, query strings or redirects.
     for importer, (provider, url, mode) in CATALOGUES.items():
         p = urlsplit(url)
+        if importer == "titles_dublyazhnaya":
+            provider = "dublyazhnaya"
         if importer == "titles_soruly_chinese":
             provider = "soruly_chinese"
         if p.hostname == "telegram.org":

@@ -86,6 +86,8 @@ def download_catalogue(
         if importer == "titles_bsto"
         else "ONWAVE_TELEGRAM"
         if importer == "titles_onwave_telegram"
+        else "DUBLYAZHNAYA"
+        if importer == "titles_dublyazhnaya"
         else "DUBLYAZHNAYA_TELEGRAM"
         if importer == "titles_dublyazhnaya_telegram"
         else "FRANIME"
