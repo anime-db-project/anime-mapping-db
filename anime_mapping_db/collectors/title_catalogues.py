@@ -39,6 +39,7 @@ from anime_mapping_db.config.title_catalogue_specs import CATALOGUES
 from anime_mapping_db.title_names import NATIVE_SOURCES
 
 CROSSREFS = {
+    "bsto_season": "season_reference",
     "mal": "title_reference",
     "shikimori": "title_reference",
     "anilist": "title_reference",
@@ -94,6 +95,13 @@ def language_tag(value: object) -> str:
 
 
 def _id(provider: str, value: object) -> str | None:
+    if provider in {"bsto_series", "bsto_season"}:
+        pattern = r"[A-Za-z0-9][A-Za-z0-9_-]{0,240}" + (
+            r"\?s=[1-9][0-9]*" if provider == "bsto_season" else ""
+        )
+        return (
+            value if isinstance(value, str) and re.fullmatch(pattern, value) else None
+        )
     if provider == "wikidata":
         return (
             value
@@ -897,7 +905,11 @@ def download_catalogue(
 ) -> None:
     provider, expected, _mode = CATALOGUES[importer]
     source = (
-        "SORULY_CHINESE" if importer == "titles_soruly_chinese" else provider.upper()
+        "SORULY_CHINESE"
+        if importer == "titles_soruly_chinese"
+        else "BSTO"
+        if importer == "titles_bsto"
+        else provider.upper()
     )
     if url != expected or (
         provider != "wikidata"
@@ -933,6 +945,30 @@ def download_catalogue(
             if len(response.content) > 8 * 1024 * 1024:
                 raise ValueError("Soruly dump exceeds size budget")
             rows = project_soruly_chinese(response.json())
+        elif importer in {"titles_onwave", "titles_animevost", "titles_bsto"}:
+            from anime_mapping_db.collectors.three_catalogues import (
+                fetch_onwave,
+                fetch_vost,
+                fetch_bsto,
+            )
+
+            if importer == "titles_onwave":
+                prior = (
+                    validate_catalogue(json.loads(previous_path.read_text("utf-8")))
+                    if previous_path
+                    else None
+                )
+                rows = fetch_onwave(client, url, prior)
+            elif importer == "titles_animevost":
+                prior = (
+                    validate_catalogue(json.loads(previous_path.read_text("utf-8")))
+                    if previous_path
+                    else None
+                )
+                rows = fetch_vost(client, url, prior)
+            else:
+                rows = fetch_bsto(client, url)
+            rows = validate_catalogue(rows)
         elif importer == "titles_animego":
             from anime_mapping_db.collectors.animego import fetch_animego
 
@@ -987,7 +1023,13 @@ def download_catalogue(
 def import_catalogue(importer: str, path: Path, conn: sqlite3.Connection):
     provider = CATALOGUES[importer][0]
     rows = validate_catalogue(json.loads(path.read_text("utf-8")))
-    if importer in {"titles_soruly_chinese", "titles_animego"}:
+    if importer in {
+        "titles_soruly_chinese",
+        "titles_animego",
+        "titles_onwave",
+        "titles_animevost",
+        "titles_bsto",
+    }:
         return
     if provider in (
         "shikimori",
@@ -1053,7 +1095,11 @@ def write_catalogue(
                 for table in (
                     "title_catalogue_ids",
                     "title_catalogue_references",
-                    *(("identifier_aliases",) if importer == "titles_animego" else ()),
+                    *(
+                        ("identifier_aliases",)
+                        if importer in {"titles_animego", "titles_animevost"}
+                        else ()
+                    ),
                 ):
                     if prior.execute(
                         "SELECT 1 FROM sqlite_master WHERE type IN ('table','view') AND name=?",
@@ -1093,6 +1139,22 @@ def write_catalogue(
                         "INSERT OR IGNORE INTO identifier_aliases VALUES('animego_slug',?,'animego',?,'current',?)",
                         (row["slug"], row["id"], dataset),
                     )
+
+    if importer == "titles_animevost":
+        from anime_mapping_db.collectors.three_catalogues import VOST_PATH
+        from urllib.parse import urlsplit
+
+        for row in rows:
+            for claim in row.get("title_urls", []):
+                if claim.get("provider") == "animevost" and parse_card_id(
+                    claim.get("url")
+                ) == ("animevost", row["id"]):
+                    match = VOST_PATH.fullmatch(urlsplit(claim["url"]).path)
+                    if match and match[2] == row.get("slug"):
+                        conn.execute(
+                            "INSERT OR IGNORE INTO identifier_aliases VALUES('animevost_slug',?,'animevost',?,'current',?)",
+                            (row["slug"], row["id"], dataset),
+                        )
 
     def references():
         for row in rows:

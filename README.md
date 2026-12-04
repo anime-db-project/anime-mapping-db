@@ -193,6 +193,11 @@ During rebuilds, existing anchors are retained for matching or enriched entities
 - [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL title fields, aliases and MAL ID; mass collection prohibited without explicit permission.
 - [soruly/anilist-chinese](https://github.com/soruly/anilist-chinese) — Chinese titles and synonyms by AniList ID (JSON dump; no new mapping edges).
 - [AnimeGo](https://animego.me/anime) — Public title cards: numeric ID, slug, names, aliases, URL and explicit external references only. Graph promotion disabled until live verification.
+- OnWave — Public paginated catalogue, native IDs, names and explicit Shikimori references. Full list first, up to 800 detail records per daily collection; references only until verified.
+- AnimeVost — Public sitemap, native numeric IDs and slug aliases. Detail collection is separately permission-gated; stops on denial. No inferred names from slugs.
+- BS.to — Series and season IDs are separate; explicit anime genre required. No alternate-host fallback; live collection not verified.
+
+For these sources, confirm the applicable collection/redistribution rights with the respective permission variable; AnimeVost detail collection requires the separate additional confirmation. `MAPPINGS_ONWAVE_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_BSTO_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_DETAILS_PERMISSION_CONFIRMED=1`.
 
 **Language inference retains reported labels: title_name_language_claims exposes source_language and language_basis. Unresolved or conflicting languages remain und.**
 

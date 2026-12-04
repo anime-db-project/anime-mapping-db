@@ -180,6 +180,11 @@ Une reconstruction préserve les anchors des œuvres conservées ou enrichies. L
 - [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, API native ; identifiants, titres et alias.
 - [soruly/anilist-chinese](https://github.com/soruly/anilist-chinese) — Titres et synonymes chinois par ID AniList (JSON, sans nouvelles arêtes).
 - [AnimeGo](https://animego.me/anime) — Fiches publiques : ID numérique, slug, titres, alias, URL et références explicites. Pas de promotion dans le graphe avant vérification en direct.
+- OnWave — Catalogue public, identifiants natifs, titres et références explicites à Shikimori. Liste complète, jusqu’à 800 détails par jour ; références seulement avant vérification.
+- AnimeVost — Sitemap public, identifiants numériques et slugs. Détails avec autorisation séparée ; arrêt en cas de refus. Aucun titre déduit du slug.
+- BS.to — Identifiants de série et de saison séparés ; genre Anime explicite. Aucun hôte de secours ; collecte réelle non vérifiée.
+
+Confirmez les droits de collecte et de redistribution de chaque source ; les détails AnimeVost nécessitent une autorisation supplémentaire. `MAPPINGS_ONWAVE_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_BSTO_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_DETAILS_PERMISSION_CONFIRMED=1`.
 
 **L’inférence conserve les labels d’origine : title_name_language_claims expose source_language et language_basis. Les langues incertaines restent und.**
 

@@ -51,6 +51,10 @@ For the project-wide distinction between Apache-2.0 source code and generated da
 | --- | --- | --- |
 | soruly/anilist-chinese | Optional reference-only | [MIT-licensed repository](https://github.com/soruly/anilist-chinese/blob/master/LICENSE), copyright (c) 2018 soruly. The published Chinese-title JSON is imported by AniList ID, not via AniList API; confirm data redistribution rights before enabling. No mapping evidence or inferred script variants. |
 | AnimeGo | Optional reference-only | [Public catalogue](https://animego.me/anime), access and redistribution require explicit permission. Respect robots.txt, request pacing and failure stops; no video, embed, search API, accounts, descriptions or artwork. Numeric IDs, slug aliases and title-level metadata only. External references remain scoped pending live verification. |
+| OnWave | Optional reference-only | Public catalogue API used by its own client. Explicit collection and redistribution permission required. Native IDs, title names and explicit Shikimori ID only; title URLs derived from the public route. No playback fields retained. |
+| AnimeVost | Optional reference-only | Public sitemap supplies numeric IDs and slug aliases; separate authorization required for title details. Stop on access denial, respect robots rules; no media or playback data. |
+| BS.to | Optional reference-only | Original domain only, no alternate host or access bypass. Anime-tagged series and explicit season-level IDs; full live collection not verified. Collection and redistribution permission required. |
+
 
 ### soruly/anilist-chinese — MIT notice
 

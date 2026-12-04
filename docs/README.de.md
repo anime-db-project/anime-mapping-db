@@ -180,6 +180,11 @@ Bei Neubauten bleiben Anker für unveränderte oder erweiterte Einheiten erhalte
 - [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, native API; IDs, Titel und Alternativtitel.
 - [soruly/anilist-chinese](https://github.com/soruly/anilist-chinese) — Chinesische Titel und Synonyme zu AniList-IDs (JSON-Dump, keine neuen Graphkanten).
 - [AnimeGo](https://animego.me/anime) — Öffentliche Titelseiten: numerische ID, Slug, Namen, Aliase, URL und explizite Verweise. Graphübernahme erst nach Live-Prüfung.
+- OnWave — Öffentlicher Katalog, eigene IDs, Titel und explizite Shikimori-Verweise. Vollständige Liste, täglich bis zu 800 Details; zunächst nur Referenzen.
+- AnimeVost — Öffentliche Sitemap, numerische IDs und Slugs. Details nur mit separater Genehmigung; bei Ablehnung stoppen. Keine aus Slugs geratenen Namen.
+- BS.to — Serien- und Staffel-IDs getrennt; explizites Anime-Genre erforderlich. Kein Ausweichhost; Live-Sammlung ungeprüft.
+
+Die Berechtigung zur Sammlung und Weitergabe ist je Quelle zu bestätigen; AnimeVost-Details erfordern eine zusätzliche Genehmigung. `MAPPINGS_ONWAVE_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_BSTO_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_DETAILS_PERMISSION_CONFIRMED=1`.
 
 **Die Spracherkennung bewahrt die ursprünglichen Angaben: title_name_language_claims enthält source_language und language_basis. Unklare Sprachen bleiben und.**
 

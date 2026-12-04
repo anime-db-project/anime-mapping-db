@@ -181,6 +181,11 @@ Anime Mapping DB выдаёт собственный стабильный ID т�
 - [AniList](https://docs.anilist.co/guide/terms-of-use) — GraphQL, нативный API; ID, названия и алиасы.
 - [soruly/anilist-chinese](https://github.com/soruly/anilist-chinese) — Китайские названия и синонимы по AniList ID (JSON-дамп; без новых рёбер).
 - [AnimeGo](https://animego.me/anime) — Публичные карточки: числовой ID, slug, названия, алиасы, URL и явные внешние ссылки. До живой проверки новые рёбра не создаются.
+- OnWave — Публичный постраничный каталог, собственные ID, названия и явные ссылки на Shikimori. Сначала полный список, затем до 800 карточек за ежедневный сбор; пока только ссылки без новых рёбер.
+- AnimeVost — Публичный sitemap, числовые ID и slug. Детали требуют отдельного разрешения, сбор прекращается при отказе. Названия из slug не угадываются.
+- BS.to — ID сериала и сезона разделены; требуется явный жанр Anime. Без перехода на зеркала; живой сбор не подтверждён.
+
+Для этих источников необходимо подтвердить разрешение на сбор и распространение соответствующей переменной; для деталей AnimeVost предусмотрено отдельное дополнительное подтверждение. `MAPPINGS_ONWAVE_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_BSTO_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_DETAILS_PERMISSION_CONFIRMED=1`.
 
 **Определение языков сохраняет исходные метки: title_name_language_claims показывает source_language и language_basis. Неопределённые и противоречивые языки остаются und.**
 

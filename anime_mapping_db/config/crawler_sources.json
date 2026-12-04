@@ -440,5 +440,44 @@
     ],
     "retry_429_wait_seconds": 30,
     "max_429_wait_seconds": 60
+  },
+  "titles_onwave": {
+    "enabled": true,
+    "max_requests": 1500,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_animevost": {
+    "enabled": true,
+    "max_requests": 5000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
+  "titles_bsto": {
+    "enabled": true,
+    "max_requests": 5000,
+    "per_second": 1,
+    "per_minute": 20,
+    "per_hour": 900,
+    "delay_seconds": [
+      3,
+      4
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
   }
 }
