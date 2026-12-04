@@ -220,12 +220,20 @@ def refresh_automatic_source_links(conn):
         "AND link_type IN ('website','alternative','mirror','legacy') ORDER BY link_type"
     ):
         roles.setdefault((source, url), kind)
+    # An unverified or withdrawn curated origin is not a recommendation,
+    # even when an older source snapshot still contains title links on it.
+    candidates = {
+        (canonical_source(provider), urlsplit(url).hostname)
+        for provider, url in conn.execute(
+            "SELECT provider,url FROM manual_source_urls WHERE kind='candidate'"
+        )
+    }
     # Only domains already observed in valid title URL claims. Never treat the
     # generic Telegram platform as a provider homepage.
     for provider, scheme, host in conn.execute(
         "SELECT DISTINCT provider,scheme,host FROM title_url_parts"
     ):
-        if host == "t.me":
+        if host == "t.me" or (canonical_source(provider), host) in candidates:
             continue
         url = f"{scheme}://{host}"
         if valid_resource_url(url):
@@ -240,6 +248,21 @@ def refresh_automatic_source_links(conn):
                     "automatic",
                 )
             )
+
+    def configured_dataset(source, address, evidence):
+        if valid_resource_url(address):
+            rows.append(
+                _claim(
+                    source,
+                    {
+                        "type": "dataset",
+                        "url": address,
+                        "evidence": evidence,
+                    },
+                    "automatic",
+                )
+            )
+
     # Known fixed catalogue endpoints; no secrets, query strings or redirects.
     for importer, (provider, url, mode) in CATALOGUES.items():
         p = urlsplit(url)
@@ -250,12 +273,13 @@ def refresh_automatic_source_links(conn):
         if p.hostname == "telegram.org":
             continue
         if p.hostname == "raw.githubusercontent.com":
+            configured_dataset(provider, url, "Configured catalogue data file")
             parts = p.path.split("/")
             url = f"https://github.com/{parts[1]}/{parts[2]}"
             kind = "github"
         elif p.hostname.startswith(("api.", "graphql.")) or "/api/" in p.path:
             kind = "api"
-        elif mode == "single":
+        elif mode == "single" or p.path.endswith((".xml", ".xml.gz", ".txt", ".json")):
             kind = "dataset"
         else:
             continue
@@ -288,8 +312,12 @@ def refresh_automatic_source_links(conn):
     for spec in SOURCE_SPECS:
         if spec.importer in CATALOGUES:
             continue
+        source = "kodik" if spec.importer.startswith("kodik_") else spec.importer
+        if not _SOURCE.fullmatch(source):
+            continue
         p = urlsplit(spec.url)
         if p.hostname == "raw.githubusercontent.com" or p.hostname == "github.com":
+            configured_dataset(source, spec.url, "Configured data file")
             parts = p.path.split("/")
             if len(parts) < 3:
                 continue
@@ -305,9 +333,6 @@ def refresh_automatic_source_links(conn):
         else:
             continue
         if not valid_resource_url(url):
-            continue
-        source = "kodik" if spec.importer.startswith("kodik_") else spec.importer
-        if not _SOURCE.fullmatch(source):
             continue
         rows.append(
             _claim(

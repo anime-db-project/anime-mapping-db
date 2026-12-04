@@ -117,6 +117,68 @@ class SourceLinksTests(unittest.TestCase):
                 c.execute("SELECT COUNT(*) FROM source_links").fetchone()[0], n
             )
 
+    def test_audited_origins_and_configured_datasets(self):
+        with closing(sqlite3.connect(":memory:")) as c:
+            create_url_tables(c)
+            load_manual_urls(c)
+            c.executemany(
+                "INSERT INTO title_url_parts VALUES(?,?,?,?,?,?,?,?,?,?)",
+                [
+                    (
+                        "sovetromantica",
+                        "7",
+                        scheme,
+                        "sovetromantica.com",
+                        "/anime/",
+                        "",
+                        "1",
+                        "fixture",
+                        "url",
+                        "observed",
+                    )
+                    for scheme in ("http", "https")
+                ],
+            )
+            refresh_automatic_source_links(c)
+            self.assertEqual(
+                c.execute(
+                    "SELECT COUNT(*) FROM source_links WHERE source='sovetromantica' "
+                    "AND url IN ('http://sovetromantica.com','https://sovetromantica.com')"
+                ).fetchone()[0],
+                0,
+            )
+            self.assertEqual(
+                c.execute("SELECT COUNT(*) FROM title_url_parts").fetchone()[0],
+                2,
+            )
+            self.assertEqual(
+                c.execute(
+                    "SELECT COUNT(*) FROM source_links WHERE source='soruly_chinese' "
+                    "AND link_type='dataset' AND url LIKE 'https://raw.githubusercontent.com/%'"
+                ).fetchone()[0],
+                1,
+            )
+            self.assertGreater(
+                c.execute(
+                    "SELECT COUNT(*) FROM source_links WHERE source='animezone' "
+                    "AND link_type='dataset' AND url LIKE '%/sitemap.xml'"
+                ).fetchone()[0],
+                0,
+            )
+            self.assertTrue(
+                c.execute(
+                    "SELECT 1 FROM source_links WHERE source='animeone' "
+                    "AND url='https://t.me/animeon_bot'"
+                ).fetchone()
+            )
+            self.assertIsNone(
+                c.execute(
+                    "SELECT 1 FROM source_links WHERE source='animeon' "
+                    "AND url='https://animeon.cc'"
+                ).fetchone()
+            )
+            self.assertEqual(c.execute("PRAGMA foreign_key_check").fetchall(), [])
+
     def test_empty_legacy_database(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "old.db"
