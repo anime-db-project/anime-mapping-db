@@ -587,6 +587,19 @@ def source_preflight(spec: MappingSourceSpec) -> str | None:
         return "missing_source_url"
     if spec.credential_env and not os.environ.get(spec.credential_env, "").strip():
         return "missing_api_key"
+    telegram_group_keys = {
+        "titles_onwave_telegram": "MAPPINGS_ONWAVE_TELEGRAM_GROUP_ID",
+        "titles_dublyazhnaya_telegram": "MAPPINGS_DUBLYAZHNAYA_TELEGRAM_GROUP_ID",
+    }
+    if group_key := telegram_group_keys.get(spec.importer):
+        required = (
+            "MAPPINGS_TELEGRAM_API_ID",
+            "MAPPINGS_TELEGRAM_API_HASH",
+            "MAPPINGS_TELEGRAM_SESSION",
+            group_key,
+        )
+        if any(not os.environ.get(key, "").strip() for key in required):
+            return "missing_api_key"
     if spec.permission_env and os.environ.get(spec.permission_env) != "1":
         return "permission_not_confirmed"
     return None

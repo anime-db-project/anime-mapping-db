@@ -245,3 +245,26 @@ def fetch_animego(client: httpx.Client, url: str) -> list[dict]:
     else:
         raise ValueError("AnimeGo pagination budget exhausted")
     return [project_card(url, html(url)) for _, url in sorted(cards.values())]
+
+
+def fetch_titles(client, url, previous=None, target=None):
+    return fetch_animego(client, url)
+
+
+from anime_mapping_db.title_urls import parse_card_id
+
+
+def write_aliases(conn, rows, dataset):
+    provider = "animego"
+    for row in rows:
+        claims = row.get("title_urls", [])
+        for claim in claims:
+            if (
+                claim.get("provider") == "animego"
+                and (parsed := card(claim.get("url", "")))
+                and parsed[:2] == (row["id"], row.get("slug"))
+            ):
+                conn.execute(
+                    "INSERT OR IGNORE INTO identifier_aliases VALUES('animego_slug',?,'animego',?,'current',?)",
+                    (row["slug"], row["id"], dataset),
+                )

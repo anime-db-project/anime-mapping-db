@@ -439,23 +439,16 @@ def _claims(importer: str, path: Path):
                         or not re.fullmatch(pattern, address[2])
                     ):
                         continue
-                if (
-                    importer == "titles_an1me"
-                    and provider == "an1me"
-                    and value == row.get("id")
-                    and field == "api.link"
-                    and isinstance(row.get("slug"), str)
-                    and parse_card_id(url) == ("an1me_slug", row["slug"])
-                ):
-                    checked = True
+                from anime_mapping_db.collectors.registry import TITLE_COLLECTORS
+
+                collector = TITLE_COLLECTORS.get(importer)
+                if check := getattr(collector, "checked_title_url", None):
+                    checked = checked or check(row, provider, value, url, field)
                 if observed_url(provider, value, url, field, checked_page=checked):
+                    basis_fn = getattr(collector, "title_url_basis", None)
                     basis = (
-                        "formatter"
-                        if importer == "titles_onwave"
-                        and provider == "onwave"
-                        and value == row.get("id")
-                        and field == "public_client_route"
-                        and url == f"https://onwavedub.org/anime/{value}"
+                        basis_fn(row, provider, value, url, field)
+                        if basis_fn
                         else "observed"
                     )
                     yield provider, value, url, field, basis

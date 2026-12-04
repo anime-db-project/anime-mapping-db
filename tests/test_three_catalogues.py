@@ -81,9 +81,7 @@ class ThreeCataloguesTests(unittest.TestCase):
         with (
             httpx.Client(transport=httpx.MockTransport(handler)) as client,
             patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
-            patch(
-                "anime_mapping_db.collectors.three_catalogues.ONWAVE_DETAIL_LIMIT", 1
-            ),
+            patch("anime_mapping_db.collectors.onwave.ONWAVE_DETAIL_LIMIT", 1),
         ):
             rows = fetch_onwave(client, ONWAVE + "/api/v1/catalog")
             self.assertEqual(len(rows), 2)
