@@ -86,6 +86,8 @@ MODULES = {
             "identifier_aliases",
             "typed_identifier_aliases",
             "identifier_labels",
+            "typed_identifier_labels",
+            "typed_source_references",
             "kodik_materials",
             "kodik_translations",
             "scoped_anchor_link_claims",
