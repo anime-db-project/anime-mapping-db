@@ -56,6 +56,10 @@ SHARED_VIEWS = (
     "kodik_translations",
     "source_registry",
     "identifier_provenance",
+    "source_namespaces",
+    "source_identifier_types",
+    "typed_identifier_aliases",
+    "typed_identifier_registry",
 )
 # These are lossless implementations of the shared logical objects above, not
 # additional source observations. Fail closed if a future builder adds another
