@@ -18,6 +18,7 @@ from anime_mapping_db.storage.read_session import ReadSessionMixin
 from anime_mapping_db.config.title_languages import LANGUAGE_TAG as LANGUAGE_TAG
 from anime_mapping_db.config.title_languages import canonical_language
 from anime_mapping_db.language_inference import MARKER, original_claim
+from anime_mapping_db.catalogue_quality import admitted_rows, previous_scope_filter
 
 # AOD already includes names in its existing downloadable JSONL snapshot.
 # Native API collectors project only name fields alongside their IDs.
@@ -209,7 +210,7 @@ def _claims(importer: str, path: Path):
                         break
         return
     provider = NATIVE_SOURCES[importer]
-    for row in json.loads(path.read_text(encoding="utf-8")):
+    for row in admitted_rows(importer, json.loads(path.read_text(encoding="utf-8"))):
         if isinstance(row, dict) and isinstance(row.get("id"), str):
             yield provider, row["id"], row.get("title_names", [])
 
@@ -236,6 +237,7 @@ def write_title_names(
             if prior.execute(
                 "SELECT 1 FROM sqlite_master WHERE name='title_names' AND type IN ('table','view')"
             ).fetchone():
+                quality, params = previous_scope_filter(importer, prior)
                 conn.executemany(
                     "INSERT OR IGNORE INTO title_names VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                     (
@@ -252,7 +254,8 @@ def write_title_names(
                             original_claim(language, field)[1],
                         )
                         for provider, external, language, kind, name, normalized, source, field in prior.execute(
-                            "SELECT * FROM title_names WHERE dataset=?", (dataset,)
+                            "SELECT * FROM title_names WHERE dataset=?" + quality,
+                            (dataset, dataset, *params) if params else (dataset,),
                         )
                     ),
                 )
