@@ -53,6 +53,9 @@ def project_soruly_chinese(payload: object) -> list[dict]:
 def fetch_titles(client, url, previous=None, target=None):
     response = client.get(url)
     response.raise_for_status()
+    from anime_mapping_db.pipeline.upstream_versions import verify_projected_bytes
+
+    verify_projected_bytes(response.content)
     if len(response.content) > 8 * 1024 * 1024:
         raise ValueError("Soruly dump exceeds size budget")
     return project_soruly_chinese(response.json())

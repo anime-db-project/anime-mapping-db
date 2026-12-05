@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from anime_mapping_db.collectors._public_http import CatalogueReader
 from anime_mapping_db.collectors._page_collection import collect_pages
 from anime_mapping_db.title_names import project_names
+from anime_mapping_db.work_catalogue import make_facts
 from anime_mapping_db.title_urls import add_observed
 
 AZ = "https://anizone.to"
@@ -81,6 +82,15 @@ def az_row(item):
     if not names:
         raise ValueError("Missing AniZone titles")
     row = {"id": native, "title_names": names}
+    raw_type = item.get("type")
+    fmt = (
+        {"TV Series": "tv", "Movie": "movie", "OVA": "ova"}.get(raw_type)
+        if isinstance(raw_type, str)
+        else None
+    )
+    facts = make_facts(item.get("start_year"), fmt, item.get("episode_count"))
+    if facts:
+        row["match_facts"] = facts
     # The initial JSON may use http, but the verified public card route is
     # HTTPS; keep the observed route and canonical scheme.
     add_observed(row, "anizone", native, AZ + u.path, "catalogue.url")

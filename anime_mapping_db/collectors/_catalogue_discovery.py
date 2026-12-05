@@ -177,16 +177,26 @@ def fetch_sitemap(
     return enrich(reader, provider, cards, previous, "sitemap")
 
 
-def fetch_html(client, importer, provider, url, previous, *, origin, pattern):
+def fetch_html(
+    client, importer, provider, url, previous, *, origin, pattern, listing_rows=None
+):
     reader = PublicReader(client, importer, origin)
     cards = {}
     seen = set()
     current = url
+    projected = {}
     while current:
         if current in seen or len(seen) >= 150:
             raise ValueError("Repeated or excessive catalogue pagination")
         seen.add(current)
-        page = page_data(reader.get(current).text)
+        body = reader.get(current).text
+        page = page_data(body)
+        if listing_rows is not None:
+            for row in listing_rows(body, current):
+                native = row["id"]
+                if native in projected and projected[native] != row:
+                    raise ValueError("Conflicting catalogue listing identity")
+                projected[native] = row
         cards.update(
             cards_from_urls(
                 (urljoin(current, a["href"]) for a in page.links), origin, pattern
@@ -222,9 +232,32 @@ def fetch_html(client, importer, provider, url, previous, *, origin, pattern):
         raise ValueError("No title cards in catalogue")
     # HTML discovery is partial unless pagination is explicitly exposed; retain
     # prior cards to avoid losing IDs if the visible list is limited.
-    fresh = enrich(reader, provider, cards, previous, "catalogue_page")
+    if listing_rows is None:
+        fresh = enrich(reader, provider, cards, previous, "catalogue_page")
+    else:
+        # Structured listing titles are already sufficient observations; do
+        # not spend the detail request budget fetching the same names again.
+        fresh = [
+            projected.get(native)
+            or row_for(provider, native, address, field="catalogue_page")
+            for native, address in cards.items()
+        ]
     merged = {r["id"]: r for r in previous or []}
-    merged.update((r["id"], r) for r in fresh)
+    for row in fresh:
+        old = merged.get(row["id"])
+        if (
+            listing_rows is not None
+            and old
+            and old.get("title_urls") == row.get("title_urls")
+        ):
+            # Preserve existing source-attributed names (e.g. original names
+            # from historical details) while adding the observed listing name.
+            claims = old.get("title_names", []) + row.get("title_names", [])
+            row["title_names"] = []
+            for claim in claims:
+                if claim not in row["title_names"]:
+                    row["title_names"].append(claim)
+        merged[row["id"]] = row
     return list(merged.values())
 
 

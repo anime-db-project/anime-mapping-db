@@ -293,6 +293,7 @@ class CollectionTests(unittest.TestCase):
                 {
                     "rows": 4,
                     "native_ids": 3,
+                    "named_native_ids": 0,
                     "with_external_id": 2,
                     "without_external_id": 1,
                     "with_anchor_by_namespace": {

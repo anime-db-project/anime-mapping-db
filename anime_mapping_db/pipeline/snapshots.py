@@ -32,6 +32,7 @@ from anime_mapping_db.pipeline.collection_failures import (
     INCREMENTAL_PARTIAL_IMPORTERS,
 )
 from anime_mapping_db.pipeline.updater import _download, _sha256_file, _utc_now
+from anime_mapping_db.pipeline.upstream_versions import verifying, verify_file
 
 
 def _filename(spec: MappingSourceSpec) -> str:
@@ -191,6 +192,7 @@ def collect(
     specs: tuple[MappingSourceSpec, ...],
     *,
     previous_directory: Path | None = None,
+    upstream_revision=None,
 ) -> dict:
     directory.mkdir(parents=True, exist_ok=True)
     previous = {}
@@ -236,32 +238,36 @@ def collect(
                     entries.append(previous[spec.name])
                 continue
             try:
-                if spec.importer in {
-                    *NEW_IMPORTERS,
-                    *TELEGRAM_IMPORTERS,
-                    "animeon",
-                    "titles_anisearch",
-                    "titles_anilist",
-                    "titles_tsukuyomi",
-                    "titles_onwave",
-                    "yummyani",
-                    "animelib",
-                    "titles_hikka",
-                    "titles_simkl",
-                    "titles_tmdb_movie",
-                    "titles_tmdb_tv",
-                }:
-                    prior = prior_details.get(spec.name) or previous.get(spec.name)
-                    base = (
-                        previous_directory if spec.name in prior_details else directory
-                    )
-                    _download(
-                        spec,
-                        temp,
-                        previous_path=base / prior["file"] if prior else None,
-                    )
-                else:
-                    _download(spec, temp)
+                with verifying(upstream_revision):
+                    if spec.importer in {
+                        *NEW_IMPORTERS,
+                        *TELEGRAM_IMPORTERS,
+                        "animeon",
+                        "titles_anisearch",
+                        "titles_anilist",
+                        "titles_tsukuyomi",
+                        "titles_onwave",
+                        "yummyani",
+                        "animelib",
+                        "titles_hikka",
+                        "titles_simkl",
+                        "titles_tmdb_movie",
+                        "titles_tmdb_tv",
+                    }:
+                        prior = prior_details.get(spec.name) or previous.get(spec.name)
+                        base = (
+                            previous_directory
+                            if spec.name in prior_details
+                            else directory
+                        )
+                        _download(
+                            spec,
+                            temp,
+                            previous_path=base / prior["file"] if prior else None,
+                        )
+                    else:
+                        _download(spec, temp)
+                verify_file(temp, upstream_revision)
             except PartialCatalogue as exc:
                 if (
                     spec.importer not in INCREMENTAL_PARTIAL_IMPORTERS
@@ -309,7 +315,16 @@ def collect(
             sha = _sha256_file(temp)
             old = previous.get(spec.name)
             if old and old["sha256"] == sha:
-                entries.append(old)
+                entries.append(
+                    {
+                        **old,
+                        **(
+                            {"upstream_revision": upstream_revision.token}
+                            if upstream_revision and not partial
+                            else {}
+                        ),
+                    }
+                )
                 status = "partial" if partial else "unchanged"
             else:
                 filename = payload_filename(spec, sha)
@@ -323,6 +338,11 @@ def collect(
                         "file": filename,
                         "sha256": sha,
                         "downloaded_at": _utc_now(),
+                        **(
+                            {"upstream_revision": upstream_revision.token}
+                            if upstream_revision and not partial
+                            else {}
+                        ),
                     }
                 )
         except Exception as exc:
