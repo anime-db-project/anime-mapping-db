@@ -287,6 +287,7 @@ def write_work_catalogue(conn, importer, dataset, path, previous_db=None):
         "titles_dublyazhnaya_telegram",
         "titles_aniliberty_franchises",
         "titles_anixart",
+        "titles_anizone",
     }:
         return
     if path is None:

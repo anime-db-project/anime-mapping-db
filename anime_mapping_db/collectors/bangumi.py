@@ -142,6 +142,9 @@ def project_archive_structure(zipped, rows):
 def fetch_bangumi(client: httpx.Client, url: str, target: Path) -> list[dict]:
     info = client.get(url)
     info.raise_for_status()
+    from anime_mapping_db.pipeline.upstream_versions import verify_projected_bytes
+
+    verify_projected_bytes(info.content)
     asset = info.json()
     address = asset["browser_download_url"]
     if not re.fullmatch(

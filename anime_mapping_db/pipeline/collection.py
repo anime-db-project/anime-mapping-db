@@ -23,6 +23,7 @@ from anime_mapping_db.pipeline.snapshots import (
     payload_filename,
 )
 from anime_mapping_db.pipeline.updater import _utc_now
+from anime_mapping_db.pipeline.upstream_versions import discover, supports
 
 
 def source_key(spec: MappingSourceSpec) -> str:
@@ -93,6 +94,15 @@ def matrix(
     now: datetime | None = None,
 ) -> dict:
     old = _previous_outcomes(previous)
+    # The assembler will validate the selected payload again by SHA-256.
+    prior_entries = {}
+    if previous is not None and (previous / "manifest.json").is_file():
+        prior_entries = {
+            item["name"]: item
+            for item in json.loads((previous / "manifest.json").read_text("utf-8"))[
+                "sources"
+            ]
+        }
     now = now or datetime.now(timezone.utc)
     return {
         "include": [
@@ -103,6 +113,20 @@ def matrix(
                 "mode": spec.collection_mode,
                 "due": force or _due(spec, old.get(spec.name, {}), now),
                 "interval_hours": spec.collection_interval_hours,
+                "upstream_state": (
+                    json.dumps(
+                        {
+                            "revision": prior_entries.get(spec.name, {}).get(
+                                "upstream_revision"
+                            ),
+                            "sha256": prior_entries.get(spec.name, {}).get("sha256"),
+                        }
+                    )
+                    if supports(spec)
+                    and not force
+                    and prior_entries.get(spec.name, {}).get("url") == spec.url
+                    else ""
+                ),
             }
             for spec in specs
         ]
@@ -115,8 +139,21 @@ def collect_one(
     *,
     deferred: bool = False,
     previous_directory: Path | None = None,
+    check_upstream: bool = False,
+    upstream_state: dict | None = None,
 ) -> dict:
+    revision = None
     reason = source_preflight(spec) or ("deferred" if deferred else None)
+    if reason is None and check_upstream and supports(spec):
+        revision = discover(spec)
+        if (
+            revision is not None
+            and upstream_state
+            and upstream_state.get("revision") == revision.token
+            and isinstance(upstream_state.get("sha256"), str)
+            and len(upstream_state["sha256"]) == 64
+        ):
+            reason = "unchanged_upstream"
     if reason:
         logging.info("Skipping %s: %s", spec.name, reason)
         directory.mkdir(parents=True, exist_ok=True)
@@ -130,7 +167,21 @@ def collect_one(
             json.dumps(
                 {
                     "checked_at": _utc_now(),
-                    "sources": [{"source": spec.name, "status": reason, "bytes": 0}],
+                    "sources": [
+                        {
+                            "source": spec.name,
+                            "status": reason,
+                            "bytes": 0,
+                            **(
+                                {
+                                    "upstream_revision": revision.token,
+                                    "previous_sha256": upstream_state["sha256"],
+                                }
+                                if reason == "unchanged_upstream"
+                                else {}
+                            ),
+                        }
+                    ],
                 }
             ),
             encoding="utf-8",
@@ -142,6 +193,7 @@ def collect_one(
         directory,
         (replace(spec, required=False),),
         previous_directory=previous_directory,
+        upstream_revision=revision,
     )
 
 
@@ -178,6 +230,7 @@ def assemble(
         if status not in {
             "updated",
             "unchanged",
+            "unchanged_upstream",
             "bootstrap",
             "partial",
             "unavailable",
@@ -200,6 +253,7 @@ def assemble(
             in {
                 "unavailable",
                 "deferred",
+                "unchanged_upstream",
                 "missing_api_key",
                 "permission_not_confirmed",
                 "missing_source_url",
@@ -226,6 +280,17 @@ def assemble(
         }:
             selected = old
             reason = status
+        elif status == "unchanged_upstream":
+            if (
+                old is None
+                or not supports(spec)
+                or old.get("upstream_revision") != result[0].get("upstream_revision")
+                or not old.get("upstream_revision")
+                or old["sha256"] != result[0].get("previous_sha256")
+            ):
+                raise ValueError(f"Unverified upstream reuse: {spec.name}")
+            selected = old
+            reason = "upstream_version_unchanged"
         elif status == "deferred":
             if not previous_outcomes.get(spec.name, {}).get("last_attempted_at"):
                 raise ValueError(
@@ -243,7 +308,14 @@ def assemble(
             reason = warning
             logging.warning("Retaining %s: %s", spec.name, warning)
         elif old is not None and fresh is not None and old["sha256"] == fresh["sha256"]:
-            selected = old
+            selected = {
+                **old,
+                **(
+                    {"upstream_revision": fresh["upstream_revision"]}
+                    if fresh.get("upstream_revision")
+                    else {}
+                ),
+            }
             status = "partial" if status == "partial" else "unchanged"
         elif fresh is not None:
             selected = {**fresh, "file": payload_filename(spec, fresh["sha256"])}
@@ -283,7 +355,7 @@ def assemble(
                 ),
                 "last_success_at": (
                     report["checked_at"]
-                    if status in {"updated", "unchanged"}
+                    if status in {"updated", "unchanged", "unchanged_upstream"}
                     else previous_outcomes.get(spec.name, {}).get(
                         "last_success_at",
                         old.get("downloaded_at") if old else None,
@@ -292,7 +364,7 @@ def assemble(
                 "catalogue": metrics,
                 "partial_snapshot": (
                     False
-                    if status in {"updated", "unchanged"}
+                    if status in {"updated", "unchanged", "unchanged_upstream"}
                     else status == "partial"
                     or (
                         selected is old
@@ -303,10 +375,13 @@ def assemble(
                 ),
                 "attempted_catalogue": fresh_metrics,
                 "retention_reason": reason,
+                "upstream_download_skipped": status == "unchanged_upstream",
                 "shrink_warning": warning,
                 "bytes": (
                     (directory / selected["file"]).stat().st_size
-                    if selected is old and old is not None
+                    if old is not None
+                    and selected is not None
+                    and selected["file"] == old["file"]
                     else (result[0]["bytes"] if selected is not None else 0)
                 ),
             }
@@ -367,6 +442,8 @@ def main() -> None:
     parser.add_argument("--previous", type=Path)
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--defer", action="store_true")
+    parser.add_argument("--check-upstream", action="store_true")
+    parser.add_argument("--upstream-state", default="")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
     if args.command == "matrix":
@@ -379,7 +456,14 @@ def main() -> None:
         if spec is None or args.directory is None:
             parser.error("collect requires a known --source and --directory")
         collect_one(
-            args.directory, spec, deferred=args.defer, previous_directory=args.previous
+            args.directory,
+            spec,
+            deferred=args.defer,
+            previous_directory=args.previous,
+            check_upstream=args.check_upstream,
+            upstream_state=json.loads(args.upstream_state)
+            if args.upstream_state
+            else None,
         )
     else:
         if args.directory is None or args.parts is None:

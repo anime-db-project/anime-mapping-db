@@ -327,6 +327,7 @@ jobs:
           MAPPINGS_MAL_CLIENT_ID: ${{ secrets.MAPPINGS_MAL_CLIENT_ID }}
           SOURCE_KEY: ${{ matrix.key }}
           SOURCE_DUE: ${{ matrix.due }}
+          UPSTREAM_STATE: ${{ matrix.upstream_state }}
           MAPPING_CRAWLER_USER_AGENT: ${{ vars.MAPPING_CRAWLER_USER_AGENT }}
           MAPPINGS_YUMMYANI_DETAIL_LIMIT: ${{ vars.MAPPINGS_YUMMYANI_DETAIL_LIMIT }}
           MAPPINGS_YUMMYANI_APPLICATION_TOKEN: ${{ secrets.MAPPINGS_YUMMYANI_APPLICATION_TOKEN }}
@@ -334,7 +335,7 @@ jobs:
           MAPPINGS_KODIK_API_TOKEN: ${{ secrets.MAPPINGS_KODIK_API_TOKEN }}
         shell: bash
         run: |
-          args=(--previous prior)
+          args=(--previous prior --check-upstream --upstream-state "$UPSTREAM_STATE")
           if [[ "$SOURCE_DUE" == "false" ]]; then args+=(--defer); fi
           python -m anime_mapping_db.pipeline.collection collect --source "$SOURCE_KEY" --directory part "${args[@]}"
       - uses: actions/upload-artifact@v4

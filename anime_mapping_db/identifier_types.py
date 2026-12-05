@@ -24,7 +24,7 @@ NAMESPACE_TYPES = {
     "donghuastream": ("donghuastream", "title", "one"),
     "luciferdonghua": ("luciferdonghua", "title", "one"),
     "animeav1": ("animeav1", "title", "one"),
-    "latanime": ("latanime", "title", "one"),
+    "latanime": ("latanime", "unverified_title_scope", "many"),
     "monoschinos": ("monoschinos", "title", "one"),
     "voiranime": ("voiranime", "title", "one"),
     "an1me": ("an1me", "title", "one"),

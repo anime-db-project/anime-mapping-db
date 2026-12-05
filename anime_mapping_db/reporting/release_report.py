@@ -21,6 +21,115 @@ def _connect(path: Path) -> sqlite3.Connection:
     return sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
 
 
+def dataset_quality(conn):
+    """Runtime dataset membership is not graph-edge evidence.
+
+    Exclusive membership is descriptive, not a counterfactual measure of
+    whether removing a dataset would disconnect the mapping graph.
+    """
+    tables = {
+        r[0]
+        for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type IN ('table','view')"
+        )
+    }
+    result = {}
+    packed_catalogue = {
+        "metadata_catalogue_identity_sets",
+        "metadata_catalogue_members",
+        "metadata_dataset_dictionary",
+        "graph_node_ids",
+    } <= tables
+    if packed_catalogue:
+        # Compact v66+ runtime shares membership sets. Aggregate numeric IDs
+        # before expanding them, avoiding repeated dictionary/view joins.
+        for name, count, exclusive, graph in conn.execute("""
+            WITH sizes AS (
+                SELECT p.set_id, COUNT(*) AS n, COUNT(g.id) AS graph
+                FROM metadata_catalogue_identity_sets p
+                LEFT JOIN graph_node_ids g ON g.id=p.identity_id
+                GROUP BY p.set_id
+            ), cardinality AS (
+                SELECT set_id,COUNT(*) AS n FROM metadata_catalogue_members GROUP BY set_id
+            )
+            SELECT d.name,SUM(s.n),SUM(CASE WHEN c.n=1 THEN s.n ELSE 0 END),SUM(s.graph)
+            FROM sizes s JOIN cardinality c USING(set_id)
+            JOIN metadata_catalogue_members m USING(set_id)
+            JOIN metadata_dataset_dictionary d ON d.id=m.dataset_id
+            GROUP BY d.name
+        """):
+            result[name] = dict(
+                registry_ids=count,
+                exclusive_registry_ids=exclusive,
+                graph_member_ids=graph,
+            )
+    elif "title_catalogue_ids" in tables:
+        for name, count in conn.execute(
+            "SELECT dataset,COUNT(*) FROM title_catalogue_ids GROUP BY dataset"
+        ):
+            result[name] = {"registry_ids": count}
+        for name, count in conn.execute(
+            """SELECT dataset,COUNT(*) FROM (
+                   SELECT MIN(dataset) AS dataset FROM title_catalogue_ids
+                   GROUP BY provider,external_id HAVING COUNT(*)=1
+               ) GROUP BY dataset"""
+        ):
+            result.setdefault(name, {})["exclusive_registry_ids"] = count
+        if "nodes" in tables:
+            for name, count in conn.execute(
+                """SELECT c.dataset,COUNT(*) FROM title_catalogue_ids c
+                   JOIN nodes n ON n.provider=c.provider AND n.external_id=c.external_id
+                   GROUP BY c.dataset"""
+            ):
+                result.setdefault(name, {})["graph_member_ids"] = count
+    if {"title_names_packed", "metadata_claim_dictionary"} <= tables:
+        name_query = """
+            SELECT dataset,COUNT(*),SUM(claims) FROM (
+                SELECT c.dataset,p.identity_id,COUNT(*) AS claims
+                FROM title_names_packed p JOIN metadata_claim_dictionary c ON c.id=p.claim_id
+                GROUP BY p.identity_id,c.dataset
+            ) GROUP BY dataset
+        """
+    elif "title_names" in tables:
+        name_query = """
+            SELECT dataset,COUNT(*),SUM(claims) FROM (
+                SELECT dataset,provider,external_id,COUNT(*) AS claims
+                FROM title_names GROUP BY dataset,provider,external_id
+            ) GROUP BY dataset
+        """
+    else:
+        name_query = None
+    if name_query:
+        for name, named, claims in conn.execute(name_query):
+            result.setdefault(name, {}).update(named_ids=named, name_claims=claims)
+    if {"title_catalogue_references_packed", "metadata_dataset_dictionary"} <= tables:
+        ref_query = """
+            SELECT d.name,COUNT(*) FROM title_catalogue_references_packed p
+            JOIN metadata_dataset_dictionary d ON d.id=p.dataset_id GROUP BY d.name
+        """
+    elif "title_catalogue_references" in tables:
+        ref_query = (
+            "SELECT dataset,COUNT(*) FROM title_catalogue_references GROUP BY dataset"
+        )
+    else:
+        ref_query = None
+    if ref_query:
+        for name, count in conn.execute(ref_query):
+            result.setdefault(name, {})["reference_claims"] = count
+    fields = (
+        "registry_ids",
+        "exclusive_registry_ids",
+        "graph_member_ids",
+        "named_ids",
+        "name_claims",
+        "reference_claims",
+    )
+    return {
+        name: {field: values.get(field, 0) for field in fields}
+        for name, values in sorted(result.items())
+    }
+
+
 def build_report(
     manifest: dict,
     runtime: Path,
@@ -39,6 +148,7 @@ def build_report(
                 """)
         )
         typed = {}
+        quality = dataset_quality(conn)
         ambiguity = ambiguity_summary(conn)
         if conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='work_relation_claims'"
@@ -289,6 +399,8 @@ def build_report(
                 "name": item["name"],
                 "distinct_ids": sum(by_source.get(item["name"], {}).values()),
                 "ids_by_namespace": by_source.get(item["name"], {}),
+                "mapping_evidence_ids": sum(by_source.get(item["name"], {}).values()),
+                "runtime_coverage": quality.get(item["name"]),
                 "records": item["record_count"],
                 "record_delta": (
                     item["record_count"] - old["record_count"] if old else None
@@ -307,6 +419,7 @@ def build_report(
         "ambiguity": ambiguity,
         "release_tag": manifest["release_tag"],
         "typed_identifiers": typed,
+        "runtime_dataset_coverage": quality,
         "collection_checked_at": (collection or {}).get("checked_at"),
         "previous_release": previous.get("release_tag"),
         "amdb_groups": groups,
@@ -604,9 +717,9 @@ def render(report: dict) -> str:
             "",
             "## Source contributions",
             "",
-            "Distinct IDs within each input; totals overlap and are not additive.",
+            "Mapping-evidence IDs are counted from edge evidence, not all collected IDs. Totals overlap and are not additive.",
             "",
-            "| Dataset | IDs | Records | Record change | Snapshot | Collection | Mode |",
+            "| Dataset | Evidence IDs | Records | Record change | Snapshot | Collection | Mode |",
             "| --- | ---: | ---: | ---: | --- | --- | --- |",
         ]
     )
@@ -618,6 +731,24 @@ def render(report: dict) -> str:
             f"{item['collection_status'] or '—'} | "
             f"{item.get('collection_mode') or '—'} |"
         )
+    if report.get("runtime_dataset_coverage"):
+        lines.extend(
+            [
+                "",
+                "### Runtime dataset coverage",
+                "",
+                "Registry membership includes identifiers, names and scoped references. Graph membership does not prove a conflict-free mapping. Exclusive IDs appear under only one runtime dataset; this is not a measure of graph impact.",
+                "",
+                "| Dataset | Registry IDs | Graph members | Exclusive IDs | Named IDs | Name claims | Reference claims |",
+                "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        for name, item in report["runtime_dataset_coverage"].items():
+            lines.append(
+                f"| {name} | {item['registry_ids']:,} | {item['graph_member_ids']:,} | "
+                f"{item['exclusive_registry_ids']:,} | {item['named_ids']:,} | "
+                f"{item['name_claims']:,} | {item['reference_claims']:,} |"
+            )
     if report.get("collection_sources"):
         lines.extend(
             [

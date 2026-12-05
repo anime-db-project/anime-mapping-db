@@ -131,8 +131,24 @@ def catalogue_stats(importer: str, path: Path | None) -> dict | None:
                 ).items()
             )
         )
+    # Name coverage counts native records, independently of mapping edges.
+    named = {
+        row["id"]
+        for row in rows
+        if any(
+            isinstance(c, dict) and isinstance(c.get("name"), str) and c["name"].strip()
+            for c in (
+                row.get("title_names")
+                if isinstance(row.get("title_names"), list)
+                else []
+            )
+        )
+    }
+    if importer == "titles_animezone":
+        named = {row["id"] for row in rows if animezone_admitted(row)}
     return {
         **extra,
+        "named_native_ids": len(named),
         "rows": len(rows),
         "native_ids": len(anchors),
         "with_external_id": with_id,
