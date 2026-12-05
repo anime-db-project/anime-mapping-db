@@ -42,7 +42,7 @@ class PublicReader:
                 value = value.strip()
                 if not value:
                     continue
-                if not value.startswith("/"):
+                if not value.startswith(("/", "*")):
                     raise ValueError("Unrecognized robots disallow rule")
                 end = value.endswith("$")
                 value = _normalize_path(value.removesuffix("$"))
@@ -69,8 +69,12 @@ class PublicReader:
     def get(self, url, *, accept="text/html,application/xml"):
         self.check_url(url)
         r = self.paced.get(url, headers={"Accept": accept})
-        if r.status_code != 200 or len(r.content) > 10_000_000:
+        if r.status_code != 200:
             raise ValueError("Unexpected catalogue response")
+        if len(r.content) > 10_000_000:
+            from anime_mapping_db.pipeline.collection_failures import CollectionFailure
+
+            raise CollectionFailure("response_size_limit")
         return r
 
 
@@ -102,7 +106,7 @@ def applicable_disallows(body, agent, *, allowed_wildcard_rule=None):
         elif key in {"allow", "disallow"} and agents:
             has_rules = True
             if key == "disallow" and value:
-                if not value.startswith("/"):
+                if not value.startswith(("/", "*")):
                     raise ValueError("Unrecognized robots rule")
                 rules.append(value)
     if agents:

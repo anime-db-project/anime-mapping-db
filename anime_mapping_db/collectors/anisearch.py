@@ -56,7 +56,7 @@ def fetch_anisearch(
 ) -> list[dict]:
     """Incremental lookup of known IDs only; no guessed or brute-force URL ranges."""
     importer = "titles_anisearch"
-    paced = PacedClient(client, load_policy(importer))
+    paced = PacedClient(client, load_policy(importer), rate_limit_budget=2)
     ids = known_ids("anisearch")
     rows = {row["id"]: row for row in (previous or []) if row["id"] in ids}
     today = date.today().isoformat()

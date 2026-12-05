@@ -62,12 +62,20 @@ def retry_after(response: httpx.Response, default: float) -> float:
 
 
 class PacedClient:
-    def __init__(self, client: httpx.Client, policy: SourcePolicy) -> None:
+    def __init__(
+        self,
+        client: httpx.Client,
+        policy: SourcePolicy,
+        *,
+        rate_limit_budget: int | None = None,
+    ) -> None:
         if not policy.enabled:
             raise RuntimeError("Crawler disabled by source policy")
         self.client = client
         self.policy = policy
         self.requests = 0
+        self.rate_limit_budget = rate_limit_budget
+        self.rate_limits = 0
         self.previous = None
         self.windows = (
             (1.0, policy.per_second, deque()),
@@ -132,6 +140,12 @@ class PacedClient:
             if response.status_code != 429:
                 response.raise_for_status()
                 return response
+            self.rate_limits += 1
+            if (
+                self.rate_limit_budget is not None
+                and self.rate_limits >= self.rate_limit_budget
+            ):
+                response.raise_for_status()
             delay = retry_after(response, self.policy.retry_429_wait_seconds)
             if (
                 attempt

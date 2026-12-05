@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 
+import logging
 from datetime import datetime, timezone
 from anime_mapping_db.collectors._public_http import PublicReader
 from anime_mapping_db.collectors._name_projection import _names, _russian_locale
@@ -36,9 +37,12 @@ def onwave_row(item, *, detail=False):
     if detail:
         if item.get("shikimoriId") not in (None, "", 0, "0"):
             ref = positive_id(item["shikimoriId"])
-            if not ref:
-                raise ValueError("Invalid OnWave Shikimori reference")
-            row["shikimori"] = ref
+            if ref:
+                row["shikimori"] = ref
+            else:
+                logging.warning(
+                    "OnWave ignored invalid Shikimori reference for ID %s", native
+                )
         row["detail_checked_at"] = datetime.now(timezone.utc).isoformat()
     return row
 
@@ -91,7 +95,7 @@ def fetch_onwave(client, url, previous=None):
             old
             and old.get("detail_checked_at")
             and [x for x in old["title_names"] if x["kind"] == "primary"]
-            == row["title_names"]
+            == [x for x in row["title_names"] if x["kind"] == "primary"]
         ):
             rows[native] = old
     candidates = sorted(

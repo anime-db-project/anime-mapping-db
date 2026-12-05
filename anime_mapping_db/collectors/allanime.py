@@ -61,6 +61,7 @@ def fetch_catalogue(client: httpx.Client) -> list[dict]:
     seen = set()
     total = None
     page = 1
+    rechecked = False
     while True:
         payload = paced.post(
             URL,
@@ -83,26 +84,33 @@ def fetch_catalogue(client: httpx.Client) -> list[dict]:
         if (
             type(count) is not int
             or not 1 <= count <= 100_000
-            or (
-                total is not None and not total <= count <= total + max(1, total // 100)
-            )
+            or (total is not None and abs(total - count) > max(1, total // 100))
             or not isinstance(items, list)
-            or len(items) != min(PAGE_SIZE, count - (page - 1) * PAGE_SIZE)
+            or len(items) != min(PAGE_SIZE, max(0, count - (page - 1) * PAGE_SIZE))
         ):
+            # A changing catalogue can expose an inconsistent boundary once.
+            # Recheck the same page, never accept a contradictory result.
+            if not rechecked and paced.requests < paced.policy.max_requests:
+                rechecked = True
+                logging.warning("Rechecking inconsistent AllAnime page %d", page)
+                continue
             size = len(items) if isinstance(items, list) else "invalid"
             raise ValueError(
                 f"Incomplete or changed AllAnime pagination: page={page}, "
                 f"previous_total={total}, advertised_total={count}, rows={size}"
             )
+        if count < len(rows):
+            raise ValueError("AllAnime total smaller than verified rows")
         if (count + PAGE_SIZE - 1) // PAGE_SIZE > paced.policy.max_requests:
             raise ValueError(
                 "AllAnime catalogue exceeds the permitted per-run request budget"
             )
         if total is not None and count != total:
             logging.info(
-                "AllAnime catalogue grew during collection: %d -> %d", total, count
+                "AllAnime catalogue changed during collection: %d -> %d", total, count
             )
         total = count
+        rechecked = False
         for item in items:
             native = native_id(item["_id"])
             if native is None or native in seen:

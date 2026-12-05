@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import asyncio
 import os
+
+from anime_mapping_db.pipeline.collection_failures import CollectionFailure
 from contextlib import asynccontextmanager
 
 
@@ -66,6 +68,18 @@ def run_telegram(coro):
     try:
         return asyncio.run(coro)
     except Exception as exc:
-        raise RuntimeError(
-            f"Telegram metadata collection stopped: {type(exc).__name__}"
-        ) from None
+        known = {
+            "Telegram collection and redistribution permission required": "permission_not_confirmed",
+            "Missing Telegram source credentials": "telegram_credentials_invalid",
+            "Telegram session is not authorized": "telegram_session_unauthorized",
+            "Configured Telegram group is not accessible": "telegram_group_inaccessible",
+            "Protected content group is not collected": "telegram_protected_group",
+            "OnWave requires a forum group": "telegram_not_forum",
+            "Repeated Telegram forum page": "pagination_invalid",
+            "Empty Telegram forum catalogue": "telegram_empty_catalogue",
+            "Incomplete Telegram forum catalogue": "pagination_invalid",
+        }
+        reason = known.get(str(exc), "telegram_error")
+        if type(exc).__name__ == "FloodWaitError":
+            reason = "rate_limited"
+        raise CollectionFailure(reason) from None

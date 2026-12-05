@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from html.parser import HTMLParser
 from pathlib import Path
@@ -75,6 +76,7 @@ def fetch_tioanime(client: httpx.Client, url: str) -> list[dict]:
     page = 1
     last = None
     catalogue: set[str] = set()
+    overlap_total = 0
     while last is None or page <= last:
         target = DIRECTORY if page == 1 else f"{DIRECTORY}?p={page}"
         links = _Links()
@@ -85,10 +87,15 @@ def fetch_tioanime(client: httpx.Client, url: str) -> list[dict]:
             last = max(links.pages)
             if last > 500:
                 raise ValueError("Unverified catalogue pagination")
-        if catalogue.intersection(links.slugs):
-            raise ValueError(
-                f"Duplicate IDs across TioAnime catalogue pages: page={page}, "
-                f"overlap={len(catalogue.intersection(links.slugs))}"
+        overlap = len(catalogue.intersection(links.slugs))
+        overlap_total += overlap
+        if overlap == len(links.slugs) or overlap_total > 10:
+            raise ValueError("Repeated or excessive TioAnime pagination overlap")
+        if overlap:
+            logging.warning(
+                "TioAnime catalogue shifted: page=%d, repeated IDs=%d; deduplicating",
+                page,
+                overlap,
             )
         if page < last and len(links.slugs) != 20:
             raise ValueError("Incomplete intermediate TioAnime catalogue page")
