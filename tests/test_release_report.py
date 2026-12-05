@@ -61,8 +61,10 @@ class ReleaseReportTests(unittest.TestCase):
                 db.executescript("""
                     CREATE TABLE datasets (id INTEGER, name TEXT);
                     INSERT INTO datasets VALUES (1,'fixture');
-                    CREATE TABLE records (id INTEGER, dataset_id INTEGER);
-                    INSERT INTO records VALUES (1,1),(2,1);
+                    CREATE TABLE evidence_groups (id INTEGER, name TEXT);
+                    INSERT INTO evidence_groups VALUES (1,'exact-title-names-and-facts'),(2,'independent-catalogue:fixture');
+                    CREATE TABLE records (id INTEGER, dataset_id INTEGER, evidence_group_id INTEGER);
+                    INSERT INTO records VALUES (1,1,1),(2,1,2);
                     CREATE TABLE nodes (id INTEGER, provider TEXT);
                     INSERT INTO nodes VALUES (1,'mal'),(2,'anilist');
                     CREATE TABLE edge_evidence (record_id INTEGER,a_node INTEGER,b_node INTEGER);
@@ -118,6 +120,11 @@ class ReleaseReportTests(unittest.TestCase):
                 },
             )
             self.assertEqual(report["sources"][0]["distinct_ids"], 2)
+            self.assertEqual(
+                report["sources"][0]["inferred_evidence_records"],
+                {"names_and_facts": 1, "explicit_catalogue": 1},
+            )
+            self.assertIn("### Recomputed catalogue inference", render(report))
             self.assertEqual(
                 report["sources"][0]["ids_by_namespace"], {"mal": 1, "anilist": 1}
             )

@@ -33,7 +33,7 @@ from anime_mapping_db.storage.distribution import (
 
 REPOSITORY = "anime-db-project/anime-mapping-db"
 TEXT_EXPORT_SCHEMA_VERSION = 1
-BUILD_SEMANTICS_PROFILE = "work-hierarchy-v3-catalogue-scope"
+BUILD_SEMANTICS_PROFILE = "work-hierarchy-v4-name-matching"
 TEXT_EXPORT_FIELDS = (
     "source_provider",
     "source_id",

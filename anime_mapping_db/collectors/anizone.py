@@ -88,7 +88,11 @@ def az_row(item):
         if isinstance(raw_type, str)
         else None
     )
-    facts = make_facts(item.get("start_year"), fmt, item.get("episode_count"))
+    facts = make_facts(
+        item.get("start_year"),
+        fmt,
+        item.get("episode_count") if item.get("is_ongoing") is False else None,
+    )
     if facts:
         row["match_facts"] = facts
     # The initial JSON may use http, but the verified public card route is

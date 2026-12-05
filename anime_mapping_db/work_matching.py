@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 import logging
+import re
 
 from anime_mapping_db.anchors import _union_find_components
 from anime_mapping_db.database import MappingRecord
@@ -13,7 +14,33 @@ from anime_mapping_db.native_ids import positive_id
 ANCHORS = frozenset({"mal", "shikimori", "anilist", "anidb", "kitsu"})
 
 
-def catalogue_promotions(conn, datasets):
+class _GraphSnapshot:
+    """Lazy shared graph state for the two catalogue inference passes."""
+
+    def __init__(self, conn):
+        self.conn = conn
+        self._data = None
+
+    def get(self):
+        if self._data is None:
+            lookup = {
+                (p, v): n
+                for n, p, v in self.conn.execute(
+                    "SELECT id,provider,external_id FROM nodes"
+                )
+            }
+            by_node = {n: (p, v) for (p, v), n in lookup.items()}
+            components = _union_find_components(self.conn)
+            group_of = {n: i for i, group in enumerate(components) for n in group}
+            namespaces = [{by_node[n][0] for n in group} for group in components]
+            conflicts = set(
+                self.conn.execute("SELECT source_node,target_provider FROM conflicts")
+            )
+            self._data = lookup, by_node, components, group_of, namespaces, conflicts
+        return self._data
+
+
+def catalogue_promotions(conn, datasets, *, graph=None):
     """Only attach a new one-to-one title ID using two explicit, consistent
     reference claims in one real dataset. All competing title claims veto it.
 
@@ -36,15 +63,9 @@ def catalogue_promotions(conn, datasets):
         refs[(provider, value)][dataset].add((target, target_id))
     if not refs:
         return {}
-    lookup = {
-        (p, v): n
-        for n, p, v in conn.execute("SELECT id,provider,external_id FROM nodes")
-    }
-    by_node = {n: (p, v) for (p, v), n in lookup.items()}
-    components = _union_find_components(conn)
-    group_of = {n: i for i, group in enumerate(components) for n in group}
-    group_namespaces = [{by_node[n][0] for n in group} for group in components]
-    conflicts = set(conn.execute("SELECT source_node,target_provider FROM conflicts"))
+    lookup, by_node, components, group_of, group_namespaces, conflicts = (
+        graph or _GraphSnapshot(conn)
+    ).get()
     rejected = set()
     for p, v, q, w in conn.execute(
         """SELECT source_provider,source_id,target_provider,target_id
@@ -106,9 +127,13 @@ def catalogue_promotions(conn, datasets):
 
 def promote_independent_catalogues(builder, *, built_at):
     datasets = dict(builder.evidence_conn.execute("SELECT name,importer FROM datasets"))
-    promotions = catalogue_promotions(builder.conn, datasets)
-    for dataset, records in name_promotions(builder.conn, datasets).items():
+    graph = _GraphSnapshot(builder.conn)
+    promotions = catalogue_promotions(builder.conn, datasets, graph=graph)
+    for dataset, records in name_promotions(
+        builder.conn, datasets, graph=graph
+    ).items():
         promotions.setdefault(dataset, []).extend(records)
+    del graph
     if not promotions:
         return None
     for dataset, records in promotions.items():
@@ -121,11 +146,24 @@ def promote_independent_catalogues(builder, *, built_at):
 
 # Start with sources with an audited title-level scope and full metadata.
 # More providers can opt into this same matcher after source-specific validation.
-NAME_MATCH_PROVIDERS = frozenset({"anixart"})
+NAME_MATCH_PROVIDERS = frozenset({"anixart", "anizone"})
 NAME_MATCH_GROUP = "exact-title-names-and-facts"
 
 
-def name_promotions(conn, datasets):
+def _valid_name_identity(provider, value):
+    if NAMESPACE_TYPES.get(provider, (None, None, None))[1:] != ("title", "one"):
+        return False
+    if provider == "anixart":
+        return positive_id(value) == value
+    if provider == "anizone":
+        return (
+            isinstance(value, str)
+            and re.fullmatch(r"[A-Za-z0-9]{8}", value) is not None
+        )
+    return False
+
+
+def name_promotions(conn, datasets, *, graph=None):
     """Attach independent IDs to a unique existing graph component.
 
     Names are exact normalized keys, not fuzzy matches. Require two different
@@ -136,38 +174,41 @@ def name_promotions(conn, datasets):
     sources = [
         (p, v, d)
         for p, v, d in conn.execute(
-            "SELECT provider,external_id,dataset FROM title_catalogue_ids WHERE provider IN ("
+            "SELECT c.provider,c.external_id,c.dataset FROM title_catalogue_ids c "
+            "WHERE EXISTS (SELECT 1 FROM work_match_facts f WHERE f.provider=c.provider "
+            "AND f.external_id=c.external_id AND f.dataset=c.dataset "
+            "AND f.year<>'' AND f.format<>'' AND f.episodes<>'') AND c.provider IN ("
             + ",".join("?" for _ in NAME_MATCH_PROVIDERS)
             + ")",
             tuple(sorted(NAME_MATCH_PROVIDERS)),
         )
-        if datasets.get(d) == "titles_" + p
+        if datasets.get(d) == "titles_" + p and _valid_name_identity(p, v)
     ]
     if not sources:
         return {}
-    lookup = {
-        (p, v): n
-        for n, p, v in conn.execute("SELECT id,provider,external_id FROM nodes")
-    }
-    by_node = {n: (p, v) for (p, v), n in lookup.items()}
-    components = _union_find_components(conn)
-    group_of = {n: i for i, group in enumerate(components) for n in group}
-    namespaces = [{by_node[n][0] for n in group} for group in components]
-    conflicts = set(conn.execute("SELECT source_node,target_provider FROM conflicts"))
+    lookup, by_node, components, group_of, namespaces, conflicts = (
+        graph or _GraphSnapshot(conn)
+    ).get()
     overridden = set()
     for p, v, q, w in conn.execute(
         "SELECT source_provider,source_id,target_provider,target_id FROM mapping_overrides"
     ):
         overridden.update(((p, v), (q, w)))
     proposals = defaultdict(list)
+    fact_cache = {}
 
     def facts(provider, value, dataset=None):
+        key = (provider, value, dataset)
+        if key in fact_cache:
+            return fact_cache[key]
         sql = "SELECT DISTINCT year,format,episodes FROM work_match_facts WHERE provider=? AND external_id=?"
         args = (provider, value)
         if dataset is not None:
             sql += " AND dataset=?"
             args += (dataset,)
-        return set(conn.execute(sql, args))
+        rows = set(conn.execute(sql, args))
+        fact_cache[key] = rows
+        return rows
 
     def compatible(rows, wanted):
         return not any(
@@ -178,13 +219,13 @@ def name_promotions(conn, datasets):
 
     for p, v, dataset in sorted(sources):
         key = (p, v)
-        if key in lookup or key in overridden or not positive_id(v):
+        if key in lookup or key in overridden:
             continue
         own_facts = facts(p, v, dataset)
         if len(own_facts) != 1:
             continue
         wanted = next(iter(own_facts))
-        if not all(wanted):
+        if not all(wanted) or not compatible(facts(p, v), wanted):
             continue
         names = {
             r[0]
@@ -266,8 +307,27 @@ def name_promotions(conn, datasets):
             if by_node[n][0] in ANCHORS
         ):
             continue
-        # Never route around a pre-existing conflict between the selected
-        # native namespace and any member of its proposed group.
+        # Check *all* same-provider native cards, even when their facts
+        # are incomplete or they were not eligible for a proposal.
+        competition = defaultdict(set)
+        for anchor_key, _, _ in groups[g]:
+            for other, shared_name in conn.execute(
+                """SELECT DISTINCT candidate.external_id,candidate.normalized_name
+                   FROM title_names base
+                   JOIN title_names candidate USING(normalized_name)
+                   WHERE base.provider=? AND base.external_id=?
+                     AND candidate.provider=? AND candidate.external_id<>?
+                     AND length(base.normalized_name)>=4""",
+                (*anchor_key, p, v),
+            ):
+                if _valid_name_identity(p, other):
+                    competition[other].add(shared_name)
+        if any(
+            compatible(other_facts := facts(p, other), wanted)
+            and (len(shared_keys) >= 2 or wanted in other_facts)
+            for other, shared_keys in competition.items()
+        ):
+            continue
         anchor = sorted(full)[0]
         proposals[(g, p)].append((key, dataset, anchor))
     output = defaultdict(list)

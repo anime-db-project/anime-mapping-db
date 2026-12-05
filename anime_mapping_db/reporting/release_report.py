@@ -372,6 +372,22 @@ def build_report(
                     (MOVIE_GROUP, WORLDART_GROUP),
                 )
             )
+        inferred = {}
+        if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='evidence_groups'"
+        ).fetchone():
+            for dataset, kind, count in conn.execute("""
+                SELECT d.name,
+                    CASE WHEN g.name='exact-title-names-and-facts' THEN 'names_and_facts'
+                    ELSE 'explicit_catalogue' END,
+                    COUNT(*)
+                FROM records r JOIN datasets d ON d.id=r.dataset_id
+                JOIN evidence_groups g ON g.id=r.evidence_group_id
+                WHERE g.name='exact-title-names-and-facts'
+                   OR g.name LIKE 'independent-catalogue:%'
+                GROUP BY 1,2
+            """):
+                inferred.setdefault(dataset, {})[kind] = count
         by_source: dict[str, dict[str, int]] = {}
         for name, provider, count in conn.execute("""
             WITH membership AS (
@@ -401,6 +417,7 @@ def build_report(
                 "ids_by_namespace": by_source.get(item["name"], {}),
                 "mapping_evidence_ids": sum(by_source.get(item["name"], {}).values()),
                 "runtime_coverage": quality.get(item["name"]),
+                "inferred_evidence_records": inferred.get(item["name"], {}),
                 "records": item["record_count"],
                 "record_delta": (
                     item["record_count"] - old["record_count"] if old else None
@@ -731,6 +748,26 @@ def render(report: dict) -> str:
             f"{item['collection_status'] or '—'} | "
             f"{item.get('collection_mode') or '—'} |"
         )
+    inferred_rows = [
+        item for item in report["sources"] if item.get("inferred_evidence_records")
+    ]
+    if inferred_rows:
+        lines.extend(
+            [
+                "",
+                "### Recomputed catalogue inference",
+                "",
+                "These are generated evidence records, not counts of accepted graph edges or unique titles.",
+                "",
+                "| Dataset | Exact names + facts | Explicit catalogue references |",
+                "| --- | ---: | ---: |",
+            ]
+        )
+        for item in inferred_rows:
+            counts = item["inferred_evidence_records"]
+            lines.append(
+                f"| {item['name']} | {counts.get('names_and_facts', 0):,} | {counts.get('explicit_catalogue', 0):,} |"
+            )
     if report.get("runtime_dataset_coverage"):
         lines.extend(
             [
