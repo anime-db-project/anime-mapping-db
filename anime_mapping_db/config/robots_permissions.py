@@ -165,7 +165,9 @@ def permits_metadata_url(importer: str, origin: str, url: str) -> bool:
     if (
         importer == "titles_tsukuyomi"
         and target.query
-        and not re.fullmatch(r"page=[1-9][0-9]*&perPage=50&sort=title", target.query)
+        and not re.fullmatch(
+            r"page=[1-9][0-9]*&perPage=(?:25|50)&sort=title", target.query
+        )
     ):
         return False
     return any(re.fullmatch(pattern, target.path) for pattern in paths)

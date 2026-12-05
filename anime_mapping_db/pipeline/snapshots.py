@@ -242,6 +242,8 @@ def collect(
                     "animeon",
                     "titles_anisearch",
                     "titles_anilist",
+                    "titles_tsukuyomi",
+                    "titles_onwave",
                     "yummyani",
                     "animelib",
                     "titles_hikka",

@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+import httpx
+from anime_mapping_db.pipeline.collection_failures import (
+    PartialCatalogue,
+    recoverable_interruption,
+)
+
 from datetime import date
 
 
@@ -33,7 +39,7 @@ def project_hikka(item: dict) -> dict:
 def fetch_titles(client, url, previous=None, target=None):
     provider = "hikka"
     importer = "titles_hikka"
-    paced = PacedClient(client, load_policy(importer))
+    paced = PacedClient(client, load_policy(importer), rate_limit_budget=2)
     rows = {}
     page = 1
     while True:
@@ -69,7 +75,12 @@ def fetch_titles(client, url, previous=None, target=None):
     pending = sorted(rows, key=lambda key: (rows[key].get("checked_at", ""), key))
     limit = min(250, paced.policy.max_requests - paced.requests)
     for native in pending[:limit]:
-        detail = project_hikka(paced.get(f"{url}/{native}").json())
+        try:
+            detail = project_hikka(paced.get(f"{url}/{native}").json())
+        except httpx.HTTPError as exc:
+            if recoverable_interruption(exc):
+                raise PartialCatalogue(list(rows.values()), exc) from None
+            raise
         if detail["id"] != native or detail.get("mal") != rows[native].get("mal"):
             raise ValueError("Hikka detail identity mismatch")
         rows[native] = {**detail, "checked_at": date.today().isoformat()}

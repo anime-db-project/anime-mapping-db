@@ -47,8 +47,28 @@ def catalogue_stats(importer: str, path: Path | None) -> dict | None:
         )
     with_id = sum(bool(values) for values in anchors.values())
     extra = {}
-    if importer in {"titles_anilist", "titles_anisearch"}:
+    if importer in {
+        "titles_anilist",
+        "titles_anisearch",
+        "titles_simkl",
+        "titles_tmdb_movie",
+        "titles_tmdb_tv",
+    }:
         extra["coverage_basis"] = "known_id_enrichment"
+    if importer == "titles_voiranime":
+        extra["coverage_basis"] = "observed_paginated_catalogue"
+        extra["details_collected"] = sum(bool(r.get("detail_checked_at")) for r in rows)
+        checkpoints = [
+            r["_voiranime_discovery_checkpoint"]
+            for r in rows
+            if "_voiranime_discovery_checkpoint" in r
+        ]
+        if (
+            len(checkpoints) == 1
+            and isinstance(checkpoints[0], dict)
+            and type(checkpoints[0].get("page")) is int
+        ):
+            extra["discovery_page"] = checkpoints[0]["page"]
     if importer == "animeon":
         from anime_mapping_db.collectors.animeon import REFERENCE_SCOPES
 

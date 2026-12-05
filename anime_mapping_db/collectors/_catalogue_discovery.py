@@ -11,6 +11,11 @@ from urllib.parse import urljoin, urlsplit, parse_qs
 from xml.etree import ElementTree
 from anime_mapping_db.collectors._public_http import PublicReader
 from anime_mapping_db.title_names import project_names
+from anime_mapping_db.pipeline.collection_failures import (
+    CollectionFailure,
+    PartialCatalogue,
+)
+import httpx
 from anime_mapping_db.title_urls import add_observed
 
 SLUG = r"[A-Za-z0-9_][A-Za-z0-9_-]{0,240}"
@@ -101,7 +106,7 @@ def row_for(provider, native, url, names=None, field="sitemap"):
     return row
 
 
-def enrich(reader, provider, cards, previous, field):
+def enrich(reader, provider, cards, previous, field, *, report_failure=False):
     # Reuse details only when the exact observed URL is unchanged. Names never
     # inferred from slugs. Unconfirmed references stay outside equivalence graph.
     prior = {r["id"]: r for r in previous or []}
@@ -114,7 +119,7 @@ def enrich(reader, provider, cards, previous, field):
             and old.get("title_urls") == row.get("title_urls")
         ):
             rows[native] = old
-    budget = min(50, reader.paced.policy.max_requests - reader.paced.requests)
+    budget = max(0, min(50, reader.paced.policy.max_requests - reader.paced.requests))
     from datetime import datetime, timezone
 
     for native in sorted(rows, key=lambda x: (rows[x].get("detail_checked_at", ""), x))[
@@ -123,7 +128,9 @@ def enrich(reader, provider, cards, previous, field):
         # A denied card ends enrichment but does not invalidate a complete sitemap.
         try:
             page = page_data(reader.get(cards[native]).text)
-        except (ValueError, __import__("httpx").HTTPError):
+        except (ValueError, httpx.HTTPError, CollectionFailure) as exc:
+            if report_failure:
+                raise PartialCatalogue(list(rows.values()), exc) from None
             break
         title = " ".join("".join(page.h1).split())
         if not title:
