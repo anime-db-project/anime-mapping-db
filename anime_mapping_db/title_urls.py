@@ -58,6 +58,7 @@ _CARD_PATHS = {
     ),
     "an1me.to": ("an1me_slug", r"/(?:wm|anime)/([A-Za-z0-9][A-Za-z0-9_-]{0,240})/?"),
     "onwavedub.org": ("onwave", r"/anime/([1-9][0-9]*)/?"),
+    "anixart-app.com": ("anixart", r"/release/([1-9][0-9]*)/?"),
     "animevost.org": ("animevost", r"/tip/[a-z0-9-]+/([1-9][0-9]*)-[a-z0-9-]+\.html"),
     "bs.to": ("bsto_series", r"/serie/([A-Za-z0-9][A-Za-z0-9_-]{0,240})/?"),
     "animego.me": ("animego", r"/anime/[a-z0-9][a-z0-9-]{0,240}-([1-9][0-9]*)/?"),

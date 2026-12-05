@@ -539,6 +539,7 @@ for _importer, (_provider, _url, _mode) in CATALOGUES.items():
             collection_interval_hours=24.0
             if _importer
             in {
+                "titles_anixart",
                 "titles_onwave",
                 "titles_onwave_telegram",
                 "titles_dublyazhnaya_telegram",
@@ -615,4 +616,9 @@ def source_preflight(spec: MappingSourceSpec) -> str | None:
             return "missing_api_key"
     if spec.permission_env and os.environ.get(spec.permission_env) != "1":
         return "permission_not_confirmed"
+    if (
+        spec.importer == "titles_anixart"
+        and not os.environ.get("MAPPINGS_ANIXART_RELEASE_IDS", "").strip()
+    ):
+        return "missing_source_ids"
     return None

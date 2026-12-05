@@ -454,6 +454,19 @@
     "retry_429_wait_seconds": 30,
     "max_429_wait_seconds": 60
   },
+  "titles_anixart": {
+    "enabled": true,
+    "max_requests": 101,
+    "per_second": 1,
+    "per_minute": 12,
+    "per_hour": 600,
+    "delay_seconds": [
+      5,
+      6
+    ],
+    "retry_429_wait_seconds": 30,
+    "max_429_wait_seconds": 60
+  },
   "titles_animevost": {
     "enabled": true,
     "max_requests": 5000,

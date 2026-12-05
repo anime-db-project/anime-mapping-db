@@ -190,6 +190,7 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
 - [AnimeGo](https://animego.me/anime) — 公開作品ページの数値 ID、slug、タイトル、別名、URL、明示された外部参照のみ。実データ確認まではグラフに追加しない。
 - OnWave — 公開カタログの ID、タイトル、明示された Shikimori 参照。全一覧と毎日最大800件の詳細、検証までは参照のみ。
 - AnimeVost — 公開サイトマップの数値 ID と slug。詳細には別途許可が必要。拒否時に停止し、slug から名称を推測しない。
+- [Anixart](https://anixart-app.com) — 公開作品ページ、数値 ID、作品名、別名。許可済みの既知 ID を `MAPPINGS_ANIXART_RELEASE_IDS` にカンマ区切りで指定し、収集・再配布の許可を `MAPPINGS_ANIXART_TITLES_PERMISSION_CONFIRMED=1` で確認してください。1 日最大 100 件。全件索引やモバイル API は使用しません。正規化した異なる 2 名称と年、形式、総話数が一致する唯一の既存グループにのみ ID を追加します。
 - BS.to — シリーズとシーズンの ID を分離し、Anime ジャンルを確認。別ホストに切り替えず、実収集は未確認。
 
 各ソースの収集・再配布の許可を確認する必要があり、AnimeVost の詳細収集には追加の許可が必要。 `MAPPINGS_ONWAVE_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_BSTO_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_DETAILS_PERMISSION_CONFIRMED=1`.

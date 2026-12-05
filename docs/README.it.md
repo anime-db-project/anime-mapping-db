@@ -190,6 +190,7 @@ Il [catalogo Dublyazhnaya](https://dublyajnaya.studio/) fornisce titoli russi di
 - [AnimeGo](https://animego.me/anime) — Schede pubbliche: ID numerico, slug, titoli, alias, URL e riferimenti espliciti. Nessuna promozione nel grafo prima della verifica dal vivo.
 - OnWave — Catalogo pubblico, ID nativi, titoli e riferimenti espliciti a Shikimori. Elenco completo, fino a 800 dettagli al giorno; solo riferimenti prima della verifica.
 - AnimeVost — Sitemap pubblico, ID numerici e slug. Dettagli con permesso separato; arresto in caso di rifiuto. Nessun titolo dedotto dallo slug.
+- [Anixart](https://anixart-app.com) — Schede pubbliche, ID numerici, titoli e alias. Indicare gli ID noti e autorizzati in `MAPPINGS_ANIXART_RELEASE_IDS` (separati da virgole) e confermare i diritti di raccolta e ridistribuzione con `MAPPINGS_ANIXART_TITLES_PERMISSION_CONFIRMED=1`. Fino a 100 schede al giorno; nessun indice completo o API mobile. Associazione a un gruppo esistente univoco con due nomi normalizzati esatti e anno, formato e numero totale di episodi coincidenti.
 - BS.to — ID di serie e stagione separati; genere Anime esplicito. Nessun host alternativo; raccolta reale non verificata.
 
 Confermare i diritti di raccolta e ridistribuzione per ogni fonte; i dettagli AnimeVost richiedono un’autorizzazione aggiuntiva. `MAPPINGS_ONWAVE_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_BSTO_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_DETAILS_PERMISSION_CONFIRMED=1`.

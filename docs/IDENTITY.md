@@ -52,6 +52,10 @@ Entities are built from accepted mapping evidence, but they are deliberately str
 
 The last rule prevents a transitive chain from accidentally collapsing two MAL, AniList, AniDB, TVDB, or other catalog entries into one project title.
 
+### Independent catalogue title matching
+
+Anixart can attach a missing release ID to an existing component even without an explicit external reference. The shared matcher requires at least two distinct exact normalized names, matching year/format/total episode count, a single compatible component with at least two core catalogue IDs, and no competing native IDs, directional conflicts, or explicit overrides. It never merges existing components. Incomplete or ambiguous observations stay independent. The derived evidence group `exact-title-names-and-facts` is revalidated on rebuild rather than copied as permanent evidence.
+
 ## Stability across rebuilds
 
 Before replacing the current runtime database, the updater compares new entities with the existing `mappings.db` anchor registry.

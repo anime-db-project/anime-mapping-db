@@ -17,6 +17,7 @@ from anime_mapping_db.collectors import (
     animezone,
     anisearch,
     anizone,
+    anixart,
     anoboye,
     bangumi,
     bsto,
@@ -45,6 +46,7 @@ from anime_mapping_db.collectors import (
 )
 
 TITLE_COLLECTORS = {
+    "titles_anixart": anixart,
     "titles_aniliberty_franchises": SimpleNamespace(
         fetch_titles=aniliberty.fetch_franchise_titles
     ),
