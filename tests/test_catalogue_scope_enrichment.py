@@ -27,6 +27,7 @@ class ScopeEnrichmentTests(unittest.TestCase):
                 "type": "TV Series",
                 "start_year": 2026,
                 "episode_count": 12,
+                "is_ongoing": False,
             }
         )
         self.assertEqual(
