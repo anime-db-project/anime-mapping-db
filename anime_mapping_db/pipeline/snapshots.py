@@ -26,7 +26,11 @@ from anime_mapping_db.config.title_languages import TITLE_LANGUAGE_PROFILE
 from anime_mapping_db.title_urls import TITLE_URL_PROFILE
 from anime_mapping_db.scoped_links import SCOPED_LINK_PROFILE
 from anime_mapping_db.ambiguity import AMBIGUITY_PROFILE
-from anime_mapping_db.pipeline.collection_failures import classify_failure
+from anime_mapping_db.pipeline.collection_failures import (
+    classify_failure,
+    PartialCatalogue,
+    INCREMENTAL_PARTIAL_IMPORTERS,
+)
 from anime_mapping_db.pipeline.updater import _download, _sha256_file, _utc_now
 
 
@@ -223,6 +227,7 @@ def collect(
         temp = directory / (filename + ".tmp")
         status = "unavailable"
         failure = None
+        partial = False
         started = time.monotonic()
         try:
             if source_preflight(spec) == "source_suspended":
@@ -230,25 +235,44 @@ def collect(
                 if spec.name in previous:
                     entries.append(previous[spec.name])
                 continue
-            if spec.importer in {
-                *NEW_IMPORTERS,
-                *TELEGRAM_IMPORTERS,
-                "animeon",
-                "titles_anisearch",
-                "yummyani",
-                "animelib",
-                "titles_hikka",
-                "titles_simkl",
-                "titles_tmdb_movie",
-                "titles_tmdb_tv",
-            }:
-                prior = prior_details.get(spec.name) or previous.get(spec.name)
-                base = previous_directory if spec.name in prior_details else directory
-                _download(
-                    spec, temp, previous_path=base / prior["file"] if prior else None
+            try:
+                if spec.importer in {
+                    *NEW_IMPORTERS,
+                    *TELEGRAM_IMPORTERS,
+                    "animeon",
+                    "titles_anisearch",
+                    "titles_anilist",
+                    "yummyani",
+                    "animelib",
+                    "titles_hikka",
+                    "titles_simkl",
+                    "titles_tmdb_movie",
+                    "titles_tmdb_tv",
+                }:
+                    prior = prior_details.get(spec.name) or previous.get(spec.name)
+                    base = (
+                        previous_directory if spec.name in prior_details else directory
+                    )
+                    _download(
+                        spec,
+                        temp,
+                        previous_path=base / prior["file"] if prior else None,
+                    )
+                else:
+                    _download(spec, temp)
+            except PartialCatalogue as exc:
+                if (
+                    spec.importer not in INCREMENTAL_PARTIAL_IMPORTERS
+                    or not temp.is_file()
+                ):
+                    raise
+                failure = exc.failure
+                partial = True
+                logging.warning(
+                    "Retaining validated incremental progress for %s: %s",
+                    spec.name,
+                    failure,
                 )
-            else:
-                _download(spec, temp)
             if spec.importer in {"animap_id", "athanasso"}:
                 from anime_mapping_db.importers.aggregate_urls import normalize_snapshot
 
@@ -284,12 +308,12 @@ def collect(
             old = previous.get(spec.name)
             if old and old["sha256"] == sha:
                 entries.append(old)
-                status = "unchanged"
+                status = "partial" if partial else "unchanged"
             else:
                 filename = payload_filename(spec, sha)
                 target = directory / filename
                 os.replace(temp, target)
-                status = "updated"
+                status = "partial" if partial else "updated"
                 entries.append(
                     {
                         "name": spec.name,

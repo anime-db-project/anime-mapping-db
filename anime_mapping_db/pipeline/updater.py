@@ -394,6 +394,7 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
             *TELEGRAM_IMPORTERS,
             "animeon",
             "titles_anisearch",
+            "titles_anilist",
             "yummyani",
             "animelib",
             "titles_hikka",
@@ -405,15 +406,24 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
         # A local online update has no Actions artifact; keep its ID-only
         # checkpoint separately from disposable downloads.
         checkpoint = db_path.parent / f".{spec.importer}-catalogue.json"
-        result = _download(
-            spec, target, previous_path=checkpoint if checkpoint.is_file() else None
-        )
+        from anime_mapping_db.pipeline.collection_failures import PartialCatalogue
+
+        interrupted = None
+        try:
+            result = _download(
+                spec, target, previous_path=checkpoint if checkpoint.is_file() else None
+            )
+        except PartialCatalogue as exc:
+            interrupted = exc
+            result = None
         temp_checkpoint = checkpoint.with_suffix(".tmp")
         try:
             shutil.copyfile(target, temp_checkpoint)
             os.replace(temp_checkpoint, checkpoint)
         finally:
             temp_checkpoint.unlink(missing_ok=True)
+        if interrupted is not None:
+            raise interrupted
         return result
 
     try:

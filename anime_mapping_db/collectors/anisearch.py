@@ -6,6 +6,11 @@ from datetime import date
 import logging
 
 import httpx
+from anime_mapping_db.pipeline.collection_failures import (
+    PartialCatalogue,
+    recoverable_interruption,
+    CollectionFailure,
+)
 
 from anime_mapping_db.collectors.crawler_policy import (
     PacedClient,
@@ -57,8 +62,14 @@ def fetch_anisearch(
     """Incremental lookup of known IDs only; no guessed or brute-force URL ranges."""
     importer = "titles_anisearch"
     paced = PacedClient(client, load_policy(importer), rate_limit_budget=2)
-    ids = known_ids("anisearch")
-    rows = {row["id"]: row for row in (previous or []) if row["id"] in ids}
+    try:
+        ids = known_ids("anisearch")
+    except ValueError:
+        raise CollectionFailure("missing_id_seed") from None
+    if not ids:
+        raise CollectionFailure("missing_id_seed")
+    rows = {row["id"]: row for row in (previous or [])}
+    observed = 0
     today = date.today().isoformat()
     pending = sorted(
         ids,
@@ -66,7 +77,12 @@ def fetch_anisearch(
     )
     # Fixed request budget; later runs resume the previous successful snapshot.
     for native in pending[:1000]:
-        payload = paced.get(CATALOGUES[importer][1] + "/" + native + "/full").json()
+        try:
+            payload = paced.get(CATALOGUES[importer][1] + "/" + native + "/full").json()
+        except httpx.HTTPError as exc:
+            if observed and recoverable_interruption(exc):
+                raise PartialCatalogue(list(rows.values()), exc) from None
+            raise
         items = payload.get("results")
         if not isinstance(items, list):
             raise ValueError("AniSearch missing results")
@@ -74,6 +90,7 @@ def fetch_anisearch(
         if len(matches) != 1:
             raise ValueError("AniSearch identity mismatch")
         rows[native] = {**project_anisearch(matches[0]), "checked_at": today}
+        observed += 1
     logging.info("AniSearch known ID coverage: %d/%d", len(rows), len(ids))
     return validate_catalogue(list(rows.values()))
 

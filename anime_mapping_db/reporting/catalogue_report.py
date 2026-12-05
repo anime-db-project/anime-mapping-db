@@ -47,6 +47,8 @@ def catalogue_stats(importer: str, path: Path | None) -> dict | None:
         )
     with_id = sum(bool(values) for values in anchors.values())
     extra = {}
+    if importer in {"titles_anilist", "titles_anisearch"}:
+        extra["coverage_basis"] = "known_id_enrichment"
     if importer == "animeon":
         from anime_mapping_db.collectors.animeon import REFERENCE_SCOPES
 

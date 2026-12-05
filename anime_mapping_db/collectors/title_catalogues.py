@@ -112,10 +112,22 @@ def download_catalogue(
         if previous_path
         else None
     )
+    from anime_mapping_db.pipeline.collection_failures import (
+        PartialCatalogue,
+        INCREMENTAL_PARTIAL_IMPORTERS,
+    )
+
+    interrupted = None
     with httpx.Client(
         timeout=timeout, follow_redirects=False, headers=headers
     ) as client:
-        rows = collector.fetch_titles(client, url, prior, target)
+        try:
+            rows = collector.fetch_titles(client, url, prior, target)
+        except PartialCatalogue as exc:
+            if importer not in INCREMENTAL_PARTIAL_IMPORTERS:
+                raise
+            interrupted = exc
+            rows = exc.rows
     rows = validate_catalogue(rows)
     target.write_text(
         json.dumps(
@@ -126,6 +138,8 @@ def download_catalogue(
         ),
         encoding="utf-8",
     )
+    if interrupted is not None:
+        raise interrupted
 
 
 def import_catalogue(importer: str, path: Path, conn: sqlite3.Connection):

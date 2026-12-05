@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from anime_mapping_db.config.robots_permissions import permission_fingerprint
+from anime_mapping_db.pipeline.collection_failures import INCREMENTAL_PARTIAL_IMPORTERS
 from anime_mapping_db.reporting.catalogue_report import catalogue_stats, shrink_reason
 from anime_mapping_db.config import SOURCE_SPECS, MappingSourceSpec, source_preflight
 from anime_mapping_db.pipeline.release import source_fingerprint
@@ -178,6 +179,7 @@ def assemble(
             "updated",
             "unchanged",
             "bootstrap",
+            "partial",
             "unavailable",
             "deferred",
             "missing_api_key",
@@ -187,6 +189,11 @@ def assemble(
             "source_suspended",
         }:
             raise ValueError(f"Invalid collection status for {spec.name}")
+        if status == "partial" and (
+            spec.importer not in INCREMENTAL_PARTIAL_IMPORTERS
+            or not result[0].get("failure")
+        ):
+            raise ValueError(f"Unexpected partial snapshot: {spec.name}")
         fresh = load_snapshot(part, (replace(spec, required=False),)).get(spec.name)
         if (fresh is None) != (
             status
@@ -237,7 +244,7 @@ def assemble(
             logging.warning("Retaining %s: %s", spec.name, warning)
         elif old is not None and fresh is not None and old["sha256"] == fresh["sha256"]:
             selected = old
-            status = "unchanged"
+            status = "partial" if status == "partial" else "unchanged"
         elif fresh is not None:
             selected = {**fresh, "file": payload_filename(spec, fresh["sha256"])}
             copies.append((part / fresh["file"], directory / selected["file"]))
@@ -277,10 +284,23 @@ def assemble(
                 "last_success_at": (
                     report["checked_at"]
                     if status in {"updated", "unchanged"}
-                    else previous_outcomes.get(spec.name, {}).get("last_success_at")
-                    or (old.get("downloaded_at") if old else None)
+                    else previous_outcomes.get(spec.name, {}).get(
+                        "last_success_at",
+                        old.get("downloaded_at") if old else None,
+                    )
                 ),
                 "catalogue": metrics,
+                "partial_snapshot": (
+                    False
+                    if status in {"updated", "unchanged"}
+                    else status == "partial"
+                    or (
+                        selected is old
+                        and bool(
+                            previous_outcomes.get(spec.name, {}).get("partial_snapshot")
+                        )
+                    )
+                ),
                 "attempted_catalogue": fresh_metrics,
                 "retention_reason": reason,
                 "shrink_warning": warning,

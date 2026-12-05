@@ -624,7 +624,7 @@ def render(report: dict) -> str:
                 "",
                 "## Collection health and native catalogue coverage",
                 "",
-                "Collected IDs are not necessarily accepted mappings.",
+                "Collected IDs are not necessarily accepted mappings. Known-ID enrichment is not a complete provider catalogue.",
                 "",
                 "| Source | Status | Native IDs | With external ID | Without external ID | Collection (s) |",
                 "| --- | --- | ---: | ---: | ---: | ---: |",
@@ -640,6 +640,16 @@ def render(report: dict) -> str:
                 f"{item.get('duration_seconds', '—')} |"
             )
         for item in report["collection_sources"]:
+            if item.get("partial_snapshot"):
+                lines.append(
+                    f"\n- {item['source']}: interrupted incremental snapshot; validated progress retained."
+                )
+            if (item.get("catalogue") or {}).get(
+                "coverage_basis"
+            ) == "known_id_enrichment":
+                lines.append(
+                    f"\n- {item['source']}: known-ID enrichment, not a complete source inventory."
+                )
             if failure := item.get("failure"):
                 http = (
                     f" (HTTP {failure['http_status']})"
