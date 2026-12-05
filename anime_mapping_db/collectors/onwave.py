@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+import httpx
+from anime_mapping_db.pipeline.collection_failures import (
+    PartialCatalogue,
+    recoverable_interruption,
+)
+
 
 import logging
 from datetime import datetime, timezone
@@ -51,6 +57,7 @@ def fetch_onwave(client, url, previous=None):
     if url != ONWAVE + "/api/v1/catalog":
         raise ValueError("Unexpected OnWave endpoint")
     reader = PublicReader(client, "titles_onwave", ONWAVE)
+    reader.paced.rate_limit_budget = 2
     rows = {}
     total = per_page = None
     page = 1
@@ -106,9 +113,14 @@ def fetch_onwave(client, url, previous=None):
     )
     for native in candidates[:budget]:
         # Only the public title endpoint, with no episode/player parameters.
-        item = reader.get(
-            ONWAVE + "/api/v1/anime/" + native, accept="application/json"
-        ).json()
+        try:
+            item = reader.get(
+                ONWAVE + "/api/v1/anime/" + native, accept="application/json"
+            ).json()
+        except httpx.HTTPError as exc:
+            if recoverable_interruption(exc):
+                raise PartialCatalogue(list(rows.values()), exc) from None
+            raise
         row = onwave_row(item, detail=True)
         if row["id"] != native:
             raise ValueError("OnWave detail ID mismatch")

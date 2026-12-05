@@ -650,6 +650,14 @@ def render(report: dict) -> str:
                 lines.append(
                     f"\n- {item['source']}: known-ID enrichment, not a complete source inventory."
                 )
+            if (item.get("catalogue") or {}).get(
+                "coverage_basis"
+            ) == "observed_paginated_catalogue":
+                page = item["catalogue"].get("discovery_page")
+                checkpoint = f"; last verified page {page}" if page else ""
+                lines.append(
+                    f"\n- {item['source']}: cumulative observed cards, not a deletion-authoritative inventory{checkpoint}."
+                )
             if failure := item.get("failure"):
                 http = (
                     f" (HTTP {failure['http_status']})"

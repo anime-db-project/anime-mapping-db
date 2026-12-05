@@ -66,7 +66,19 @@ def classify_failure(exc: Exception) -> dict:
 
 # Only incremental, independently verified metadata catalogues may expose a
 # partial snapshot. A full catalogue failure still retains its old snapshot.
-INCREMENTAL_PARTIAL_IMPORTERS = frozenset({"titles_anilist", "titles_anisearch"})
+INCREMENTAL_PARTIAL_IMPORTERS = frozenset(
+    {
+        "titles_anilist",
+        "titles_anisearch",
+        "titles_voiranime",
+        "titles_tsukuyomi",
+        "titles_simkl",
+        "titles_tmdb_movie",
+        "titles_tmdb_tv",
+        "titles_hikka",
+        "titles_onwave",
+    }
+)
 
 
 class PartialCatalogue(RuntimeError):

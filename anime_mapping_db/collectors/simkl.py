@@ -5,6 +5,11 @@ from __future__ import annotations
 from datetime import date
 
 import httpx
+from anime_mapping_db.pipeline.collection_failures import (
+    PartialCatalogue,
+    recoverable_interruption,
+    CollectionFailure,
+)
 
 from anime_mapping_db.collectors.crawler_policy import (
     PacedClient,
@@ -48,14 +53,18 @@ def project_simkl(item: dict) -> dict:
 
 def fetch_titles(client, url, previous=None, target=None, *, importer="titles_simkl"):
     provider, _, _ = CATALOGUES[importer]
-    ids = known_ids(provider)
+    try:
+        ids = known_ids(provider)
+    except ValueError:
+        raise CollectionFailure("missing_id_seed") from None
     if not ids:
-        raise ValueError("No verified anime-associated IDs to enrich")
+        raise CollectionFailure("missing_id_seed")
     rows = {row["id"]: row for row in previous or []}
-    paced = PacedClient(client, load_policy(importer))
+    paced = PacedClient(client, load_policy(importer), rate_limit_budget=2)
     pending = sorted(
         ids, key=lambda key: (rows.get(key, {}).get("checked_at", ""), int(key))
     )
+    observed = 0
     for native in pending[:500]:
         try:
             payload = paced.get(
@@ -68,8 +77,16 @@ def fetch_titles(client, url, previous=None, target=None, *, importer="titles_si
             row = project_simkl(payload)
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code != 404:
+                if observed and recoverable_interruption(exc):
+                    raise PartialCatalogue(list(rows.values()), exc) from None
                 raise
             row = rows.get(native, {"id": native, "title_names": []})
+        except httpx.TransportError as exc:
+            if observed:
+                raise PartialCatalogue(list(rows.values()), exc) from None
+            raise
+        else:
+            observed += 1
         if row["id"] != native:
             raise ValueError("Seeded catalogue identity mismatch")
         rows[native] = {**row, "checked_at": date.today().isoformat()}

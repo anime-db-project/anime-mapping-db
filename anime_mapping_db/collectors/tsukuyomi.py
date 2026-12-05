@@ -5,6 +5,14 @@ from __future__ import annotations
 
 import re
 import os
+import logging
+
+import httpx
+from anime_mapping_db.pipeline.collection_failures import (
+    CollectionFailure,
+    PartialCatalogue,
+    recoverable_interruption,
+)
 from urllib.parse import urlsplit
 from anime_mapping_db.collectors._public_http import (
     CatalogueReader,
@@ -12,7 +20,6 @@ from anime_mapping_db.collectors._public_http import (
     _normalize_path,
     permits_metadata_url,
 )
-from anime_mapping_db.collectors._page_collection import collect_pages
 from anime_mapping_db.native_ids import positive_id
 from anime_mapping_db.title_names import project_names
 from anime_mapping_db.title_urls import add_observed
@@ -44,7 +51,9 @@ class TsukuyomiReader(CatalogueReader):
         if self.browse_rules is not None and (
             url == TS_BROWSE
             or re.fullmatch(
-                re.escape(TS_BROWSE) + r"\?page=[1-9][0-9]*&perPage=50&sort=title", url
+                re.escape(TS_BROWSE)
+                + r"\?page=[1-9][0-9]*&perPage=(?:25|50)&sort=title",
+                url,
             )
         ):
             u = urlsplit(url)
@@ -95,58 +104,115 @@ def ts_row(item):
     return row
 
 
-def iter_tsukuyomi_pages(client, url):
-    if url != TS_BROWSE:
-        raise ValueError("Unexpected Tsukuyomi catalogue endpoint")
-    reader = TsukuyomiReader(client, "titles_tsukuyomi", TS)
-    reader.check_url(url)
-    total = last = None
-    per_page = 50
-    for page in range(1, reader.paced.policy.max_requests):
-        response = reader.get(
-            url + f"?page={page}&perPage={per_page}&sort=title",
-            accept="application/json",
-        )
+def _browse_page(reader, url, page, per_page, expected_total=None):
+    if reader.paced.requests >= reader.paced.policy.max_requests:
+        raise CollectionFailure("request_budget")
+    response = reader.get(
+        url + f"?page={page}&perPage={per_page}&sort=title",
+        accept="application/json",
+    )
+    try:
         if "application/json" not in response.headers.get("content-type", "").lower():
-            raise ValueError("Tsukuyomi did not return JSON")
+            raise CollectionFailure("response_invalid")
         payload = response.json()["data"]["Page"]
         info, items = payload["pageInfo"], payload["media"]
+        total, last = info.get("total"), info.get("lastPage")
         if (
             not isinstance(items, list)
             or len(items) > per_page
             or info.get("currentPage") != page
             or info.get("perPage") != per_page
-            or type(info.get("total")) is not int
-            or type(info.get("lastPage")) is not int
+            or type(total) is not int
+            or type(last) is not int
             or type(info.get("hasNextPage")) is not bool
-            or not 1 <= info["total"] <= 100_000
+            or not 1 <= total <= 100_000
+            or last != (total + per_page - 1) // per_page
+            or not 1 <= page <= last
+            or (expected_total is not None and total != expected_total)
+            or info["hasNextPage"] != (page < last)
         ):
-            raise ValueError("Invalid Tsukuyomi catalogue pagination")
-        if total is None:
-            total, last = info["total"], info["lastPage"]
-            if (
-                last != (total + per_page - 1) // per_page
-                or last >= reader.paced.policy.max_requests
-            ):
-                raise ValueError("Tsukuyomi catalogue exceeds request budget")
-        if (total, last) != (info["total"], info["lastPage"]) or info[
-            "hasNextPage"
-        ] != (page < last):
-            raise ValueError("Tsukuyomi pagination changed during collection")
-        # The public API returns fewer visible rows than pageInfo.total counts.
-        # Short/empty pages are not end-of-catalogue markers.
-        yield [ts_row(item) for item in items]
-        if page == last:
+            raise CollectionFailure("pagination_invalid")
+        return total, [ts_row(item) for item in items]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise CollectionFailure("response_invalid") from exc
+
+
+def iter_tsukuyomi_pages(client, url):
+    if url != TS_BROWSE:
+        raise ValueError("Unexpected Tsukuyomi catalogue endpoint")
+    reader = TsukuyomiReader(client, "titles_tsukuyomi", TS)
+    reader.paced.rate_limit_budget = 2
+    reader.check_url(url)
+    total = None
+    page = 1
+    while True:
+        try:
+            total, rows = _browse_page(reader, url, page, 50, total)
+        except CollectionFailure as exc:
+            if exc.reason != "response_size_limit":
+                raise
+            # This is our local body-size limit, not a server denial.
+            # Split the same logical offset only, without raising the size
+            # limit or the total request budget.
+            logging.warning(
+                "Tsukuyomi oversized metadata page %d; trying two smaller pages", page
+            )
+            try:
+                total, first = _browse_page(reader, url, page * 2 - 1, 25, total)
+                rows = first
+                if page * 2 <= (total + 24) // 25:
+                    _, second = _browse_page(reader, url, page * 2, 25, total)
+                    rows = first + second
+            except httpx.HTTPStatusError as sub:
+                if sub.response.status_code == 400:
+                    raise CollectionFailure("page_size_unsupported") from None
+                raise
+            except CollectionFailure as sub:
+                if sub.reason in {"response_invalid", "pagination_invalid"}:
+                    raise CollectionFailure("page_size_unsupported") from None
+                raise
+        # Short/empty pages may be valid. The API total includes nonvisible
+        # entries and must not be reported as our unique-title count.
+        yield rows
+        if page == (total + 49) // 50:
             return
-    raise ValueError("Tsukuyomi catalogue did not reach its last page")
+        page += 1
 
 
-def fetch_tsukuyomi(client, url):
-    return collect_pages(iter_tsukuyomi_pages(client, url))
+def fetch_tsukuyomi(client, url, previous=None):
+    rows = {}
+    try:
+        for page in iter_tsukuyomi_pages(client, url):
+            batch = {}
+            for row in page:
+                native = row["id"]
+                if native in batch and batch[native] != row:
+                    raise ValueError("Conflicting catalogue identity")
+                if native in rows and rows[native] != row:
+                    raise ValueError("Conflicting catalogue identity")
+                batch[native] = row
+            rows.update(batch)
+    except Exception as exc:
+        # Preserve verified pages on transient or bounded local interruptions.
+        # Structural/identity failures and explicit access denials are not
+        # accepted as a fresh snapshot.
+        bounded = isinstance(exc, CollectionFailure) and exc.reason in {
+            "response_size_limit",
+            "request_budget",
+            "page_size_unsupported",
+        }
+        if not rows or not (bounded or recoverable_interruption(exc)):
+            raise
+        prior = {r["id"]: r for r in previous or []}
+        prior.update(rows)
+        raise PartialCatalogue(list(prior.values()), exc) from None
+    if not rows:
+        raise ValueError("Empty dynamic catalogue")
+    return list(rows.values())
 
 
 def fetch_titles(client, url, previous=None, target=None):
-    return fetch_tsukuyomi(client, url)
+    return fetch_tsukuyomi(client, url, previous)
 
 
 from anime_mapping_db.title_urls import parse_card_id
