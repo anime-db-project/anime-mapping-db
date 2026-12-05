@@ -23,9 +23,9 @@ from anime_mapping_db.title_names import create_title_names
 from anime_mapping_db.title_urls import create_url_tables
 from anime_mapping_db.collectors.title_catalogues import create_catalogue_tables
 from anime_mapping_db.collectors.kodik import create_kodik_tables
-from anime_mapping_db.work_catalogue import create_work_tables
+from anime_mapping_db.work_catalogue import create_work_tables, FORMATS
 
-STORAGE_PROFILE = "compact-v13"
+STORAGE_PROFILE = "compact-v14"
 
 
 def _verify(path: Path) -> None:
@@ -38,6 +38,59 @@ def _verify(path: Path) -> None:
             raise RuntimeError(
                 f"SQLite foreign key check failed for {path}: {foreign_keys[:5]}"
             )
+
+
+BUILD_ONLY_OBJECTS = (
+    "work_match_facts",
+    "work_match_facts_packed",
+    "metadata_work_fact_dictionary",
+)
+
+
+def strip_matching_facts(conn):
+    """Discard legacy persisted matching inputs from a distribution copy.
+
+    New builds keep them in TEMP only. Dropping legacy tables/views before
+    compaction and VACUUM ensures their bytes do not survive in free pages.
+    """
+    if conn.execute(
+        "SELECT 1 FROM main.sqlite_master WHERE name='work_match_facts' AND type IN ('table','view')"
+    ).fetchone():
+        # Older writable or compact databases expose this logical view.
+        # Preserve only valid source-attributed format claims.
+        conn.execute("""CREATE TABLE IF NOT EXISTS work_formats(
+            provider TEXT NOT NULL, external_id TEXT NOT NULL,
+            format TEXT NOT NULL, dataset TEXT NOT NULL,
+            PRIMARY KEY(provider,external_id,format,dataset)
+        ) WITHOUT ROWID""")
+        conn.executemany(
+            "INSERT OR IGNORE INTO work_formats VALUES(?,?,?,?)",
+            (
+                row
+                for row in conn.execute(
+                    "SELECT DISTINCT provider,external_id,format,dataset FROM main.work_match_facts"
+                )
+                if row[2] in FORMATS
+            ),
+        )
+    for name in BUILD_ONLY_OBJECTS:
+        row = conn.execute(
+            "SELECT type FROM main.sqlite_master WHERE name=?", (name,)
+        ).fetchone()
+        if row is not None:
+            kind = row[0]
+            if kind not in {"table", "view"}:
+                raise RuntimeError(f"Unexpected build-only object: {name}")
+            conn.execute(f'DROP {kind.upper()} main."{name}"')
+
+
+def assert_no_matching_facts(conn):
+    present = conn.execute(
+        "SELECT name FROM main.sqlite_master WHERE name IN (?,?,?)",
+        BUILD_ONLY_OBJECTS,
+    ).fetchall()
+    if present:
+        raise RuntimeError(f"Build-only matching data leaked into release: {present}")
 
 
 def compact_runtime_database(source: Path, destination: Path) -> None:
@@ -56,6 +109,7 @@ def compact_runtime_database(source: Path, destination: Path) -> None:
     shutil.copy2(source, destination)
 
     with closing(sqlite3.connect(destination, timeout=30.0)) as conn:
+        strip_matching_facts(conn)
         compact_edges(conn)
         conn.execute(
             "INSERT OR REPLACE INTO metadata(key, value) VALUES('storage_profile', ?)",
@@ -72,6 +126,7 @@ def compact_runtime_database(source: Path, destination: Path) -> None:
         compact_native_ids(conn)
         compact_conflict_reason(conn)
         create_source_views(conn)
+        assert_no_matching_facts(conn)
         conn.execute("ANALYZE")
         conn.commit()
         conn.execute("VACUUM")
@@ -201,8 +256,8 @@ def compact_evidence_database(source: Path, destination: Path) -> None:
                 "source_link_urls",
                 "source_link_claims",
                 "work_relation_claims",
+                "work_formats",
                 "work_resource_claims",
-                "work_match_facts",
                 "work_entity_names",
                 "title_catalogue_ids",
                 "title_catalogue_references",

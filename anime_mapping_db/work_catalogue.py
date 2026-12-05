@@ -22,7 +22,7 @@ from anime_mapping_db.title_names import NATIVE_SOURCES, clean_name, name_key
 TABLES = (
     "work_relation_claims",
     "work_resource_claims",
-    "work_match_facts",
+    "work_formats",
     "work_entity_names",
 )
 VIEWS = ("franchises", "franchise_members", "work_relation_anchors")
@@ -92,6 +92,11 @@ def create_work_tables(conn):
             dataset TEXT NOT NULL, source_field TEXT NOT NULL,
             PRIMARY KEY(provider,external_id,url,link_type,language,dataset,source_field)
         ) WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS work_formats (
+            provider TEXT NOT NULL, external_id TEXT NOT NULL,
+            format TEXT NOT NULL, dataset TEXT NOT NULL,
+            PRIMARY KEY(provider,external_id,format,dataset)
+        ) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS work_entity_names (
             provider TEXT NOT NULL, external_id TEXT NOT NULL,
             language TEXT NOT NULL, kind TEXT NOT NULL,
@@ -99,13 +104,17 @@ def create_work_tables(conn):
             dataset TEXT NOT NULL, source_field TEXT NOT NULL,
             PRIMARY KEY(provider,external_id,language,kind,name,normalized_name,dataset,source_field)
         ) WITHOUT ROWID;
-        CREATE TABLE IF NOT EXISTS work_match_facts (
+    """)
+    # Matching-only input. Never write these descriptive attributes into
+    # either published SQLite database, including the writable local runtime.
+    conn.executescript("""
+        CREATE TEMP TABLE IF NOT EXISTS work_match_facts (
             provider TEXT NOT NULL, external_id TEXT NOT NULL,
             year TEXT NOT NULL, format TEXT NOT NULL, episodes TEXT NOT NULL,
             dataset TEXT NOT NULL,
             PRIMARY KEY(provider,external_id,year,format,episodes,dataset)
         ) WITHOUT ROWID;
-        CREATE INDEX IF NOT EXISTS work_match_facts_lookup
+        CREATE INDEX IF NOT EXISTS temp.work_match_facts_lookup
             ON work_match_facts(year,format,episodes,provider,external_id);
     """)
 
@@ -296,7 +305,7 @@ def write_work_catalogue(conn, importer, dataset, path, previous_db=None):
         with closing(
             sqlite3.connect(previous_db.resolve().as_uri() + "?mode=ro", uri=True)
         ) as old:
-            for table, count in zip(TABLES, (8, 7, 6, 8), strict=True):
+            for table, count in zip(TABLES, (8, 7, 4, 8), strict=True):
                 if _exists(old, table):
                     conn.executemany(
                         f"INSERT OR IGNORE INTO {table} VALUES({','.join('?' * count)})",
@@ -304,6 +313,18 @@ def write_work_catalogue(conn, importer, dataset, path, previous_db=None):
                             f"SELECT * FROM {table} WHERE dataset=?", (dataset,)
                         ),
                     )
+            if not _exists(old, "work_formats") and _exists(old, "work_match_facts"):
+                conn.executemany(
+                    "INSERT OR IGNORE INTO work_formats VALUES(?,?,?,?)",
+                    (
+                        row
+                        for row in old.execute(
+                            "SELECT DISTINCT provider,external_id,format,dataset FROM work_match_facts WHERE dataset=?",
+                            (dataset,),
+                        )
+                        if row[2] in FORMATS
+                    ),
+                )
         return
     provider = NATIVE_SOURCES[importer]
     rows = json.loads(path.read_text("utf-8"))
@@ -331,8 +352,13 @@ def write_work_catalogue(conn, importer, dataset, path, previous_db=None):
                 raise ValueError("Invalid matching facts") from None
             if facts != valid:
                 raise ValueError("Invalid matching facts")
+            if facts.get("format") in FORMATS:
+                conn.execute(
+                    "INSERT OR IGNORE INTO work_formats VALUES(?,?,?,?)",
+                    (*subject, facts["format"], dataset),
+                )
             conn.execute(
-                "INSERT OR IGNORE INTO work_match_facts VALUES(?,?,?,?,?,?)",
+                "INSERT OR IGNORE INTO temp.work_match_facts VALUES(?,?,?,?,?,?)",
                 (
                     *subject,
                     facts.get("year", ""),
@@ -459,9 +485,9 @@ def import_existing_structure(conn):
         INSERT OR IGNORE INTO title_catalogue_ids
             SELECT provider,external_id,dataset FROM work_resource_claims;
         INSERT OR IGNORE INTO title_catalogue_ids
-            SELECT provider,external_id,dataset FROM work_match_facts;
-        INSERT OR IGNORE INTO title_catalogue_ids
             SELECT provider,external_id,dataset FROM work_entity_names;
+        INSERT OR IGNORE INTO title_catalogue_ids
+            SELECT provider,external_id,dataset FROM work_formats;
     """)
 
 
@@ -649,23 +675,44 @@ class WorkResolver(ReadSessionMixin):
             (provider, after, limit),
         )
 
-    def candidates(self, provider, external_id, *, limit=20):
-        """Exact multi-name and complete metadata candidates, never graph edges.
+    def formats(self, provider, external_id):
+        """Source-attributed format claims; contradictions remain visible."""
+        return self._query(
+            "SELECT * FROM work_formats WHERE provider=? AND external_id=? ORDER BY format,dataset",
+            (provider, str(external_id)),
+        )
 
-        Index-backed search; no fuzzy similarity, all claims preserved.
+    def candidates(self, provider, external_id, *, limit=20):
+        """Exact multi-name candidates, never graph edges.
+
+        Runtime retains format claims, not year or episode totals.
+        Known contradictory formats veto a candidate; missing formats do
+        not establish a match. These are not build-time equivalence decisions.
         """
         if type(limit) is not int or not 1 <= limit <= 100:
             raise ValueError("Limit must be 1..100")
         if NAMESPACE_TYPES.get(provider, (None, None, None))[1] != "title":
             return []
+        if not self.path.is_file():
+            return []
+        with self._read_connection() as conn:
+            has_formats = _exists(conn, "work_formats")
+        format_filter = (
+            """
+            WHERE NOT EXISTS (
+                SELECT 1 FROM work_formats a JOIN work_formats b
+                ON b.provider=m.provider AND b.external_id=m.external_id
+                WHERE a.provider=? AND a.external_id=? AND a.format<>b.format
+            )
+        """
+            if has_formats
+            else ""
+        )
         return self._query(
             """
             WITH own_names AS (
                 SELECT DISTINCT normalized_name FROM title_names
                 WHERE provider=? AND external_id=? AND length(normalized_name)>=4
-            ), own_facts AS (
-                SELECT DISTINCT year,format,episodes FROM work_match_facts
-                WHERE provider=? AND external_id=? AND year<>'' AND format<>'' AND episodes<>''
             ), matches AS (
                 SELECT t.provider,t.external_id,COUNT(DISTINCT t.normalized_name) AS shared_names
                 FROM own_names o JOIN title_names t USING(normalized_name)
@@ -673,14 +720,22 @@ class WorkResolver(ReadSessionMixin):
                 HAVING COUNT(DISTINCT t.normalized_name)>=2
             )
             SELECT DISTINCT m.provider,m.external_id,e.anchor_id,m.shared_names,
-                f.year,f.format,f.episodes,'exact_names_and_metadata' AS reason
-            FROM matches m JOIN work_match_facts f USING(provider,external_id)
-            JOIN own_facts q USING(year,format,episodes)
+                'exact_shared_names' AS reason
+            FROM matches m
             JOIN identifier_namespaces ns ON ns.namespace=m.provider AND ns.identifier_type='title'
             LEFT JOIN nodes n ON n.provider=m.provider AND n.external_id=m.external_id
             LEFT JOIN entity_nodes en ON en.node_id=n.id
             LEFT JOIN entities e ON e.entity_id=en.entity_id
+            """
+            + format_filter
+            + """
             ORDER BY m.shared_names DESC,m.provider,m.external_id LIMIT ?
         """,
-            (provider, str(external_id), provider, str(external_id), provider, limit),
+            (
+                provider,
+                str(external_id),
+                provider,
+                *((provider, str(external_id)) if has_formats else ()),
+                limit,
+            ),
         )

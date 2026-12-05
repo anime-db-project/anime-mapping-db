@@ -161,12 +161,15 @@ def build_report(
             typed["work_resource_count"] = conn.execute(
                 "SELECT COUNT(*) FROM work_resource_claims"
             ).fetchone()[0]
-            typed["work_match_fact_count"] = conn.execute(
-                "SELECT COUNT(*) FROM work_match_facts"
-            ).fetchone()[0]
             typed["native_franchise_count"] = conn.execute(
                 "SELECT COUNT(*) FROM franchises"
             ).fetchone()[0]
+        if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='work_formats'"
+        ).fetchone():
+            typed["work_format_counts"] = dict(
+                conn.execute("SELECT format,COUNT(*) FROM work_formats GROUP BY format")
+            )
         if conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='franchise_groups'"
         ).fetchone():

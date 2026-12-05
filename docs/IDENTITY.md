@@ -54,7 +54,7 @@ The last rule prevents a transitive chain from accidentally collapsing two MAL, 
 
 ### Independent catalogue title matching
 
-Anixart can attach a missing release ID to an existing component even without an explicit external reference. The shared matcher requires at least two distinct exact normalized names, matching year/format/total episode count, a single compatible component with at least two core catalogue IDs, and no competing native IDs, directional conflicts, or explicit overrides. It never merges existing components. Incomplete or ambiguous observations stay independent. The derived evidence group `exact-title-names-and-facts` is revalidated on rebuild rather than copied as permanent evidence.
+Anixart and AniZone can attach a missing title ID to an existing component even without an explicit external reference. The shared matcher requires at least two distinct exact normalized names, matching year/format/total episode count, a single compatible component with at least two core catalogue IDs, and no competing native IDs, directional conflicts, or explicit overrides. It never merges existing components. Incomplete or ambiguous observations stay independent. The derived evidence group `exact-title-names-and-facts` is revalidated on rebuild rather than copied as permanent evidence.
 
 ## Stability across rebuilds
 
@@ -82,3 +82,5 @@ ids = resolver.ids_for("amdb:18472")
 ```
 
 `AnchorIdentity.entity_id` is useful for joins inside the same SQLite file. `AnchorIdentity.anchor_id` / `.reference` is the value intended for durable cross-project references.
+
+The full year/format/episode tuple exists only in collection snapshots and a temporary build table. The public `work_formats(provider, external_id, format, dataset)` relation preserves observed formats and their attribution, without year or total episode count. Runtime name candidates are suggestions filtered by known conflicting formats, not the build-time proof. Rebuilds without collection snapshots cannot reconstruct the private tuple from the public database; name-derived mappings must be revalidated with fresh inputs.

@@ -38,8 +38,8 @@ COMMON = (
 CATEGORIES = {
     "works": (
         "work_relation_claims",
+        "work_formats",
         "work_resource_claims",
-        "work_match_facts",
         "work_entity_names",
         "franchises",
         "franchise_members",

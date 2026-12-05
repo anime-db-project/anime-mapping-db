@@ -196,8 +196,8 @@ def _copy_profile(
                     "source_link_urls",
                     "source_link_claims",
                     "work_relation_claims",
+                    "work_formats",
                     "work_resource_claims",
-                    "work_match_facts",
                     "work_entity_names",
                 ):
                     if table in schema:

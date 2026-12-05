@@ -193,6 +193,9 @@ Le [catalogue Dublyazhnaya](https://dublyajnaya.studio/) fournit les titres russ
 - [Anixart](https://anixart-app.com) — Fiches publiques, identifiants numériques, titres et alias. Indiquez les ID connus et autorisés dans `MAPPINGS_ANIXART_RELEASE_IDS` (séparés par des virgules), et confirmez les droits de collecte et de redistribution avec `MAPPINGS_ANIXART_TITLES_PERMISSION_CONFIRMED=1`. Jusqu’à 100 fiches par jour ; ni index complet ni API mobile. Rattachement à un groupe existant unique avec deux noms normalisés exacts et la même année, le même format et le même nombre total d’épisodes.
 - BS.to — Identifiants de série et de saison séparés ; genre Anime explicite. Aucun hôte de secours ; collecte réelle non vérifiée.
 
+**Périmètre des données.** La base de correspondances conserve les identifiants, les titres, les formats (TV, Movie, OVA, etc.) attribués aux sources, les liens et les relations. L’année de sortie et le nombre total d’épisodes servent uniquement à la collecte et au rapprochement interne ; ils ne sont pas publiés dans SQLite, les modules ou les exports. `WorkResolver.formats(provider, id)` fournit les formats par source ; `WorkResolver.candidates(provider, id)` propose des rapprochements de noms, pas des correspondances confirmées.
+
+
 Confirmez les droits de collecte et de redistribution de chaque source ; les détails AnimeVost nécessitent une autorisation supplémentaire. `MAPPINGS_ONWAVE_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_BSTO_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_DETAILS_PERMISSION_CONFIRMED=1`.
 
 **L’inférence conserve les labels d’origine : title_name_language_claims expose source_language et language_basis. Les langues incertaines restent und.**
