@@ -26,6 +26,7 @@ from anime_mapping_db.config.title_languages import TITLE_LANGUAGE_PROFILE
 from anime_mapping_db.title_urls import TITLE_URL_PROFILE
 from anime_mapping_db.scoped_links import SCOPED_LINK_PROFILE
 from anime_mapping_db.ambiguity import AMBIGUITY_PROFILE
+from anime_mapping_db.pipeline.collection_failures import classify_failure
 from anime_mapping_db.pipeline.updater import _download, _sha256_file, _utc_now
 
 
@@ -221,6 +222,7 @@ def collect(
         target = directory / filename
         temp = directory / (filename + ".tmp")
         status = "unavailable"
+        failure = None
         started = time.monotonic()
         try:
             if source_preflight(spec) == "source_suspended":
@@ -298,7 +300,8 @@ def collect(
                     }
                 )
         except Exception as exc:
-            logging.warning("Collection failed for %s: %s", spec.name, exc)
+            failure = classify_failure(exc)
+            logging.warning("Collection failed for %s: %s", spec.name, failure)
             if spec.name in previous:
                 entries.append(previous[spec.name])
                 status = "retained"
@@ -311,6 +314,7 @@ def collect(
                     "source": spec.name,
                     "collection_mode": spec.collection_mode,
                     "status": status,
+                    "failure": failure,
                     "duration_seconds": round(time.monotonic() - started, 3),
                     "bytes": (
                         (directory / previous[spec.name]["file"]).stat().st_size

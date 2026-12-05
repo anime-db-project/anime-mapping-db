@@ -640,6 +640,15 @@ def render(report: dict) -> str:
                 f"{item.get('duration_seconds', '—')} |"
             )
         for item in report["collection_sources"]:
+            if failure := item.get("failure"):
+                http = (
+                    f" (HTTP {failure['http_status']})"
+                    if failure.get("http_status")
+                    else ""
+                )
+                lines.append(
+                    f"\n- {item['source']}: {failure['reason']}{http} [{item['status']}]."
+                )
             if item.get("shrink_warning"):
                 lines.append(
                     f"\n- {item['source']}: {item['shrink_warning']} ({item['status']})."

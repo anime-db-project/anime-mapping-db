@@ -62,9 +62,19 @@ def _due(spec: MappingSourceSpec, old: dict, now: datetime) -> bool:
         return True
     interval = (
         min(spec.collection_interval_hours, 24)
-        if old.get("status") in {"retained", "unavailable"}
+        if old.get("status") in {"retained", "unavailable"} or old.get("failure")
         else spec.collection_interval_hours
     )
+    reason = (old.get("failure") or {}).get("reason")
+    if reason in {
+        "access_denied",
+        "robots_denied",
+        "robots_invalid",
+        "robots_unverified",
+        "authentication_required",
+        "permission_not_confirmed",
+    }:
+        interval = max(interval, spec.collection_interval_hours, 168)
     return age < 0 or age >= interval * 3600
 
 
@@ -233,6 +243,11 @@ def assemble(
             {
                 **result[0],
                 "status": status,
+                "failure": (
+                    previous_outcomes.get(spec.name, {}).get("failure")
+                    if status == "deferred"
+                    else result[0].get("failure")
+                ),
                 "collection_mode": spec.collection_mode,
                 "collection_interval_hours": spec.collection_interval_hours,
                 "source_url": spec.url,
