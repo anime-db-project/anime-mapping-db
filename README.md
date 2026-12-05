@@ -822,3 +822,5 @@ translations are not independent evidence. Existing source quotas and
 authorization rules are unchanged. No new crawler or paid API is required.
 
 </details>
+
+**Explicit robots.txt permission.** After the site operator has authorized automated collection of the specified metadata routes, set repository Variable `MAPPINGS_<SOURCE>_ROBOTS_ALLOWED_PATHS` to a JSON array of those exact paths (or directory prefixes ending in `/*`). Example syntax: `["/catalog","/anime/*"]`; this is not a claim of permission for any site. An empty/unset variable grants nothing. Title collectors still require `MAPPINGS_<SOURCE>_TITLES_PERMISSION_CONFIRMED=1`; AnimeVost detail permission remains separate. Only same-origin HTTPS metadata requests already implemented by the collector are eligible. No root-wide wildcard, redirect, access denial, authentication, rate limit or malformed/unverifiable robots document is overridden. Changing the variable schedules a fresh attempt.

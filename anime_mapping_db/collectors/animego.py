@@ -6,6 +6,14 @@ import re
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
+from anime_mapping_db.config.robots_permissions import (
+    approved_paths,
+    permits_metadata_url,
+)
+from anime_mapping_db.collectors._public_http import (
+    applicable_disallows,
+    _normalize_path,
+)
 
 import httpx
 
@@ -204,15 +212,40 @@ def fetch_animego(client: httpx.Client, url: str) -> list[dict]:
         or not re.search(r"(?im)^user-agent:", response.text)
     ):
         raise ValueError("Cannot verify AnimeGo robots.txt")
+    authorized_rules = (
+        applicable_disallows(response.text, user_agent())
+        if approved_paths("titles_animego")
+        else None
+    )
     for line in response.text.splitlines():
         rule = line.split("#", 1)[0].strip().lower()
-        if rule.startswith(("disallow:", "allow:")) and ("*" in rule or "$" in rule):
+        if (
+            authorized_rules is None
+            and rule.startswith(("disallow:", "allow:"))
+            and ("*" in rule or "$" in rule)
+        ):
             raise ValueError("Complex AnimeGo robots rule requires review")
     robots = RobotFileParser()
     robots.parse(response.text.splitlines())
 
     def html(target):
-        if not robots.can_fetch(user_agent(), target):
+        if not (
+            robots.can_fetch(user_agent(), target)
+            if authorized_rules is None
+            else not any(
+                rule.search(
+                    _normalize_path(
+                        urlsplit(target).path
+                        + (
+                            "?" + urlsplit(target).query
+                            if urlsplit(target).query
+                            else ""
+                        )
+                    )
+                )
+                for rule in authorized_rules
+            )
+        ) and not permits_metadata_url("titles_animego", ORIGIN, target):
             raise ValueError("AnimeGo robots.txt disallows metadata request")
         # No redirect following, proxy rotation, challenge solving or hidden API.
         r = paced.get(target)

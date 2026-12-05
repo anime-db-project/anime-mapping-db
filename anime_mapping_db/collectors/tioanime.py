@@ -9,6 +9,14 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
+from anime_mapping_db.config.robots_permissions import (
+    approved_paths,
+    permits_metadata_url,
+)
+from anime_mapping_db.collectors._public_http import (
+    applicable_disallows,
+    _normalize_path,
+)
 
 import httpx
 
@@ -58,15 +66,40 @@ def fetch_tioanime(client: httpx.Client, url: str) -> list[dict]:
         raise ValueError("TioAnime robots.txt could not be verified")
     # The stdlib parser does not implement wildcard disallow rules consistently.
     # Fail closed rather than risk fetching a disallowed path.
+    authorized_rules = (
+        applicable_disallows(robots_response.text, user_agent())
+        if approved_paths("tioanime")
+        else None
+    )
     for line in robots_response.text.splitlines():
         rule = line.split("#", 1)[0].strip().lower()
-        if rule.startswith("disallow:") and ("*" in rule or "$" in rule):
+        if (
+            authorized_rules is None
+            and rule.startswith("disallow:")
+            and ("*" in rule or "$" in rule)
+        ):
             raise ValueError("Complex robots.txt rule requires operator review")
     robots = RobotFileParser()
     robots.parse(robots_response.text.splitlines())
 
     def get_html(target: str) -> str:
-        if not robots.can_fetch(user_agent(), target):
+        if not (
+            robots.can_fetch(user_agent(), target)
+            if authorized_rules is None
+            else not any(
+                rule.search(
+                    _normalize_path(
+                        urlsplit(target).path
+                        + (
+                            "?" + urlsplit(target).query
+                            if urlsplit(target).query
+                            else ""
+                        )
+                    )
+                )
+                for rule in authorized_rules
+            )
+        ) and not permits_metadata_url("tioanime", ORIGIN, target):
             raise ValueError("TioAnime robots.txt disallows metadata request")
         response = paced.get(target)
         if response.status_code != 200:

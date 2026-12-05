@@ -11,6 +11,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
+from anime_mapping_db.config.robots_permissions import permission_fingerprint
 from anime_mapping_db.reporting.catalogue_report import catalogue_stats, shrink_reason
 from anime_mapping_db.config import SOURCE_SPECS, MappingSourceSpec, source_preflight
 from anime_mapping_db.pipeline.release import source_fingerprint
@@ -41,6 +42,10 @@ def _previous_outcomes(directory: Path | None) -> dict:
 
 
 def _due(spec: MappingSourceSpec, old: dict, now: datetime) -> bool:
+    if old.get("robots_permission_fingerprint") != permission_fingerprint(
+        spec.importer
+    ):
+        return True
     if old.get("status") in {
         "missing_api_key",
         "permission_not_confirmed",
@@ -247,6 +252,7 @@ def assemble(
             {
                 **result[0],
                 "status": status,
+                "robots_permission_fingerprint": permission_fingerprint(spec.importer),
                 "failure": (
                     previous_outcomes.get(spec.name, {}).get("failure")
                     if status == "deferred"
