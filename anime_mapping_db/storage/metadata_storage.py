@@ -8,6 +8,11 @@ import sqlite3
 # Column groups are independent dictionaries. Never identify a title by its name.
 # Each public view has the original column order, values and provenance.
 _LAYOUTS = {
+    "work_formats": (
+        ("identity", ("provider", "external_id")),
+        ("work_format", ("format",)),
+        ("dataset", ("dataset",)),
+    ),
     "work_entity_names": (
         ("identity", ("provider", "external_id")),
         ("work_name", ("language", "kind", "name", "normalized_name", "source_field")),
@@ -23,11 +28,6 @@ _LAYOUTS = {
         ("identity", ("provider", "external_id")),
         ("work_url", ("url",)),
         ("work_resource", ("link_type", "language", "source_field")),
-        ("dataset", ("dataset",)),
-    ),
-    "work_match_facts": (
-        ("identity", ("provider", "external_id")),
-        ("work_fact", ("year", "format", "episodes")),
         ("dataset", ("dataset",)),
     ),
     "title_url_parts": (
@@ -70,11 +70,11 @@ _LAYOUTS = {
     ),
 }
 _DICT_COLUMNS = {
+    "work_format": ("format",),
     "work_name": ("language", "kind", "name", "normalized_name", "source_field"),
     "work_relation": ("relation", "position", "source_field"),
     "work_url": ("url",),
     "work_resource": ("link_type", "language", "source_field"),
-    "work_fact": ("year", "format", "episodes"),
     "url_origin": ("provider", "scheme", "host"),
     "url_path": ("prefix", "suffix", "embedded"),
     "url_provenance": ("dataset", "source_field", "basis"),

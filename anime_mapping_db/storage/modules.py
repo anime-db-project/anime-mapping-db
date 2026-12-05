@@ -30,21 +30,21 @@ SHARED_TABLES = (
 MODULES = {
     "works": (
         (
+            "metadata_work_format_dictionary",
             "metadata_work_relation_dictionary",
             "metadata_work_url_dictionary",
             "metadata_work_resource_dictionary",
-            "metadata_work_fact_dictionary",
             "metadata_work_name_dictionary",
             "franchise_group_assignments",
+            "work_formats_packed",
             "work_relation_claims_packed",
             "work_resource_claims_packed",
-            "work_match_facts_packed",
             "work_entity_names_packed",
         ),
         (
+            "work_formats",
             "work_relation_claims",
             "work_resource_claims",
-            "work_match_facts",
             "work_entity_names",
             "franchises",
             "franchise_members",

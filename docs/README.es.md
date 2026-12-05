@@ -193,6 +193,9 @@ El [catálogo de Dublyazhnaya](https://dublyajnaya.studio/) proporciona nombres 
 - [Anixart](https://anixart-app.com) — Fichas públicas, ID numéricos, títulos y alias. Configura ID conocidos y autorizados en `MAPPINGS_ANIXART_RELEASE_IDS` (separados por comas) y confirma los permisos de recopilación y redistribución con `MAPPINGS_ANIXART_TITLES_PERMISSION_CONFIRMED=1`. Hasta 100 fichas al día; sin índice completo ni API móvil. Se asigna el ID solo a un grupo existente inequívoco con dos nombres normalizados exactos y el mismo año, formato y número total de episodios.
 - BS.to — IDs de serie y temporada separados; género Anime explícito. Sin servidores alternativos; recopilación real sin verificar.
 
+**Alcance de los datos.** La base de correspondencias conserva identificadores, títulos, formatos de obra (TV, Movie, OVA, etc.) atribuidos a sus fuentes, enlaces y relaciones. El año de estreno y el número total de episodios solo se usan para la recopilación y la comparación interna; no se publican en SQLite, módulos ni exportaciones. `WorkResolver.formats(provider, id)` devuelve los formatos por fuente; `WorkResolver.candidates(provider, id)` propone coincidencias de nombres, no correspondencias confirmadas.
+
+
 Confirma los derechos de recopilación y redistribución de cada fuente; los detalles de AnimeVost requieren una autorización adicional. `MAPPINGS_ONWAVE_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_BSTO_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_DETAILS_PERMISSION_CONFIRMED=1`.
 
 **La inferencia conserva las etiquetas de origen: title_name_language_claims ofrece source_language y language_basis. Los idiomas dudosos permanecen como und.**

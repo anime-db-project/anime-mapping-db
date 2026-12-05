@@ -426,7 +426,24 @@ class WorkCatalogueTests(unittest.TestCase):
                     r.unmatched("bangumi_episode"),
                     [{"provider": "bangumi_episode", "external_id": "777"}],
                 )
-                self.assertEqual(r.candidates("mal", "9")[0]["external_id"], "101")
+                self.assertEqual(r.formats("mal", "9")[0]["format"], "tv")
+                candidates = r.candidates("mal", "9")
+                self.assertIn("101", {item["external_id"] for item in candidates})
+                self.assertTrue(
+                    all(item["reason"] == "exact_shared_names" for item in candidates)
+                )
+                self.assertTrue(
+                    all(
+                        not {"year", "format", "episodes"} & item.keys()
+                        for item in candidates
+                    )
+                )
+                with closing(sqlite3.connect(db)) as c:
+                    self.assertFalse(
+                        c.execute(
+                            "SELECT name FROM sqlite_master WHERE name LIKE '%work_match_fact%' OR name='metadata_work_fact_dictionary'"
+                        ).fetchall()
+                    )
                 self.assertEqual(
                     URLResolver(db).url_for("bangumi_episode", "777"),
                     "https://bgm.tv/ep/777",
@@ -448,6 +465,14 @@ class WorkCatalogueTests(unittest.TestCase):
             pair = root / "pair.db"
             create_paired_evidence(ev, full, pair)
             with open_evidence(pair, full) as c:
+                self.assertGreater(
+                    c.execute("SELECT COUNT(*) FROM work_formats").fetchone()[0], 0
+                )
+                self.assertIsNone(
+                    c.execute(
+                        "SELECT name FROM sqlite_temp_master WHERE name='work_match_facts'"
+                    ).fetchone()
+                )
                 self.assertEqual(
                     c.execute("SELECT COUNT(*) FROM franchise_members").fetchone()[0], 2
                 )
@@ -463,6 +488,8 @@ class WorkCatalogueTests(unittest.TestCase):
             ):
                 exports = list(specs(rt, evidence, "works"))
                 self.assertIn("work_relation_claims", {item[2] for item in exports})
+                self.assertIn("work_formats", {item[2] for item in exports})
+                self.assertNotIn("work_match_facts", {item[2] for item in exports})
                 for _, conn, table, columns in exports:
                     list(batches(conn, table, columns))
             with closing(sqlite3.connect(full)) as c:
@@ -486,6 +513,14 @@ class WorkCatalogueTests(unittest.TestCase):
                 root / "modules/mappings-works.db",
                 root / "modules/mappings-registry.db",
             ) as c:
+                self.assertGreater(
+                    c.execute("SELECT COUNT(*) FROM work_formats").fetchone()[0], 0
+                )
+                self.assertIsNone(
+                    c.execute(
+                        "SELECT name FROM sqlite_temp_master WHERE name='work_match_facts'"
+                    ).fetchone()
+                )
                 self.assertEqual(
                     c.execute("SELECT COUNT(*) FROM franchise_members").fetchone()[0], 2
                 )

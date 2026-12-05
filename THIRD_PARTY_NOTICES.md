@@ -80,7 +80,7 @@ SOFTWARE.
 
 ### Anixart
 
-Public release-card metadata is collected only with confirmed permission for collection and redistribution. The public website and terms are at https://anixart-app.com/ and https://anixart-app.com/terms. No open data license or full public catalogue index was verified. The collector uses only explicitly supplied release IDs and projects titles, aliases, title URLs, year, format and total episodes; it does not use mobile API endpoints, account credentials, or playback data. The presence of a public page does not itself grant redistribution rights.
+Public release-card metadata is collected only with confirmed permission for collection and redistribution. The public website and terms are at https://anixart-app.com/ and https://anixart-app.com/terms. No open data license or full public catalogue index was verified. The collector uses only explicitly supplied release IDs and projects titles, aliases, title URLs and format; year and total episodes are used only as matching inputs, not included in the published database or exports; it does not use mobile API endpoints, account credentials, or playback data. The presence of a public page does not itself grant redistribution rights.
 
 ## Supplemental lineage policy
 

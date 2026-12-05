@@ -42,8 +42,8 @@ SHARED_OBJECTS = (
     "source_link_urls",
     "source_link_claims",
     "work_relation_claims",
+    "work_formats",
     "work_resource_claims",
-    "work_match_facts",
     "work_entity_names",
     "franchise_group_assignments",
 )
@@ -82,6 +82,11 @@ SHARED_VIEWS = (
 # additional source observations. Fail closed if a future builder adds another
 # evidence-only table without an explicit distribution policy.
 LEGACY_PHYSICAL = {
+    # Old releases included build-only descriptive facts. They are
+    # intentionally omitted from the new public evidence/runtime pair.
+    "work_match_facts",
+    "work_match_facts_packed",
+    "metadata_work_fact_dictionary",
     "nodes",
     "edge_evidence",
     "source_namespaces",
@@ -108,9 +113,9 @@ LEGACY_PHYSICAL = {
             "url_path",
             "url_provenance",
             "work_relation",
+            "work_format",
             "work_url",
             "work_resource",
-            "work_fact",
             "work_name",
         )
     ),

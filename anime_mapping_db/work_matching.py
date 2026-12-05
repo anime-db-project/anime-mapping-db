@@ -171,11 +171,15 @@ def name_promotions(conn, datasets, *, graph=None):
     A competing compatible title, conflicting metadata or override vetoes the
     promotion. Never connect two already existing graph components.
     """
+    if not conn.execute(
+        "SELECT 1 FROM sqlite_temp_master WHERE name='work_match_facts' AND type='table'"
+    ).fetchone():
+        return {}
     sources = [
         (p, v, d)
         for p, v, d in conn.execute(
             "SELECT c.provider,c.external_id,c.dataset FROM title_catalogue_ids c "
-            "WHERE EXISTS (SELECT 1 FROM work_match_facts f WHERE f.provider=c.provider "
+            "WHERE EXISTS (SELECT 1 FROM temp.work_match_facts f WHERE f.provider=c.provider "
             "AND f.external_id=c.external_id AND f.dataset=c.dataset "
             "AND f.year<>'' AND f.format<>'' AND f.episodes<>'') AND c.provider IN ("
             + ",".join("?" for _ in NAME_MATCH_PROVIDERS)
@@ -201,7 +205,7 @@ def name_promotions(conn, datasets, *, graph=None):
         key = (provider, value, dataset)
         if key in fact_cache:
             return fact_cache[key]
-        sql = "SELECT DISTINCT year,format,episodes FROM work_match_facts WHERE provider=? AND external_id=?"
+        sql = "SELECT DISTINCT year,format,episodes FROM temp.work_match_facts WHERE provider=? AND external_id=?"
         args = (provider, value)
         if dataset is not None:
             sql += " AND dataset=?"
