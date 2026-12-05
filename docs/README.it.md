@@ -21,20 +21,20 @@ Nelle nuove versioni, ogni namespace corrisponde a una fonte. `source_namespaces
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## Il database in numeri
 
-Questa versione contiene **35,042 gruppi di identità AMDB indicizzati**. È una misura del database, **non un conteggio verificato di titoli anime unici**.
+Questa versione contiene **35,028 gruppi di identità AMDB indicizzati**. È una misura del database, **non un conteggio verificato di titoli anime unici**.
 
 | Indicatore | Valore |
 | --- | ---: |
-| Gruppi di identità AMDB indicizzati | **35,042** |
+| Gruppi di identità AMDB indicizzati | **35,028** |
 | Namespace di ID | **72** |
-| Dataset sorgenti | **41** |
-| Collegamenti accettati | **1,352,930** |
-| Percorsi diretti sicuri | **2,637,571** |
-| Percorsi di corrispondenza ambigui | **22,916** |
-| Record sorgenti | **926,607** |
-| Relazioni di prova | **2,477,261** |
-| Dimensione SQLite | **207.5 MiB** |
-| SQLite compresso | **53.3 MiB** |
+| Dataset sorgenti | **52** |
+| Collegamenti accettati | **1,352,977** |
+| Percorsi diretti sicuri | **2,637,713** |
+| Percorsi di corrispondenza ambigui | **22,892** |
+| Record sorgenti | **926,649** |
+| Relazioni di prova | **2,477,313** |
+| Dimensione SQLite | **233.8 MiB** |
+| SQLite compresso | **59.8 MiB** |
 
 <a name="database-ambiguity"></a>
 
@@ -43,19 +43,19 @@ Questa versione contiene **35,042 gruppi di identità AMDB indicizzati**. È una
 
 Un percorso ambiguo indica che un ID sorgente ha più candidati accettati nello spazio di destinazione, non necessariamente un'associazione errata tra opere diverse. Cause frequenti sono i diversi confini di serie e stagioni, le stagioni divise, gli speciali, gli intervalli di episodi e le raccolte. Sono possibili anche dati sorgente obsoleti o contraddittori. La selezione automatica resta bloccata e le prove originali sono conservate.
 
-ID esterni interessati: **12,197**. Chiavi (fornitore, ID) duplicate: **0**. Il numero di errori di corrispondenza confermati non è stato determinato.
+ID esterni interessati: **12,180**. Chiavi (fornitore, ID) duplicate: **0**. Il numero di errori di corrispondenza confermati non è stato determinato.
 
 ### Differenze di ambito documentate
 
 | Indicatore | Valore |
 | --- | ---: |
-| Serie / stagioni differenti | **7,966** |
+| Serie / stagioni differenti | **7,968** |
 | Parti della stessa stagione | **214** |
 | Speciali / altri gruppi di episodi | **726** |
 | Intervalli di episodi disgiunti | **104** |
 | Intervalli di episodi di film disgiunti | **0** |
 | Prove presenti, causa non determinata | **6,699** |
-| Nessuna prova di ambito supportata | **7,207** |
+| Nessuna prova di ambito supportata | **7,181** |
 
 Una categoria specifica richiede prove esplicite per tutti i candidati in un unico dataset. Descrive la struttura della corrispondenza, non la sua correttezza verificata in modo indipendente.
 
@@ -68,20 +68,20 @@ Una categoria specifica richiede prove esplicite per tutti i candidati in un uni
 
 | Indicatore | Per query | Sessione aperta |
 | --- | ---: | ---: |
-| Mediana | **0.763 ms** | **0.049 ms** |
-| Media | **0.783 ms** | **0.052 ms** |
-| p95 | **0.837 ms** | **0.075 ms** |
-| p99 | **1.170 ms** | **0.105 ms** |
-| Query sequenziali/s | **1,276** | **19,368** |
+| Mediana | **1.675 ms** | **0.102 ms** |
+| Media | **1.686 ms** | **0.108 ms** |
+| p95 | **1.758 ms** | **0.157 ms** |
+| p99 | **1.862 ms** | **0.195 ms** |
+| Query sequenziali/s | **593** | **9,226** |
 
 Apertura e riscaldamento esclusi; risultati identici verificati.
 
 | Operazione — Mediana (ms) | Per query | Sessione aperta |
 | --- | ---: | ---: |
-| Titoli | **0.675 ms** | **0.026 ms** |
-| Ricerca titoli | **0.617 ms** | **0.022 ms** |
-| Ricerca per lingua | **0.634 ms** | **0.025 ms** |
-| Gruppo AMDB | **0.639 ms** | **0.025 ms** |
+| Titoli | **1.487 ms** | **0.059 ms** |
+| Ricerca titoli | **1.438 ms** | **0.055 ms** |
+| Ricerca per lingua | **1.439 ms** | **0.064 ms** |
+| Gruppo AMDB | **1.464 ms** | **0.062 ms** |
 
 Query sequenziali MappingResolver con cache calda sul DB della release, Linux / Python 3.12 / SQLite 3.46.1. 300 ID × 2 round; non misura la latenza delle API.
 
@@ -89,7 +89,7 @@ I risultati dipendono dall’hardware (CPU, RAM e archiviazione), dal sistema op
 
 </details>
 
-Snapshot della release: **2026-12-04**, [v2026.12.04.65](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.04.65). [Manifest attuale](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+Snapshot della release: **2026-12-05**, [v2026.12.05.66](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.05.66). [Manifest attuale](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
