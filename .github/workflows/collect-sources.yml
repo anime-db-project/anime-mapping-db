@@ -30,6 +30,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  MAPPINGS_ENABLE_ANIXART_TITLES: ${{ vars.MAPPINGS_ENABLE_ANIXART_TITLES }}
+  MAPPINGS_ANIXART_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANIXART_TITLES_PERMISSION_CONFIRMED }}
+  MAPPINGS_ANIXART_RELEASE_IDS: ${{ vars.MAPPINGS_ANIXART_RELEASE_IDS }}
   MAPPINGS_ENABLE_ANILIBERTY_FRANCHISES_TITLES: ${{ vars.MAPPINGS_ENABLE_ANILIBERTY_FRANCHISES_TITLES }}
   MAPPINGS_ANILIBERTY_FRANCHISES_TITLES_PERMISSION_CONFIRMED: ${{ vars.MAPPINGS_ANILIBERTY_FRANCHISES_TITLES_PERMISSION_CONFIRMED }}
   MAPPINGS_ENABLE_TSUKUYOMI_TITLES: ${{ vars.MAPPINGS_ENABLE_TSUKUYOMI_TITLES }}
@@ -241,7 +244,7 @@ jobs:
           cache: pip
       - run: python -m pip install -e .
       - name: Restore AnimeOn detail checkpoint
-        if: (matrix.importer == 'titles_onwave_telegram' || matrix.importer == 'titles_dublyazhnaya_telegram' || matrix.importer == 'titles_animeone' || matrix.importer == 'titles_an1me' || matrix.importer == 'titles_animezone' || matrix.importer == 'titles_frixysubs' || matrix.importer == 'titles_animexin' || matrix.importer == 'titles_anoboye' || matrix.importer == 'titles_donghuastream' || matrix.importer == 'titles_luciferdonghua' || matrix.importer == 'titles_franime' || matrix.importer == 'titles_animeav1' || matrix.importer == 'titles_anizone' || matrix.importer == 'titles_latanime' || matrix.importer == 'titles_monoschinos' || matrix.importer == 'titles_voiranime' || matrix.importer == 'titles_proxer' || matrix.importer == 'titles_animeyard' || matrix.importer == 'animeon' || matrix.importer == 'titles_anisearch' || matrix.importer == 'yummyani' || matrix.importer == 'animelib' || matrix.importer == 'titles_hikka' || matrix.importer == 'titles_simkl' || matrix.importer == 'titles_tmdb_movie' || matrix.importer == 'titles_tmdb_tv') && matrix.due && needs.plan.outputs.previous_run != ''
+        if: (matrix.importer == 'titles_anixart' || matrix.importer == 'titles_onwave_telegram' || matrix.importer == 'titles_dublyazhnaya_telegram' || matrix.importer == 'titles_animeone' || matrix.importer == 'titles_an1me' || matrix.importer == 'titles_animezone' || matrix.importer == 'titles_frixysubs' || matrix.importer == 'titles_animexin' || matrix.importer == 'titles_anoboye' || matrix.importer == 'titles_donghuastream' || matrix.importer == 'titles_luciferdonghua' || matrix.importer == 'titles_franime' || matrix.importer == 'titles_animeav1' || matrix.importer == 'titles_anizone' || matrix.importer == 'titles_latanime' || matrix.importer == 'titles_monoschinos' || matrix.importer == 'titles_voiranime' || matrix.importer == 'titles_proxer' || matrix.importer == 'titles_animeyard' || matrix.importer == 'animeon' || matrix.importer == 'titles_anisearch' || matrix.importer == 'yummyani' || matrix.importer == 'animelib' || matrix.importer == 'titles_hikka' || matrix.importer == 'titles_simkl' || matrix.importer == 'titles_tmdb_movie' || matrix.importer == 'titles_tmdb_tv') && matrix.due && needs.plan.outputs.previous_run != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIOUS_RUN: ${{ needs.plan.outputs.previous_run }}

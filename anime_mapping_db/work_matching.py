@@ -107,11 +107,181 @@ def catalogue_promotions(conn, datasets):
 def promote_independent_catalogues(builder, *, built_at):
     datasets = dict(builder.evidence_conn.execute("SELECT name,importer FROM datasets"))
     promotions = catalogue_promotions(builder.conn, datasets)
+    for dataset, records in name_promotions(builder.conn, datasets).items():
+        promotions.setdefault(dataset, []).extend(records)
     if not promotions:
         return None
     for dataset, records in promotions.items():
         n = builder.append_dataset_records(dataset, records)
         logging.info(
-            "Independent catalogue promotion %s: %d explicit claims", dataset, n
+            "Independent catalogue promotion %s: %d validated claims", dataset, n
         )
     return builder.finalize(built_at=built_at)
+
+
+# Start with sources with an audited title-level scope and full metadata.
+# More providers can opt into this same matcher after source-specific validation.
+NAME_MATCH_PROVIDERS = frozenset({"anixart"})
+NAME_MATCH_GROUP = "exact-title-names-and-facts"
+
+
+def name_promotions(conn, datasets):
+    """Attach independent IDs to a unique existing graph component.
+
+    Names are exact normalized keys, not fuzzy matches. Require two different
+    names, an exact year/format/episode tuple and two existing anchor namespaces.
+    A competing compatible title, conflicting metadata or override vetoes the
+    promotion. Never connect two already existing graph components.
+    """
+    sources = [
+        (p, v, d)
+        for p, v, d in conn.execute(
+            "SELECT provider,external_id,dataset FROM title_catalogue_ids WHERE provider IN ("
+            + ",".join("?" for _ in NAME_MATCH_PROVIDERS)
+            + ")",
+            tuple(sorted(NAME_MATCH_PROVIDERS)),
+        )
+        if datasets.get(d) == "titles_" + p
+    ]
+    if not sources:
+        return {}
+    lookup = {
+        (p, v): n
+        for n, p, v in conn.execute("SELECT id,provider,external_id FROM nodes")
+    }
+    by_node = {n: (p, v) for (p, v), n in lookup.items()}
+    components = _union_find_components(conn)
+    group_of = {n: i for i, group in enumerate(components) for n in group}
+    namespaces = [{by_node[n][0] for n in group} for group in components]
+    conflicts = set(conn.execute("SELECT source_node,target_provider FROM conflicts"))
+    overridden = set()
+    for p, v, q, w in conn.execute(
+        "SELECT source_provider,source_id,target_provider,target_id FROM mapping_overrides"
+    ):
+        overridden.update(((p, v), (q, w)))
+    proposals = defaultdict(list)
+
+    def facts(provider, value, dataset=None):
+        sql = "SELECT DISTINCT year,format,episodes FROM work_match_facts WHERE provider=? AND external_id=?"
+        args = (provider, value)
+        if dataset is not None:
+            sql += " AND dataset=?"
+            args += (dataset,)
+        return set(conn.execute(sql, args))
+
+    def compatible(rows, wanted):
+        return not any(
+            actual and actual != expected
+            for row in rows
+            for actual, expected in zip(row, wanted)
+        )
+
+    for p, v, dataset in sorted(sources):
+        key = (p, v)
+        if key in lookup or key in overridden or not positive_id(v):
+            continue
+        own_facts = facts(p, v, dataset)
+        if len(own_facts) != 1:
+            continue
+        wanted = next(iter(own_facts))
+        if not all(wanted):
+            continue
+        names = {
+            r[0]
+            for r in conn.execute(
+                "SELECT DISTINCT normalized_name FROM title_names WHERE provider=? AND external_id=? AND dataset=? AND length(normalized_name)>=4",
+                (p, v, dataset),
+            )
+        }
+        if len(names) < 2:
+            continue
+        # A source-side explicit reference is handled by the ID matcher,
+        # not overridden by a text heuristic.
+        if conn.execute(
+            "SELECT 1 FROM title_catalogue_references WHERE provider=? AND external_id=? LIMIT 1",
+            key,
+        ).fetchone():
+            continue
+        hits = defaultdict(set)
+        for target, target_id, name in conn.execute(
+            """
+            SELECT DISTINCT t.provider,t.external_id,t.normalized_name
+            FROM title_names o JOIN title_names t USING(normalized_name)
+            WHERE o.provider=? AND o.external_id=? AND o.dataset=?
+            AND length(o.normalized_name)>=4
+            AND t.provider IN ('mal','shikimori','anilist','anidb','kitsu')
+            """,
+            (p, v, dataset),
+        ):
+            hits[(target, target_id)].add(name)
+        groups = defaultdict(list)
+        unresolved = False
+        for anchor, shared in hits.items():
+            fs = facts(*anchor)
+            if not compatible(fs, wanted):
+                continue
+            if anchor not in lookup:
+                if len(shared) >= 2 or wanted in fs:
+                    unresolved = True
+                continue
+            groups[group_of[lookup[anchor]]].append((anchor, shared, fs))
+        if unresolved:
+            continue
+        # A group with a single name and matching full facts is already a
+        # meaningful competing candidate. Two names without facts also veto.
+        plausible = []
+        for g, candidates in groups.items():
+            shared = set().union(*(c[1] for c in candidates))
+            full = [a for a, _, fs in candidates if wanted in fs]
+            if len(shared) >= 2 or full:
+                plausible.append((g, shared, full))
+        if len(plausible) != 1:
+            continue
+        g, shared, full = plausible[0]
+        if (
+            len(shared) < 2
+            or not full
+            or len(namespaces[g] & ANCHORS) < 2
+            or p in namespaces[g]
+        ):
+            continue
+        if any(
+            (n, target) in conflicts
+            for n in components[g]
+            for target in namespaces[g] | {p}
+            if target != by_node[n][0]
+        ):
+            continue
+        if any(
+            conn.execute(
+                "SELECT 1 FROM title_catalogue_references WHERE provider=? AND target_provider=? AND target_id=? AND relation_scope='title_reference' LIMIT 1",
+                (p, *by_node[n]),
+            ).fetchone()
+            for n in components[g]
+        ):
+            continue
+        if any(
+            not compatible(facts(*by_node[n]), wanted)
+            for n in components[g]
+            if by_node[n][0] in ANCHORS
+        ):
+            continue
+        # Never route around a pre-existing conflict between the selected
+        # native namespace and any member of its proposed group.
+        anchor = sorted(full)[0]
+        proposals[(g, p)].append((key, dataset, anchor))
+    output = defaultdict(list)
+    for choices in proposals.values():
+        # Two different releases from one source must not silently collapse.
+        if len({c[0] for c in choices}) != 1:
+            continue
+        for (p, v), dataset, (q, w) in choices:
+            output[dataset].append(
+                MappingRecord(
+                    record_key=f"name-catalogue:{p}:{v}:{q}:{w}",
+                    ids={p: (v,), q: (w,)},
+                    evidence_group=NAME_MATCH_GROUP,
+                    weight=80,
+                )
+            )
+    return dict(output)

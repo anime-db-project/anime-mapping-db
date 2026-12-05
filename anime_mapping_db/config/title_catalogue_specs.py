@@ -1,6 +1,7 @@
 """Fixed title catalogue endpoints shared by configuration and collectors."""
 
 CATALOGUES = {
+    "titles_anixart": ("anixart", "https://anixart-app.com", "paginated"),
     "titles_aniliberty_franchises": (
         "aniliberty_franchise",
         "https://api.anilibria.app/api/v1/anime/franchises",

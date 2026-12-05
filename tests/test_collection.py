@@ -332,6 +332,7 @@ class CollectionTests(unittest.TestCase):
                     "titles_animego",
                     "titles_onwave",
                     "titles_animevost",
+                    "titles_anixart",
                     "titles_bsto",
                     "titles_kitsu",
                     "titles_anisearch",

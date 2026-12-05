@@ -1716,6 +1716,24 @@
         }
       ]
     },
+    "anixart": {
+      "origins": [
+        {
+          "url": "https://anixart-app.com",
+          "kind": "official",
+          "preferred": true,
+          "evidence": "Verified public Anixart site 2026-12-05"
+        }
+      ],
+      "templates": [
+        {
+          "origin": "https://anixart-app.com",
+          "path": "/release/{id}",
+          "id_pattern": "[1-9][0-9]*",
+          "evidence": "Verified public release cards 17729 and 20788, 2026-12-05"
+        }
+      ]
+    },
     "animevost": {
       "origins": [
         {

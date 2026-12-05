@@ -190,6 +190,7 @@ Das [Dublyazhnaya-Studioportfolio](https://dublyajnaya.studio/) liefert russisch
 - [AnimeGo](https://animego.me/anime) — Öffentliche Titelseiten: numerische ID, Slug, Namen, Aliase, URL und explizite Verweise. Graphübernahme erst nach Live-Prüfung.
 - OnWave — Öffentlicher Katalog, eigene IDs, Titel und explizite Shikimori-Verweise. Vollständige Liste, täglich bis zu 800 Details; zunächst nur Referenzen.
 - AnimeVost — Öffentliche Sitemap, numerische IDs und Slugs. Details nur mit separater Genehmigung; bei Ablehnung stoppen. Keine aus Slugs geratenen Namen.
+- [Anixart](https://anixart-app.com) — Öffentliche Titelkarten, numerische IDs und alternative Namen. Autorisierte bekannte IDs in `MAPPINGS_ANIXART_RELEASE_IDS` (kommagetrennt) und tatsächliche Sammel- und Weitergabegenehmigung mit `MAPPINGS_ANIXART_TITLES_PERMISSION_CONFIRMED=1`. Bis zu 100 Karten pro Tag; kein vollständiger Katalogindex oder mobiles API. Zuordnung nur bei eindeutiger bestehender Gruppe, zwei exakten normalisierten Namen sowie gleichem Jahr, Format und Episodenzahl.
 - BS.to — Serien- und Staffel-IDs getrennt; explizites Anime-Genre erforderlich. Kein Ausweichhost; Live-Sammlung ungeprüft.
 
 Die Berechtigung zur Sammlung und Weitergabe ist je Quelle zu bestätigen; AnimeVost-Details erfordern eine zusätzliche Genehmigung. `MAPPINGS_ONWAVE_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_BSTO_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_DETAILS_PERMISSION_CONFIRMED=1`.

@@ -591,13 +591,13 @@ class MappingDatabaseBuilder:
                     FROM {edge_table} AS ee
                     JOIN source_db.records AS r ON r.id=ee.record_id
                     JOIN source_db.evidence_groups AS g ON g.id=r.evidence_group_id
-                    WHERE r.dataset_id=? AND g.name NOT IN ('wikidata-movie-corroborated','shikimori-worldart-corroborated')
+                    WHERE r.dataset_id=? AND g.name NOT IN ('wikidata-movie-corroborated','shikimori-worldart-corroborated','exact-title-names-and-facts')
                     UNION
                     SELECT ee.b_node AS node_id
                     FROM {edge_table} AS ee
                     JOIN source_db.records AS r ON r.id=ee.record_id
                     JOIN source_db.evidence_groups AS g ON g.id=r.evidence_group_id
-                    WHERE r.dataset_id=? AND g.name NOT IN ('wikidata-movie-corroborated','shikimori-worldart-corroborated')
+                    WHERE r.dataset_id=? AND g.name NOT IN ('wikidata-movie-corroborated','shikimori-worldart-corroborated','exact-title-names-and-facts')
                 ) AS used ON used.node_id=n.id
                 ORDER BY n.id
                 """,
@@ -610,7 +610,7 @@ class MappingDatabaseBuilder:
                 FROM source_db.records AS sr
                 JOIN source_db.evidence_groups AS sg ON sg.id=sr.evidence_group_id
                 JOIN evidence_groups AS dg ON dg.name=sg.name
-                WHERE sr.dataset_id=? AND sg.name NOT IN ('wikidata-movie-corroborated','shikimori-worldart-corroborated')
+                WHERE sr.dataset_id=? AND sg.name NOT IN ('wikidata-movie-corroborated','shikimori-worldart-corroborated','exact-title-names-and-facts')
                 ORDER BY sr.id
                 """,
                 (destination_dataset_id, source_dataset_id),
@@ -636,7 +636,7 @@ class MappingDatabaseBuilder:
                   ON da.provider=sa.provider AND da.external_id=sa.external_id
                 JOIN nodes AS db
                   ON db.provider=sb.provider AND db.external_id=sb.external_id
-                WHERE sr.dataset_id=? AND sg.name NOT IN ('wikidata-movie-corroborated','shikimori-worldart-corroborated')
+                WHERE sr.dataset_id=? AND sg.name NOT IN ('wikidata-movie-corroborated','shikimori-worldart-corroborated','exact-title-names-and-facts')
                 """,
                 (destination_dataset_id, source_dataset_id),
             )

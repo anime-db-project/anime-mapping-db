@@ -78,6 +78,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+### Anixart
+
+Public release-card metadata is collected only with confirmed permission for collection and redistribution. The public website and terms are at https://anixart-app.com/ and https://anixart-app.com/terms. No open data license or full public catalogue index was verified. The collector uses only explicitly supplied release IDs and projects titles, aliases, title URLs, year, format and total episodes; it does not use mobile API endpoints, account credentials, or playback data. The presence of a public page does not itself grant redistribution rights.
+
 ## Supplemental lineage policy
 
 AnimeAPI, media-index and AnimeAggregations contain data that can overlap with direct sources already used by Anime Mapping DB. Wikidata multi-ID is intentionally conservative because one Wikidata item can still represent a franchise/season concept differently from another catalogue. These sources therefore run only after the direct-source graph has been finalized once.
