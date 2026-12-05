@@ -503,4 +503,6 @@ Los recursos de cada fuente se almacenan aparte de las URL de títulos en `sourc
 
 El registro `amfr:` agrupa franquicias solo con los mismos dos o más títulos AMDB confirmados y un nombre explícito común, sin conflictos ni franquicias competidoras de la misma fuente. Las claves nativas siguen siendo alias. La recopilación de franquicias AniLiberty es opcional: `MAPPINGS_ENABLE_ANILIBERTY_FRANCHISES_TITLES=1` y `MAPPINGS_ANILIBERTY_FRANCHISES_TITLES_PERMISSION_CONFIRMED=1` solo con autorización.
 
-**Permiso explícito de robots.txt.** Solo con autorización del operador: configura la variable `MAPPINGS_<SOURCE>_ROBOTS_ALLOWED_PATHS` como lista JSON de rutas de metadatos autorizadas (p. ej. `["/catalog","/anime/*"]`, ejemplo de sintaxis). Vacía no concede excepciones. Se mantiene el permiso de recopilación existente; no se omiten restricciones HTTP, autenticación, cuotas ni robots.txt no verificable.
+**Permiso explícito de robots.txt.** Solo con autorización del operador para las rutas de metadatos definidas en el código: configura `MAPPINGS_<SOURCE>_ROBOTS_PERMISSION_CONFIRMED=1`. No es necesario enumerar las rutas. Se mantiene el permiso de recopilación existente; no se omiten restricciones HTTP, autenticación, cuotas ni robots.txt no verificable. Las variables antiguas `*_ROBOTS_ALLOWED_PATHS` ya no se usan.
+
+AniList enriquece IDs conocidos en lotes de hasta 50 mediante `id_in`. AniList y aniSearch conservan los resultados verificados ante errores temporales con estado `partial`; no es un catálogo completo.

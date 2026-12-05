@@ -503,4 +503,6 @@ Le risorse delle fonti sono separate dagli URL dei titoli in `source_links` e `s
 
 Il registro `amfr:` raggruppa le franchise solo quando coincidono almeno due titoli AMDB confermati e un nome esplicito, senza conflitti o franchise concorrenti della stessa fonte. Le chiavi native restano alias. La raccolta delle franchise AniLiberty è facoltativa: `MAPPINGS_ENABLE_ANILIBERTY_FRANCHISES_TITLES=1` e `MAPPINGS_ANILIBERTY_FRANCHISES_TITLES_PERMISSION_CONFIRMED=1` solo dopo autorizzazione.
 
-**Autorizzazione esplicita robots.txt.** Solo con il consenso del gestore: variabile `MAPPINGS_<SOURCE>_ROBOTS_ALLOWED_PATHS`, array JSON dei percorsi di metadati autorizzati (es. `["/catalog","/anime/*"]`, esempio di sintassi). Vuota non concede eccezioni. Il permesso di raccolta resta necessario; restrizioni HTTP, autenticazione, quote e robots.txt non verificabili restano validi.
+**Autorizzazione esplicita robots.txt.** Solo con il consenso del gestore per i percorsi di metadati definiti nel codice: `MAPPINGS_<SOURCE>_ROBOTS_PERMISSION_CONFIRMED=1`. Non occorre elencare i percorsi. Il permesso di raccolta resta necessario; restrizioni HTTP, autenticazione, quote e robots.txt non verificabili restano validi. Le vecchie variabili `*_ROBOTS_ALLOWED_PATHS` non sono più utilizzate.
+
+AniList arricchisce gli ID noti in gruppi di massimo 50 tramite `id_in`. AniList e aniSearch conservano i risultati verificati in caso di errori temporanei con stato `partial`; non è un catalogo completo.

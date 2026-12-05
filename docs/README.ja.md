@@ -503,4 +503,6 @@ python -m ruff check .
 
 `amfr:` レジストリは、確認済み AMDB 作品が二つ以上一致し、明示された名称が共通で、同一ソースの競合やマッピングの矛盾がない場合にのみフランチャイズを統合します。元のキーはエイリアスとして保持します。AniLiberty フランチャイズの収集は任意で、許可を確認した場合に限り `MAPPINGS_ENABLE_ANILIBERTY_FRANCHISES_TITLES=1` と `MAPPINGS_ANILIBERTY_FRANCHISES_TITLES_PERMISSION_CONFIRMED=1` を設定します。
 
-**robots.txt の明示的な許可。** 運営者から許可を得たメタデータ経路のみ、リポジトリ変数 `MAPPINGS_<SOURCE>_ROBOTS_ALLOWED_PATHS` に JSON 配列（例：`["/catalog","/anime/*"]`、書式例のみ）を設定してください。空欄は例外なしです。既存の収集許可は引き続き必要であり、HTTP のアクセス制限、認証、レート制限、検証不能な robots.txt は回避しません。
+**robots.txt の明示的な許可。** コードで定義されたメタデータ経路について運営者の許可を得た場合のみ、`MAPPINGS_<SOURCE>_ROBOTS_PERMISSION_CONFIRMED=1` を設定してください。経路の手動指定は不要です。既存の収集許可は引き続き必要であり、HTTP のアクセス制限、認証、レート制限、検証不能な robots.txt は回避しません。旧変数 `*_ROBOTS_ALLOWED_PATHS` は使用されません。
+
+AniList は既知の ID を最大 50 件ずつ `id_in` で取得します。AniList と aniSearch は一時的な障害時にも検証済みの結果を `partial` として保持します。完全なカタログではありません。

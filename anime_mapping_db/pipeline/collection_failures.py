@@ -16,6 +16,8 @@ class CollectionFailure(RuntimeError):
 
 def classify_failure(exc: Exception) -> dict:
     result = {"exception": type(exc).__name__, "reason": "collector_error"}
+    if isinstance(exc, PartialCatalogue):
+        return exc.failure
     if isinstance(exc, CollectionFailure):
         result["reason"] = exc.reason
     elif isinstance(exc, httpx.HTTPStatusError):
@@ -60,3 +62,21 @@ def classify_failure(exc: Exception) -> dict:
                 result["reason"] = reason
                 break
     return result
+
+
+# Only incremental, independently verified metadata catalogues may expose a
+# partial snapshot. A full catalogue failure still retains its old snapshot.
+INCREMENTAL_PARTIAL_IMPORTERS = frozenset({"titles_anilist", "titles_anisearch"})
+
+
+class PartialCatalogue(RuntimeError):
+    def __init__(self, rows: list[dict], cause: Exception):
+        self.rows = rows
+        self.failure = classify_failure(cause)
+        super().__init__("Validated incremental collection interrupted")
+
+
+def recoverable_interruption(exc: Exception) -> bool:
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code == 429 or exc.response.status_code >= 500
+    return isinstance(exc, httpx.TransportError)

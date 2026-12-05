@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import logging
+from datetime import date
+
+import httpx
 
 
 from anime_mapping_db.collectors.crawler_policy import (
@@ -15,7 +18,17 @@ from anime_mapping_db.title_names import (
 )
 
 from anime_mapping_db.work_catalogue import make_facts, related, add_resource
-from anime_mapping_db.collectors._title_common import _row, validate_catalogue, _add
+from anime_mapping_db.collectors._title_common import (
+    _row,
+    validate_catalogue,
+    _add,
+    known_ids,
+)
+from anime_mapping_db.pipeline.collection_failures import (
+    CollectionFailure,
+    PartialCatalogue,
+    recoverable_interruption,
+)
 
 
 def project_anilist(item: dict) -> dict:
@@ -79,7 +92,81 @@ def project_anilist(item: dict) -> dict:
     return row
 
 
+_FIELDS = "id idMal siteUrl title{romaji english native} synonyms startDate{year} format episodes relations{edges{relationType node{id type}}} externalLinks{url site type language}"
+
+
+def fetch_known_titles(client, url, previous=None):
+    """Fetch only known anime IDs via documented id_in filtering, not deep pages."""
+    try:
+        ids = known_ids("anilist")
+    except ValueError:
+        raise CollectionFailure("missing_id_seed") from None
+    if not ids:
+        raise CollectionFailure("missing_id_seed")
+    paced = PacedClient(client, load_policy("titles_anilist"), rate_limit_budget=2)
+    rows = {r["id"]: r for r in previous or []}
+    pending = sorted(
+        ids,
+        key=lambda native: (rows.get(native, {}).get("checked_at", ""), int(native)),
+    )
+    query = (
+        "query($ids:[Int!]!){Page(page:1,perPage:50){pageInfo{hasNextPage} media(type:ANIME,sort:ID,id_in:$ids){"
+        + _FIELDS
+        + "}}}"
+    )
+    observed = 0
+    today = date.today().isoformat()
+    # Do not exceed the existing per-run request budget, including retries.
+    for offset in range(0, len(pending), 50):
+        if paced.requests >= paced.policy.max_requests:
+            if observed:
+                raise PartialCatalogue(
+                    list(rows.values()), CollectionFailure("request_budget")
+                )
+            raise CollectionFailure("request_budget")
+        batch_ids = set(pending[offset : offset + 50])
+        try:
+            payload = paced.post(
+                url,
+                json={
+                    "query": query,
+                    "variables": {"ids": sorted(map(int, batch_ids))},
+                },
+            ).json()
+        except httpx.HTTPError as exc:
+            if observed and recoverable_interruption(exc):
+                raise PartialCatalogue(list(rows.values()), exc) from None
+            raise
+        if not isinstance(payload, dict) or payload.get("errors"):
+            raise ValueError("AniList GraphQL catalogue error")
+        block = payload["data"]["Page"]
+        items = block["media"]
+        if not isinstance(items, list) or block["pageInfo"]["hasNextPage"] is not False:
+            raise ValueError("Incomplete AniList known-ID batch")
+        batch = {}
+        for item in items:
+            row = project_anilist(item)
+            if row["id"] not in batch_ids:
+                raise ValueError("AniList identity mismatch")
+            _add(batch, {**row, "checked_at": today})
+        rows.update(batch)
+        observed += len(batch)
+    if not observed:
+        raise ValueError("AniList returned no verified known IDs")
+    logging.info(
+        "AniList known-ID enrichment: %d observed, %d stored, %d seed IDs",
+        observed,
+        len(rows),
+        len(ids),
+    )
+    return validate_catalogue(list(rows.values()))
+
+
 def fetch_titles(client, url, previous=None, target=None, *, max_pages=None):
+    if max_pages is None:
+        return fetch_known_titles(client, url, previous)
+    # The explicitly bounded live-audit path is unchanged.
+
     importer = "titles_anilist"
     provider = "anilist"
     paced = PacedClient(client, load_policy(importer))
