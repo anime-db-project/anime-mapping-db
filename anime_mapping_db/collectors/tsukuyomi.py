@@ -10,6 +10,7 @@ from anime_mapping_db.collectors._public_http import (
     CatalogueReader,
     applicable_disallows,
     _normalize_path,
+    permits_metadata_url,
 )
 from anime_mapping_db.collectors._page_collection import collect_pages
 from anime_mapping_db.native_ids import positive_id
@@ -49,7 +50,10 @@ class TsukuyomiReader(CatalogueReader):
             u = urlsplit(url)
             path = u.path + ("?" + u.query if u.query else "")
             if any(rule.search(_normalize_path(path)) for rule in self.browse_rules):
-                raise ValueError("robots.txt disallows catalogue request")
+                if not permits_metadata_url(
+                    importer=self.importer, origin=self.origin, url=url
+                ):
+                    raise ValueError("robots.txt disallows catalogue request")
             return
         super().check_url(url)
 

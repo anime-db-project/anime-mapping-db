@@ -4,6 +4,8 @@ from __future__ import annotations
 
 
 import re
+import logging
+from anime_mapping_db.config.robots_permissions import permits_metadata_url
 from urllib.parse import urlsplit
 from anime_mapping_db.collectors.crawler_policy import PacedClient, load_policy
 
@@ -23,6 +25,7 @@ def _normalize_path(path):
 class PublicReader:
     def __init__(self, client, importer, origin):
         self.origin = origin
+        self.importer = importer
         self.paced = PacedClient(client, load_policy(importer))
         response = self.paced.get(origin + "/robots.txt")
         if (
@@ -64,7 +67,13 @@ class PublicReader:
             raise ValueError("Off-origin catalogue URL")
         path = u.path + ("?" + u.query if u.query else "")
         if any(r.search(_normalize_path(path)) for r in self.rules):
-            raise ValueError("robots.txt disallows catalogue request")
+            if not permits_metadata_url(self.importer, self.origin, url):
+                raise ValueError("robots.txt disallows catalogue request")
+            if not getattr(self, "_permission_logged", False):
+                logging.info(
+                    "Using operator-authorized metadata routes for %s", self.importer
+                )
+                self._permission_logged = True
 
     def get(self, url, *, accept="text/html,application/xml"):
         self.check_url(url)
@@ -138,6 +147,7 @@ def applicable_disallows(body, agent, *, allowed_wildcard_rule=None):
 class CatalogueReader(PublicReader):
     def __init__(self, client, importer, origin):
         self.origin = origin
+        self.importer = importer
         self.paced = PacedClient(client, load_policy(importer))
         response = self.paced.get(origin + "/robots.txt")
         if response.status_code != 200 or len(response.content) > 1_000_000:

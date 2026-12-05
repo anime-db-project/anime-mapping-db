@@ -502,3 +502,5 @@ python -m ruff check .
 **フランチャイズと独立データ.** Works（`mappings-works.db` と Registry）はソース固有のフランチャイズ、作品間の関係、エピソード・シーズン・素材の ID、名称、公式リソースを保持します。`franchise:<provider>:<id>` は AMDB 作品を統合しません。`WorkResolver.relations_for_amdb(anchor)`、`franchises_for(provider, id)`、`franchise_members(key)`、`resources(provider, id)`、`names(provider, id)`、`unmatched(provider)` で取得できます。名称とメタデータの一致は候補のみで、自動追加には同じ既存 AMDB グループへの整合した明示的参照が二つ必要です。
 
 `amfr:` レジストリは、確認済み AMDB 作品が二つ以上一致し、明示された名称が共通で、同一ソースの競合やマッピングの矛盾がない場合にのみフランチャイズを統合します。元のキーはエイリアスとして保持します。AniLiberty フランチャイズの収集は任意で、許可を確認した場合に限り `MAPPINGS_ENABLE_ANILIBERTY_FRANCHISES_TITLES=1` と `MAPPINGS_ANILIBERTY_FRANCHISES_TITLES_PERMISSION_CONFIRMED=1` を設定します。
+
+**robots.txt の明示的な許可。** 運営者から許可を得たメタデータ経路のみ、リポジトリ変数 `MAPPINGS_<SOURCE>_ROBOTS_ALLOWED_PATHS` に JSON 配列（例：`["/catalog","/anime/*"]`、書式例のみ）を設定してください。空欄は例外なしです。既存の収集許可は引き続き必要であり、HTTP のアクセス制限、認証、レート制限、検証不能な robots.txt は回避しません。

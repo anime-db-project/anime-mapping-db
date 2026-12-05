@@ -18,6 +18,7 @@ CATALOGUE = ORIGIN + "/projects.json"
 class StudioReader(PublicReader):
     def __init__(self, client):
         self.origin = ORIGIN
+        self.importer = "titles_dublyazhnaya"
         self.paced = PacedClient(client, load_policy("titles_dublyazhnaya"))
         try:
             response = self.paced.get(ORIGIN + "/robots.txt")

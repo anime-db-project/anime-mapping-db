@@ -7,6 +7,14 @@ from collections import defaultdict
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
+from anime_mapping_db.config.robots_permissions import (
+    approved_paths,
+    permits_metadata_url,
+)
+from anime_mapping_db.collectors._public_http import (
+    applicable_disallows,
+    _normalize_path,
+)
 from xml.etree import ElementTree
 
 import httpx
@@ -115,15 +123,39 @@ def fetch_web_catalogue(client, provider, origin, *, pattern, extract, discover=
     if response.status_code != 200 or "<html" in response.text.lower():
         raise ValueError("Cannot verify robots.txt")
     rules = response.text.splitlines()
+    authorized_rules = (
+        applicable_disallows(response.text, user_agent())
+        if approved_paths(provider)
+        else None
+    )
     for line in rules:
         directive = line.split("#", 1)[0].strip().lower()
-        if directive.startswith("disallow:") and ("*" in directive or "$" in directive):
+        if (
+            authorized_rules is None
+            and directive.startswith("disallow:")
+            and ("*" in directive or "$" in directive)
+        ):
             raise ValueError("Complex robots rules require verification")
     robots = RobotFileParser()
     robots.parse(rules)
 
     def get(url: str, *, accept: str | None = None) -> httpx.Response:
-        if not _same_origin(url, origin) or not robots.can_fetch(user_agent(), url):
+        if not _same_origin(url, origin) or (
+            not (
+                robots.can_fetch(user_agent(), url)
+                if authorized_rules is None
+                else not any(
+                    rule.search(
+                        _normalize_path(
+                            urlsplit(url).path
+                            + ("?" + urlsplit(url).query if urlsplit(url).query else "")
+                        )
+                    )
+                    for rule in authorized_rules
+                )
+            )
+            and not permits_metadata_url(provider, origin, url)
+        ):
             raise ValueError("Off-origin or disallowed catalogue URL")
         response = paced.get(url, headers={"Accept": accept} if accept else None)
         if response.status_code != 200:
