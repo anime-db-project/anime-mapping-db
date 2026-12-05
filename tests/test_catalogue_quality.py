@@ -3,6 +3,7 @@ from __future__ import annotations
 import gzip
 import json
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -173,7 +174,7 @@ class CatalogueQualityTests(unittest.TestCase):
             old = Path(tmp) / "prior.db"
             path = Path(tmp) / "source.json"
             path.write_text(json.dumps([projected("valid")]))
-            with sqlite3.connect(old) as conn:
+            with closing(sqlite3.connect(old)) as conn, conn:
                 tables(conn)
                 write_all(conn, path)
                 conn.execute(
