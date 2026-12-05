@@ -391,11 +391,12 @@ def _claims(importer: str, path: Path):
                 )
         return
     from anime_mapping_db.title_names import NATIVE_SOURCES
+    from anime_mapping_db.catalogue_quality import admitted_rows
 
     if importer not in NATIVE_SOURCES:
         return
     with path.open("rb") as handle:
-        for row in ijson.items(handle, "item"):
+        for row in admitted_rows(importer, ijson.items(handle, "item")):
             if not isinstance(row, dict):
                 continue
             for claim in row.get("title_urls", []):
@@ -472,10 +473,14 @@ def write_title_urls(
             if prior.execute(
                 "SELECT 1 FROM sqlite_master WHERE name='title_url_parts'"
             ).fetchone():
+                from anime_mapping_db.catalogue_quality import previous_scope_filter
+
+                quality, params = previous_scope_filter(importer, prior)
                 conn.executemany(
                     "INSERT OR IGNORE INTO title_url_parts VALUES (?,?,?,?,?,?,?,?,?,?)",
                     prior.execute(
-                        "SELECT * FROM title_url_parts WHERE dataset=?", (dataset,)
+                        "SELECT * FROM title_url_parts WHERE dataset=?" + quality,
+                        (dataset, dataset, *params) if params else (dataset,),
                     ),
                 )
         return

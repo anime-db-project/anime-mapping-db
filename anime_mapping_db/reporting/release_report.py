@@ -658,6 +658,13 @@ def render(report: dict) -> str:
                 lines.append(
                     f"\n- {item['source']}: cumulative observed cards, not a deletion-authoritative inventory{checkpoint}."
                 )
+            quality = item.get("catalogue") or {}
+            if quality.get("coverage_basis") == "mixed_media_scope_validation":
+                lines.append(
+                    f"\n- {item['source']}: {quality['observed_candidates']} observed mixed-media candidates; "
+                    f"{quality['admitted_anime_ids']} admitted anime IDs, {quality['confirmed_readable_ids']} readable, "
+                    f"{quality['unverified_scope_ids']} unverified. Only admitted anime enter runtime."
+                )
             if failure := item.get("failure"):
                 http = (
                     f" (HTTP {failure['http_status']})"

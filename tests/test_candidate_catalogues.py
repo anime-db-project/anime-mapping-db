@@ -106,7 +106,22 @@ class CandidateCatalogueTests(unittest.TestCase):
                     ),
                 )
             self.assertEqual(path, "/pl/series/example")
-            return httpx.Response(200, text="<h1>Example</h1>")
+            key = "graphql:public:resolve:" + json.dumps(
+                {"variables": {"slug": "example"}}
+            )
+            item = {
+                "slug": "example",
+                "kind": "WATCHABLE",
+                "__typename": "SerieWatchable",
+                "category": {"slug": "tv"},
+                "title": "Example",
+            }
+            return httpx.Response(
+                200,
+                text='<script id="ng-state">'
+                + json.dumps({key: {"data": {"singleSerie": item}}})
+                + "</script>",
+            )
 
         with self.client(routes) as client:
             rows = fetch_sitemap(

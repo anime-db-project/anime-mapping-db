@@ -28,6 +28,7 @@ from anime_mapping_db.collectors.registry import TITLE_COLLECTORS
 from anime_mapping_db.collectors.candidate_catalogues import NEW_IMPORTERS
 from anime_mapping_db.collectors.telegram_catalogues import TELEGRAM_IMPORTERS
 from anime_mapping_db.title_names import NATIVE_SOURCES
+from anime_mapping_db.catalogue_quality import admitted_rows, previous_scope_filter
 from anime_mapping_db.collectors.mal import project_mal as project_mal
 from anime_mapping_db.collectors.shikimori import project_shikimori as project_shikimori
 from anime_mapping_db.collectors.anilist import project_anilist as project_anilist
@@ -235,10 +236,12 @@ def write_catalogue(
                         (table,),
                     ).fetchone():
                         cols = 3 if table == "title_catalogue_ids" else 6
+                        quality, params = previous_scope_filter(importer, prior)
                         conn.executemany(
                             f"INSERT OR IGNORE INTO {table} VALUES ({','.join('?' for _ in range(cols))})",
                             prior.execute(
-                                f"SELECT * FROM {table} WHERE dataset=?", (dataset,)
+                                f"SELECT * FROM {table} WHERE dataset=?" + quality,
+                                (dataset, dataset, *params) if params else (dataset,),
                             ),
                         )
         return
@@ -248,6 +251,7 @@ def write_catalogue(
         rows = validate_catalogue(rows)
     if not isinstance(rows, list):
         raise ValueError("Invalid native catalogue")
+    rows = list(admitted_rows(importer, rows))
     conn.executemany(
         "INSERT OR IGNORE INTO title_catalogue_ids VALUES (?, ?, ?)",
         ((provider, str(row["id"]), dataset) for row in rows),

@@ -143,10 +143,7 @@ def enrich(reader, provider, cards, previous, field, *, report_failure=False):
     return list(rows.values())
 
 
-def fetch_sitemap(
-    client, importer, provider, url, previous, *, origin, subpattern, pattern
-):
-    reader = PublicReader(client, importer, origin)
+def discover_sitemap_cards(reader, url, *, origin, subpattern, pattern):
     kind, locations = sitemap(reader.get(url).content)
     if kind == "sitemapindex":
         children = [
@@ -167,6 +164,16 @@ def fetch_sitemap(
     cards = cards_from_urls(locations, origin, pattern)
     if not cards:
         raise ValueError("No title-level cards")
+    return cards
+
+
+def fetch_sitemap(
+    client, importer, provider, url, previous, *, origin, subpattern, pattern
+):
+    reader = PublicReader(client, importer, origin)
+    cards = discover_sitemap_cards(
+        reader, url, origin=origin, subpattern=subpattern, pattern=pattern
+    )
     return enrich(reader, provider, cards, previous, "sitemap")
 
 

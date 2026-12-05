@@ -37,6 +37,8 @@ def catalogue_stats(importer: str, path: Path | None) -> dict | None:
     if not isinstance(rows, list):
         raise ValueError("Expected native ID snapshot")
     anchor_providers = (*ANCHORS, "kitsu") if importer in PROVIDERS else ANCHORS
+    if importer == "titles_animezone":
+        anchor_providers = (*ANCHORS, "anidb", "kitsu")
     anchors: dict[str, set[str]] = defaultdict(set)
     for row in rows:
         native = row["id"]
@@ -45,6 +47,19 @@ def catalogue_stats(importer: str, path: Path | None) -> dict | None:
         anchors[native].update(
             provider for provider in anchor_providers if positive_id(row.get(provider))
         )
+    if importer == "titles_animezone":
+        from anime_mapping_db.catalogue_quality import animezone_admitted
+
+        for row in rows:
+            native = row["id"]
+            anchors[native].clear()
+            if animezone_admitted(row):
+                refs = row.get("external_references", {})
+                anchors[native].update(
+                    provider
+                    for provider in anchor_providers
+                    if any(positive_id(v) for v in refs.get(provider, []))
+                )
     with_id = sum(bool(values) for values in anchors.values())
     extra = {}
     if importer in {
@@ -55,6 +70,21 @@ def catalogue_stats(importer: str, path: Path | None) -> dict | None:
         "titles_tmdb_tv",
     }:
         extra["coverage_basis"] = "known_id_enrichment"
+    if importer == "titles_animezone":
+        from anime_mapping_db.catalogue_quality import animezone_admitted
+
+        confirmed = [row for row in rows if animezone_admitted(row)]
+        readable = sum(
+            isinstance(row.get("catalogue_scope"), dict)
+            and row["catalogue_scope"].get("kind") == "READABLE"
+            and row["catalogue_scope"].get("typename") == "SerieReadable"
+            for row in rows
+        )
+        extra["coverage_basis"] = "mixed_media_scope_validation"
+        extra["observed_candidates"] = len(anchors)
+        extra["admitted_anime_ids"] = len(confirmed)
+        extra["confirmed_readable_ids"] = readable
+        extra["unverified_scope_ids"] = len(anchors) - len(confirmed) - readable
     if importer == "titles_voiranime":
         extra["coverage_basis"] = "observed_paginated_catalogue"
         extra["details_collected"] = sum(bool(r.get("detail_checked_at")) for r in rows)

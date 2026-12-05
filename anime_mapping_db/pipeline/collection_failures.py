@@ -71,6 +71,7 @@ INCREMENTAL_PARTIAL_IMPORTERS = frozenset(
         "titles_anilist",
         "titles_anisearch",
         "titles_voiranime",
+        "titles_animezone",
         "titles_tsukuyomi",
         "titles_simkl",
         "titles_tmdb_movie",
