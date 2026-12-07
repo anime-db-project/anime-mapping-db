@@ -13,6 +13,10 @@ from anime_mapping_db.collectors._public_http import CatalogueReader
 from anime_mapping_db.title_names import project_names
 from anime_mapping_db.title_urls import add_observed
 from anime_mapping_db.work_catalogue import make_facts
+from anime_mapping_db.pipeline.collection_failures import (
+    PartialCatalogue,
+    CollectionFailure,
+)
 
 ORIGIN = "https://anixart-app.com"
 ID = re.compile(r"[1-9][0-9]{0,9}")
@@ -108,6 +112,7 @@ def fetch_titles(client, url, previous=None, target=None):
         raise ValueError("Anixart collection requires explicit authorization")
     seeds = seed_ids()
     reader = CatalogueReader(client, "titles_anixart", ORIGIN)
+    reader.paced.rate_limit_budget = 2
     rows = {r["id"]: r for r in previous or []}
     # Prioritize missing IDs; after initial import refresh the bounded seed set.
     # No numeric range probing, application API, credentials, or inferred IDs.
@@ -130,5 +135,11 @@ def fetch_titles(client, url, previous=None, target=None):
                     "Anixart release %s unavailable; not inventing an ID", native
                 )
                 continue
+            if rows:
+                raise PartialCatalogue(list(rows.values()), exc) from None
+            raise
+        except (ValueError, httpx.TransportError, CollectionFailure) as exc:
+            if rows:
+                raise PartialCatalogue(list(rows.values()), exc) from None
             raise
     return list(rows.values())

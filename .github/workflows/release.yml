@@ -373,6 +373,15 @@ jobs:
             --output release/performance.json
           (cd release && sha256sum performance.json >> SHA256SUMS)
 
+      - name: Validate release invariants and compare common lookups
+        if: steps.preflight.outputs.build == 'true'
+        run: >-
+          python -m anime_mapping_db.reporting.release_quality
+          --runtime release/mappings.db --manifest release/manifest.json
+          --previous-compressed previous-runtime.zst
+          --previous-manifest previous-manifest.json
+          --output release-quality.json
+
       - name: Generate release statistics and notes
         if: steps.preflight.outputs.build == 'true'
         run: |
@@ -383,6 +392,7 @@ jobs:
             --previous previous-manifest.json \
             --performance release/performance.json \
             --collection snapshots/collection-report.json \
+            --quality release-quality.json \
             --output release/statistics.json \
             --notes release-notes.md
           (cd release && sha256sum statistics.json >> SHA256SUMS)

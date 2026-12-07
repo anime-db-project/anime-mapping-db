@@ -104,10 +104,10 @@ def compact_ambiguity_claims(conn):
 def compact_normalized_text(conn):
     if not _table(conn, "metadata_text_dictionary"):
         return
-    if any(
-        row[1] == "normalized_override"
-        for row in conn.execute("PRAGMA table_xinfo(metadata_text_dictionary)")
-    ):
+    ddl = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE name='metadata_text_dictionary'"
+    ).fetchone()[0]
+    if "coalesce(normalized_override,lower(name))" in ddl:
         return
     legacy = conn.execute("PRAGMA legacy_alter_table").fetchone()[0]
     conn.execute("PRAGMA legacy_alter_table=ON")
@@ -118,9 +118,13 @@ def compact_normalized_text(conn):
         conn.execute("""CREATE TABLE metadata_text_dictionary(
             id INTEGER PRIMARY KEY,name TEXT NOT NULL,
             normalized_override TEXT,
-            normalized_name TEXT GENERATED ALWAYS AS (coalesce(normalized_override,name)) VIRTUAL NOT NULL)""")
+            normalized_name TEXT GENERATED ALWAYS AS (coalesce(normalized_override,lower(name))) VIRTUAL NOT NULL)""")
+        # Only omit the normalized string when SQLite's ASCII lowercase is
+        # byte-identical to the already computed Unicode normalization.
+        # All other normalization (casefolding, accents, punctuation, NFKC)
+        # keeps its exact stored value.
         conn.execute("""INSERT INTO metadata_text_dictionary(id,name,normalized_override)
-            SELECT id,name,CASE WHEN name=normalized_name THEN NULL ELSE normalized_name END
+            SELECT id,name,CASE WHEN lower(name)=normalized_name THEN NULL ELSE normalized_name END
             FROM original_text_dictionary""")
         _assert_same(
             conn,

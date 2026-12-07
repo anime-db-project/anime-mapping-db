@@ -19,13 +19,14 @@ from anime_mapping_db.storage.identity_storage import (
     compact_native_ids,
 )
 from anime_mapping_db.storage.scope_storage import compact_scopes_and_text
+from anime_mapping_db.storage.url_storage import compact_url_reverse
 from anime_mapping_db.title_names import create_title_names
 from anime_mapping_db.title_urls import create_url_tables
 from anime_mapping_db.collectors.title_catalogues import create_catalogue_tables
 from anime_mapping_db.collectors.kodik import create_kodik_tables
 from anime_mapping_db.work_catalogue import create_work_tables, FORMATS
 
-STORAGE_PROFILE = "compact-v14"
+STORAGE_PROFILE = "compact-v16"
 
 
 def _verify(path: Path) -> None:
@@ -124,6 +125,7 @@ def compact_runtime_database(source: Path, destination: Path) -> None:
         compact_identities(conn)
         compact_scopes_and_text(conn)
         compact_native_ids(conn)
+        compact_url_reverse(conn)
         compact_conflict_reason(conn)
         create_source_views(conn)
         assert_no_matching_facts(conn)

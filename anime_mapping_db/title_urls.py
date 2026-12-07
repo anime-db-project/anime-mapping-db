@@ -760,15 +760,7 @@ class URLResolver(ReadSessionMixin):
             try:
                 # The origin dictionary includes the namespace, so both the ID
                 # lookup and membership lookup use indexed composite keys.
-                rows = conn.execute(
-                    "SELECT DISTINCT i.provider,i.external_id "
-                    "FROM metadata_url_origin_dictionary o "
-                    "JOIN metadata_url_path_dictionary p ON p.prefix=? AND p.suffix='' AND p.embedded='0' "
-                    "JOIN title_url_parts_packed u ON u.url_origin_id=o.id AND u.url_path_id=p.id "
-                    "JOIN metadata_identity_dictionary i ON i.id=u.identity_id "
-                    "WHERE o.scheme=? AND o.host=?",
-                    (path, scheme, host),
-                ).fetchall()
+                rows = self._literal_matches(conn, scheme, host, path)
                 if candidates:
                     values = ",".join("(?,?,?)" for _ in candidates)
                     params = [part for candidate in candidates for part in candidate]
@@ -790,7 +782,61 @@ class URLResolver(ReadSessionMixin):
                     raise
         return self._reverse_scan(scheme, host, path)
 
+    @staticmethod
+    def _literal_matches(conn, scheme, host, path):
+        # The sparse lookup is optional for older compact releases. Only
+        # absence of the table permits using the legacy full reverse index.
+        for table in ("title_url_literal_lookup", "title_url_parts_packed"):
+            try:
+                return conn.execute(
+                    "SELECT DISTINCT i.provider,i.external_id "
+                    "FROM metadata_url_origin_dictionary o "
+                    "JOIN metadata_url_path_dictionary p ON p.prefix=? AND p.suffix='' AND p.embedded='0' "
+                    f"JOIN {table} u ON u.url_origin_id=o.id AND u.url_path_id=p.id "
+                    "JOIN metadata_identity_dictionary i ON i.id=u.identity_id "
+                    "WHERE o.scheme=? AND o.host=?",
+                    (path, scheme, host),
+                ).fetchall()
+            except sqlite3.OperationalError as exc:
+                if (
+                    table != "title_url_literal_lookup"
+                    or str(exc) != "no such table: title_url_literal_lookup"
+                ):
+                    raise
+        return []
+
     def _reverse_scan(self, scheme: str, host: str, path: str) -> list[dict]:
+        # A long dash-heavy path can have thousands of candidate substrings.
+        # Instead of expanding every observed URL, match the small dictionary
+        # of path templates, extract their native IDs, and look up the packed
+        # primary key. CROSS JOIN keeps the large membership table last.
+        with self._read_connection() as conn:
+            try:
+                rows = self._literal_matches(conn, scheme, host, path)
+                rows += conn.execute(
+                    """
+                    SELECT DISTINCT i.provider,i.external_id
+                    FROM metadata_url_origin_dictionary o
+                    CROSS JOIN metadata_url_path_dictionary p
+                    CROSS JOIN metadata_identity_dictionary i
+                    CROSS JOIN title_url_parts_packed u
+                    WHERE o.scheme=? AND o.host=? AND p.embedded='1'
+                      AND length(?)>length(p.prefix)+length(p.suffix)
+                      AND substr(?,1,length(p.prefix))=p.prefix
+                      AND substr(?,length(?)-length(p.suffix)+1)=p.suffix
+                      AND i.provider=o.provider
+                      AND i.external_id=substr(?,length(p.prefix)+1,length(?)-length(p.prefix)-length(p.suffix))
+                      AND u.identity_id=i.id AND u.url_origin_id=o.id AND u.url_path_id=p.id
+                    """,
+                    (scheme, host, path, path, path, path, path, path),
+                ).fetchall()
+                return [
+                    {"provider": p, "external_id": v}
+                    for p, v in sorted({tuple(row) for row in rows})
+                ]
+            except sqlite3.OperationalError as exc:
+                if not str(exc).startswith("no such table: "):
+                    raise
         return self._query(
             "SELECT DISTINCT provider,external_id FROM title_url_parts "
             "WHERE scheme=? AND host=? AND "

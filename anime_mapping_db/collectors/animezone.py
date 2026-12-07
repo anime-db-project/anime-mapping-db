@@ -84,7 +84,10 @@ def explicit_reference(url):
     # Require exact source domains, anime paths and unambiguous parameters.
     if not isinstance(url, str):
         return None
-    u = urlsplit(url)
+    try:
+        u = urlsplit(url)
+    except ValueError:
+        return None
     if u.scheme != "https" or u.username or u.password or u.fragment:
         return None
     if u.netloc in {"myanimelist.net", "www.myanimelist.net"} and not u.query:

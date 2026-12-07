@@ -154,10 +154,17 @@ class ThreeCataloguesTests(unittest.TestCase):
             self.assertEqual(calls, ["/robots.txt", "/sitemap.xml"])
             self.assertEqual([(r["id"], r["title_names"]) for r in rows], [("123", [])])
             calls.clear()
-            with patch.dict(
-                os.environ, {"MAPPINGS_ANIMEVOST_DETAILS_PERMISSION_CONFIRMED": "1"}
+            from anime_mapping_db.pipeline.collection_failures import PartialCatalogue
+
+            with (
+                patch.dict(
+                    os.environ, {"MAPPINGS_ANIMEVOST_DETAILS_PERMISSION_CONFIRMED": "1"}
+                ),
+                self.assertRaises(PartialCatalogue) as failure,
             ):
-                rows = fetch_vost(c, VOST + "/sitemap.xml")
+                fetch_vost(c, VOST + "/sitemap.xml")
+            rows = failure.exception.rows
+            self.assertEqual(failure.exception.failure["reason"], "access_denied")
         self.assertEqual(
             calls, ["/robots.txt", "/sitemap.xml", "/tip/tv/123-example.html"]
         )

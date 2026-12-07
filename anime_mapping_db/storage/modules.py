@@ -76,6 +76,7 @@ MODULES = {
             "metadata_url_path_dictionary",
             "metadata_url_provenance_dictionary",
             "title_url_parts_packed",
+            "title_url_literal_lookup",
             "manual_url_domains",
             "manual_provider_origins",
             "manual_title_templates",

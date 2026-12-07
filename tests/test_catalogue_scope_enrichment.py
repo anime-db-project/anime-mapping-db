@@ -124,3 +124,22 @@ class ScopeEnrichmentTests(unittest.TestCase):
             self.assertEqual(q["source B"]["registry_ids"], 2)
             self.assertEqual(q["source B"]["exclusive_registry_ids"], 1)
             self.assertEqual(q["source B"]["graph_member_ids"], 1)
+
+    def test_graph_member_not_necessarily_mapped(self):
+        with closing(sqlite3.connect(":memory:")) as c:
+            c.executescript("""
+                CREATE TABLE title_catalogue_ids(provider TEXT,external_id TEXT,dataset TEXT);
+                INSERT INTO title_catalogue_ids VALUES('a','1','A'),('a','2','A'),('b','1','A'),('b','2','A'),('a','3','A');
+                CREATE TABLE nodes(id INTEGER,provider TEXT,external_id TEXT);
+                INSERT INTO nodes VALUES(1,'a','1'),(2,'a','2'),(3,'b','1'),(4,'b','2');
+                CREATE TABLE entity_nodes(entity_id INTEGER,node_id INTEGER);
+                INSERT INTO entity_nodes VALUES(1,1),(1,3),(2,2),(3,4);
+                CREATE TABLE conflicts(source_node INTEGER,target_provider TEXT);
+                INSERT INTO conflicts VALUES(3,'a'),(3,'c');
+            """)
+            item = dataset_quality(c)["A"]
+            self.assertEqual(item["registry_ids"], 5)
+            self.assertEqual(item["graph_member_ids"], 4)
+            self.assertEqual(item["mapped_ids"], 1)
+            self.assertEqual(item["conflicting_ids"], 1)
+            self.assertEqual(item["mapped_registry_share"], 0.2)

@@ -386,24 +386,9 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
     snapshot_dates: dict[str, str] = {}
 
     def download_for_update(spec: MappingSourceSpec, target: Path) -> str:
-        from anime_mapping_db.collectors.candidate_catalogues import NEW_IMPORTERS
-        from anime_mapping_db.collectors.telegram_catalogues import TELEGRAM_IMPORTERS
+        from anime_mapping_db.pipeline.collection_policy import uses_previous_snapshot
 
-        if spec.importer not in {
-            *NEW_IMPORTERS,
-            *TELEGRAM_IMPORTERS,
-            "animeon",
-            "titles_anisearch",
-            "titles_anilist",
-            "titles_tsukuyomi",
-            "titles_onwave",
-            "yummyani",
-            "animelib",
-            "titles_hikka",
-            "titles_simkl",
-            "titles_tmdb_movie",
-            "titles_tmdb_tv",
-        }:
+        if not uses_previous_snapshot(spec.importer):
             return _download(spec, target)
         # A local online update has no Actions artifact; keep its ID-only
         # checkpoint separately from disposable downloads.

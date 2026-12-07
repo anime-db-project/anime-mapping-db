@@ -33,6 +33,8 @@ from anime_mapping_db.pipeline.collection_failures import (
 )
 from anime_mapping_db.pipeline.updater import _download, _sha256_file, _utc_now
 from anime_mapping_db.pipeline.upstream_versions import verifying, verify_file
+from anime_mapping_db.pipeline.parser_versions import parser_revision
+from anime_mapping_db.pipeline.collection_policy import uses_previous_snapshot
 
 
 def _filename(spec: MappingSourceSpec) -> str:
@@ -220,9 +222,6 @@ def collect(
         )
     entries = []
     outcomes = []
-    from anime_mapping_db.collectors.candidate_catalogues import NEW_IMPORTERS
-    from anime_mapping_db.collectors.telegram_catalogues import TELEGRAM_IMPORTERS
-
     for spec in specs:
         filename = _filename(spec)
         target = directory / filename
@@ -239,21 +238,7 @@ def collect(
                 continue
             try:
                 with verifying(upstream_revision):
-                    if spec.importer in {
-                        *NEW_IMPORTERS,
-                        *TELEGRAM_IMPORTERS,
-                        "animeon",
-                        "titles_anisearch",
-                        "titles_anilist",
-                        "titles_tsukuyomi",
-                        "titles_onwave",
-                        "yummyani",
-                        "animelib",
-                        "titles_hikka",
-                        "titles_simkl",
-                        "titles_tmdb_movie",
-                        "titles_tmdb_tv",
-                    }:
+                    if uses_previous_snapshot(spec.importer):
                         prior = prior_details.get(spec.name) or previous.get(spec.name)
                         base = (
                             previous_directory
@@ -317,7 +302,8 @@ def collect(
             if old and old["sha256"] == sha:
                 entries.append(
                     {
-                        **old,
+                        **{k: v for k, v in old.items() if k != "upstream_revision"},
+                        "parser_revision": parser_revision(spec.importer),
                         **(
                             {"upstream_revision": upstream_revision.token}
                             if upstream_revision and not partial
@@ -338,6 +324,7 @@ def collect(
                         "file": filename,
                         "sha256": sha,
                         "downloaded_at": _utc_now(),
+                        "parser_revision": parser_revision(spec.importer),
                         **(
                             {"upstream_revision": upstream_revision.token}
                             if upstream_revision and not partial
