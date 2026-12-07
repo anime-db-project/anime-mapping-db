@@ -60,6 +60,14 @@ jobs:
         run: ruff check anime_mapping_db tests --select E9,F63,F7,F82
       - name: Format
         run: ruff format --check anime_mapping_db tests
+      - name: Release test isolation with deployment flags present
+        env:
+          MAPPINGS_ENABLE_ANILIBERTY_FRANCHISES_TITLES: "1"
+          MAPPINGS_ANIMEVOST_TITLES_PERMISSION_CONFIRMED: "1"
+          MAPPINGS_ANIMEVOST_ROBOTS_PERMISSION_CONFIRMED: "1"
+          MAPPINGS_ENABLE_TMDB_TV_TITLES: "0"
+          MAPPINGS_TEST_PORTABLE_EXPORTS: "0"
+        run: python scripts/run_release_tests.py -q
       - name: Coverage
         run: |
           coverage run -m unittest discover -s tests -v

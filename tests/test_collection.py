@@ -327,6 +327,7 @@ class CollectionTests(unittest.TestCase):
             | ({"animeon", "allanime", "kodik_materials"} & modes.keys())
             | (
                 {
+                    "titles_aniliberty_franchises",
                     "titles_mal",
                     "titles_shikimori",
                     "titles_anilist",
