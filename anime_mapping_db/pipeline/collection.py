@@ -24,6 +24,7 @@ from anime_mapping_db.pipeline.snapshots import (
 )
 from anime_mapping_db.pipeline.updater import _utc_now
 from anime_mapping_db.pipeline.upstream_versions import discover, supports
+from anime_mapping_db.pipeline.parser_versions import parser_revision
 
 
 def source_key(spec: MappingSourceSpec) -> str:
@@ -44,6 +45,10 @@ def _previous_outcomes(directory: Path | None) -> dict:
 
 
 def _due(spec: MappingSourceSpec, old: dict, now: datetime) -> bool:
+    if spec.importer == "titles_animevost" and old.get(
+        "details_permission_confirmed", False
+    ) != (os.environ.get("MAPPINGS_ANIMEVOST_DETAILS_PERMISSION_CONFIRMED") == "1"):
+        return True
     if old.get("robots_permission_fingerprint") != permission_fingerprint(
         spec.importer
     ):
@@ -74,15 +79,23 @@ def _due(spec: MappingSourceSpec, old: dict, now: datetime) -> bool:
         else spec.collection_interval_hours
     )
     reason = (old.get("failure") or {}).get("reason")
-    if reason in {
+    restricted = reason in {
         "access_denied",
         "robots_denied",
         "robots_invalid",
         "robots_unverified",
         "authentication_required",
         "permission_not_confirmed",
-    }:
+    }
+    if restricted:
         interval = max(interval, spec.collection_interval_hours, 168)
+    else:
+        # Legacy reports have revision 1. Only a source-specific parser
+        # change, not any commit, invalidates the last attempt.
+        if old.get("attempted_parser_revision", 1) != parser_revision(spec.importer):
+            return True
+        if old.get("partial_snapshot"):
+            interval = min(interval, 24)
     return age < 0 or age >= interval * 3600
 
 
@@ -150,6 +163,8 @@ def collect_one(
             revision is not None
             and upstream_state
             and upstream_state.get("revision") == revision.token
+            and upstream_state.get("parser_revision", 1)
+            == parser_revision(spec.importer)
             and isinstance(upstream_state.get("sha256"), str)
             and len(upstream_state["sha256"]) == 64
         ):
@@ -286,6 +301,7 @@ def assemble(
                 or not supports(spec)
                 or old.get("upstream_revision") != result[0].get("upstream_revision")
                 or not old.get("upstream_revision")
+                or old.get("parser_revision", 1) != parser_revision(spec.importer)
                 or old["sha256"] != result[0].get("previous_sha256")
             ):
                 raise ValueError(f"Unverified upstream reuse: {spec.name}")
@@ -310,12 +326,11 @@ def assemble(
         elif old is not None and fresh is not None and old["sha256"] == fresh["sha256"]:
             selected = {
                 **old,
-                **(
-                    {"upstream_revision": fresh["upstream_revision"]}
-                    if fresh.get("upstream_revision")
-                    else {}
-                ),
+                "parser_revision": fresh.get("parser_revision", 1),
+                "upstream_revision": fresh.get("upstream_revision"),
             }
+            if selected["upstream_revision"] is None:
+                selected.pop("upstream_revision")
             status = "partial" if status == "partial" else "unchanged"
         elif fresh is not None:
             selected = {**fresh, "file": payload_filename(spec, fresh["sha256"])}
@@ -332,11 +347,39 @@ def assemble(
                 **result[0],
                 "status": status,
                 "robots_permission_fingerprint": permission_fingerprint(spec.importer),
+                **(
+                    {
+                        "details_permission_confirmed": os.environ.get(
+                            "MAPPINGS_ANIMEVOST_DETAILS_PERMISSION_CONFIRMED"
+                        )
+                        == "1"
+                    }
+                    if spec.importer == "titles_animevost"
+                    else {}
+                ),
                 "failure": (
                     previous_outcomes.get(spec.name, {}).get("failure")
                     if status == "deferred"
                     else result[0].get("failure")
                 ),
+                "attempted_parser_revision": (
+                    previous_outcomes.get(spec.name, {}).get(
+                        "attempted_parser_revision", 1
+                    )
+                    if status
+                    in {
+                        "deferred",
+                        "missing_api_key",
+                        "permission_not_confirmed",
+                        "missing_source_url",
+                        "missing_source_ids",
+                        "source_suspended",
+                    }
+                    else parser_revision(spec.importer)
+                ),
+                "snapshot_parser_revision": selected.get("parser_revision", 1)
+                if selected
+                else None,
                 "collection_mode": spec.collection_mode,
                 "collection_interval_hours": spec.collection_interval_hours,
                 "source_url": spec.url,

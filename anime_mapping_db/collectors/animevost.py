@@ -14,6 +14,10 @@ from xml.etree import ElementTree
 from anime_mapping_db.collectors._public_http import PublicReader
 from anime_mapping_db.collectors._name_projection import _names, _russian_locale
 from anime_mapping_db.title_urls import add_observed
+from anime_mapping_db.pipeline.collection_failures import (
+    PartialCatalogue,
+    CollectionFailure,
+)
 
 VOST = "https://animevost.org"
 VOST_PATH = re.compile(r"/tip/[a-z0-9-]+/([1-9][0-9]*)-([a-z0-9-]+)\.html")
@@ -186,17 +190,22 @@ def fetch_vost(client, url, previous=None):
         try:
             rows[native] = vost_row(cards[native], reader.get(cards[native]).text)
         except httpx.HTTPStatusError as exc:
-            if exc.response.status_code not in (401, 403, 429):
-                raise
+            if exc.response.status_code in {404, 410}:
+                # Missing detail does not invalidate the independently
+                # observed sitemap identifier. Rotate this candidate.
+                rows[native]["detail_checked_at"] = datetime.now(
+                    timezone.utc
+                ).isoformat()
+                continue
             logging.warning(
-                "AnimeVost detail access denied or rate limited; stop detail collection"
+                "AnimeVost detail request stopped; preserving sitemap and verified names"
             )
-            break
-        except ValueError:
+            raise PartialCatalogue(list(rows.values()), exc) from None
+        except (ValueError, httpx.TransportError, CollectionFailure) as exc:
             logging.warning(
-                "AnimeVost detail markup or robots policy changed; stop detail collection"
+                "AnimeVost detail collection interrupted; preserving verified rows"
             )
-            break
+            raise PartialCatalogue(list(rows.values()), exc) from None
     return list(rows.values())
 
 

@@ -82,6 +82,57 @@ def dataset_quality(conn):
                    GROUP BY c.dataset"""
             ):
                 result.setdefault(name, {})["graph_member_ids"] = count
+    # "Mapped" follows identifier_status: multi-member AMDB group and
+    # no directional conflict on the source identity. It is not a native
+    # catalogue-only coverage percentage or a proof of independent origin.
+    status_available = {
+        "entity_nodes",
+        "conflicts",
+        "nodes",
+        "title_catalogue_ids",
+    } <= tables
+    if status_available:
+        if packed_catalogue:
+            graph_status_sql = """
+                WITH multi AS (
+                    SELECT entity_id FROM entity_nodes GROUP BY entity_id HAVING COUNT(*)>1
+                ), flagged AS (
+                    SELECT DISTINCT source_node FROM conflicts
+                ), state AS (
+                    SELECT p.set_id,
+                        SUM(CASE WHEN f.source_node IS NULL AND m.entity_id IS NOT NULL THEN 1 ELSE 0 END) AS mapped,
+                        SUM(CASE WHEN f.source_node IS NOT NULL THEN 1 ELSE 0 END) AS conflicting
+                    FROM metadata_catalogue_identity_sets p
+                    JOIN graph_node_ids g ON g.id=p.identity_id
+                    LEFT JOIN entity_nodes en ON en.node_id=g.id
+                    LEFT JOIN multi m ON m.entity_id=en.entity_id
+                    LEFT JOIN flagged f ON f.source_node=g.id
+                    GROUP BY p.set_id
+                )
+                SELECT d.name,SUM(s.mapped),SUM(s.conflicting) FROM state s
+                JOIN metadata_catalogue_members m USING(set_id)
+                JOIN metadata_dataset_dictionary d ON d.id=m.dataset_id
+                GROUP BY d.name
+            """
+        else:
+            graph_status_sql = """
+                WITH multi AS (
+                    SELECT entity_id FROM entity_nodes GROUP BY entity_id HAVING COUNT(*)>1
+                ), flagged AS (
+                    SELECT DISTINCT source_node FROM conflicts
+                )
+                SELECT c.dataset,
+                    SUM(CASE WHEN f.source_node IS NULL AND m.entity_id IS NOT NULL THEN 1 ELSE 0 END),
+                    SUM(CASE WHEN f.source_node IS NOT NULL THEN 1 ELSE 0 END)
+                FROM title_catalogue_ids c JOIN nodes n USING(provider,external_id)
+                LEFT JOIN entity_nodes en ON en.node_id=n.id
+                LEFT JOIN multi m ON m.entity_id=en.entity_id
+                LEFT JOIN flagged f ON f.source_node=n.id GROUP BY c.dataset
+            """
+        for name, mapped, conflicting in conn.execute(graph_status_sql):
+            result.setdefault(name, {}).update(
+                mapped_ids=mapped, conflicting_ids=conflicting
+            )
     if {"title_names_packed", "metadata_claim_dictionary"} <= tables:
         name_query = """
             SELECT dataset,COUNT(*),SUM(claims) FROM (
@@ -124,10 +175,24 @@ def dataset_quality(conn):
         "name_claims",
         "reference_claims",
     )
-    return {
+    coverage = {
         name: {field: values.get(field, 0) for field in fields}
         for name, values in sorted(result.items())
     }
+    if status_available:
+        for name, item in coverage.items():
+            item.update(
+                mapped_ids=result[name].get("mapped_ids", 0),
+                conflicting_ids=result[name].get("conflicting_ids", 0),
+            )
+            total = item["registry_ids"]
+            item["mapped_registry_share"] = (
+                round(item["mapped_ids"] / total, 6) if total else None
+            )
+            item["named_registry_share"] = (
+                round(item["named_ids"] / total, 6) if total else None
+            )
+    return coverage
 
 
 def build_report(
@@ -777,15 +842,17 @@ def render(report: dict) -> str:
                 "",
                 "### Runtime dataset coverage",
                 "",
-                "Registry membership includes identifiers, names and scoped references. Graph membership does not prove a conflict-free mapping. Exclusive IDs appear under only one runtime dataset; this is not a measure of graph impact.",
+                "Registry membership includes identifiers, names and scoped references. Mapped IDs belong to a multi-member AMDB group without a recorded source-side conflict; this is not a native catalogue-only coverage rate. Exclusive IDs appear under only one runtime dataset; this is not a measure of graph impact.",
                 "",
-                "| Dataset | Registry IDs | Graph members | Exclusive IDs | Named IDs | Name claims | Reference claims |",
-                "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+                "| Dataset | Registry IDs | Graph members | Mapped | Conflicting | Exclusive IDs | Named IDs | Name claims | Reference claims |",
+                "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
             ]
         )
         for name, item in report["runtime_dataset_coverage"].items():
             lines.append(
                 f"| {name} | {item['registry_ids']:,} | {item['graph_member_ids']:,} | "
+                f"{format(item['mapped_ids'], ',') if 'mapped_ids' in item else '—'} | "
+                f"{format(item['conflicting_ids'], ',') if 'conflicting_ids' in item else '—'} | "
                 f"{item['exclusive_registry_ids']:,} | {item['named_ids']:,} | "
                 f"{item['name_claims']:,} | {item['reference_claims']:,} |"
             )
@@ -904,6 +971,35 @@ def render(report: dict) -> str:
                     f"{values['mean_ms']:.4f} | {values['p95_ms']:.4f} | "
                     f"{values['p99_ms']:.4f} | {values['lookups_per_second']:,.0f} |"
                 )
+    if quality := report.get("release_quality"):
+        lines.extend(
+            [
+                "",
+                "## Release quality checks",
+                "",
+                "Structural and identity invariants must pass before publication. Coverage, size and performance changes are diagnostic warnings, not automatic evidence of a defect.",
+                "",
+                f"Warnings: {len(quality.get('warnings', []))}.",
+            ]
+        )
+        if "added_graph_ids" in quality:
+            lines.append(
+                f"Graph identity additions: {quality['added_graph_ids']:,}; removals: {quality['removed_graph_ids']:,}."
+            )
+        for warning in quality.get("warnings", []):
+            lines.append("- " + warning["kind"].replace("_", " "))
+        if metrics := quality.get("same_runner_benchmark"):
+            lines.extend(
+                [
+                    "",
+                    "| Common-input operation | Previous median, ms | Current median, ms | Ratio |",
+                    "| --- | ---: | ---: | ---: |",
+                ]
+            )
+            for name, item in metrics.items():
+                lines.append(
+                    f"| {name} | {item['previous']['median_ms']:.4f} | {item['current']['median_ms']:.4f} | {item['median_ratio']:.3f} |"
+                )
     # Overview, downloadable files and measured lookup speed are the most useful
     # release facts; keep all three visible. Long inventories/audits remain folded.
     from re import sub
@@ -954,6 +1050,7 @@ def main() -> None:
     ):
         parser.add_argument(f"--{arg}", required=True, type=Path)
     parser.add_argument("--collection", type=Path)
+    parser.add_argument("--quality", type=Path)
     args = parser.parse_args()
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
     previous = (
@@ -970,6 +1067,8 @@ def main() -> None:
     report = build_report(
         manifest, args.runtime, args.evidence, previous, performance, collection
     )
+    if args.quality and args.quality.is_file():
+        report["release_quality"] = json.loads(args.quality.read_text(encoding="utf-8"))
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     args.notes.write_text(render(report), encoding="utf-8")
 

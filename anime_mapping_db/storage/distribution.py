@@ -25,7 +25,7 @@ from anime_mapping_db.collectors.title_catalogues import create_catalogue_tables
 from anime_mapping_db.collectors.kodik import create_kodik_tables
 from anime_mapping_db.work_catalogue import create_work_tables, FORMATS
 
-STORAGE_PROFILE = "compact-v14"
+STORAGE_PROFILE = "compact-v15"
 
 
 def _verify(path: Path) -> None:

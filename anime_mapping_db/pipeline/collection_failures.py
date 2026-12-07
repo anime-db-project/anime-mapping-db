@@ -78,6 +78,7 @@ INCREMENTAL_PARTIAL_IMPORTERS = frozenset(
         "titles_tmdb_tv",
         "titles_hikka",
         "titles_onwave",
+        "titles_animevost",
     }
 )
 

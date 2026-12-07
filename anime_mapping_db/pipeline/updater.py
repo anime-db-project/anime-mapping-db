@@ -397,6 +397,7 @@ def _update_locked(db_path, evidence_path, force, snapshot_dir):
             "titles_anilist",
             "titles_tsukuyomi",
             "titles_onwave",
+            "titles_animevost",
             "yummyani",
             "animelib",
             "titles_hikka",

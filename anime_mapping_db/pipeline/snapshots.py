@@ -33,6 +33,7 @@ from anime_mapping_db.pipeline.collection_failures import (
 )
 from anime_mapping_db.pipeline.updater import _download, _sha256_file, _utc_now
 from anime_mapping_db.pipeline.upstream_versions import verifying, verify_file
+from anime_mapping_db.pipeline.parser_versions import parser_revision
 
 
 def _filename(spec: MappingSourceSpec) -> str:
@@ -247,6 +248,7 @@ def collect(
                         "titles_anilist",
                         "titles_tsukuyomi",
                         "titles_onwave",
+                        "titles_animevost",
                         "yummyani",
                         "animelib",
                         "titles_hikka",
@@ -317,7 +319,8 @@ def collect(
             if old and old["sha256"] == sha:
                 entries.append(
                     {
-                        **old,
+                        **{k: v for k, v in old.items() if k != "upstream_revision"},
+                        "parser_revision": parser_revision(spec.importer),
                         **(
                             {"upstream_revision": upstream_revision.token}
                             if upstream_revision and not partial
@@ -338,6 +341,7 @@ def collect(
                         "file": filename,
                         "sha256": sha,
                         "downloaded_at": _utc_now(),
+                        "parser_revision": parser_revision(spec.importer),
                         **(
                             {"upstream_revision": upstream_revision.token}
                             if upstream_revision and not partial
