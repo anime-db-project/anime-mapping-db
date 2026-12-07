@@ -133,3 +133,42 @@ class ParserRevisionTests(unittest.TestCase):
                 second = collect(root, (spec,))
             self.assertEqual(first["sources"][0]["upstream_revision"], rev.token)
             self.assertNotIn("upstream_revision", second["sources"][0])
+
+    def test_incremental_snapshot_registry_restores_anixart_and_animevost(self):
+        from anime_mapping_db.pipeline.collection_policy import uses_previous_snapshot
+
+        for importer in ("titles_anixart", "titles_animevost"):
+            with self.subTest(importer=importer), TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                prior = root / "previous"
+                target = root / "part"
+                spec = MappingSourceSpec(
+                    importer,
+                    "https://example.invalid",
+                    importer,
+                    False,
+                    "fixture",
+                    supplemental=True,
+                )
+
+                def download(spec, target, **kwargs):
+                    target.write_text(json.dumps([{"id": "7", "title_names": []}]))
+
+                with patch(
+                    "anime_mapping_db.pipeline.snapshots._download",
+                    side_effect=download,
+                ):
+                    previous = collect(prior, (spec,))
+                self.assertTrue(uses_previous_snapshot(importer))
+                self.assertTrue(
+                    matrix((spec,), prior)["include"][0]["restore_previous"]
+                )
+                with patch(
+                    "anime_mapping_db.pipeline.snapshots._download",
+                    side_effect=download,
+                ) as fetch:
+                    collect(target, (spec,), previous_directory=prior)
+                    self.assertEqual(
+                        fetch.call_args.kwargs["previous_path"],
+                        prior / previous["sources"][0]["file"],
+                    )

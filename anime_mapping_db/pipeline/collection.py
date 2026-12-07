@@ -25,6 +25,7 @@ from anime_mapping_db.pipeline.snapshots import (
 from anime_mapping_db.pipeline.updater import _utc_now
 from anime_mapping_db.pipeline.upstream_versions import discover, supports
 from anime_mapping_db.pipeline.parser_versions import parser_revision
+from anime_mapping_db.pipeline.collection_policy import uses_previous_snapshot
 
 
 def source_key(spec: MappingSourceSpec) -> str:
@@ -124,6 +125,7 @@ def matrix(
                 "importer": spec.importer,
                 "key": source_key(spec),
                 "mode": spec.collection_mode,
+                "restore_previous": uses_previous_snapshot(spec.importer),
                 "due": force or _due(spec, old.get(spec.name, {}), now),
                 "interval_hours": spec.collection_interval_hours,
                 "upstream_state": (
