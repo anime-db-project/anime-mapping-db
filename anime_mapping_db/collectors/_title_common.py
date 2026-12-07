@@ -166,7 +166,10 @@ def known_ids(provider: str) -> set[str]:
 
 
 def _download_dump(client: httpx.Client, url: str, path: Path) -> None:
-    with client.stream("GET", url) as response:
+    from anime_mapping_db.pipeline.http_validators import request_headers, observe
+
+    with client.stream("GET", url, headers=request_headers(url)) as response:
+        observe(url, response)
         response.raise_for_status()
         with path.open("wb") as handle:
             size = 0

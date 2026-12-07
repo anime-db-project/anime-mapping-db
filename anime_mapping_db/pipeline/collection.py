@@ -26,6 +26,7 @@ from anime_mapping_db.pipeline.updater import _utc_now
 from anime_mapping_db.pipeline.upstream_versions import discover, supports
 from anime_mapping_db.pipeline.parser_versions import parser_revision
 from anime_mapping_db.pipeline.collection_policy import uses_previous_snapshot
+from anime_mapping_db.pipeline.http_validators import supports_http, validated
 
 
 def source_key(spec: MappingSourceSpec) -> str:
@@ -135,9 +136,15 @@ def matrix(
                                 "upstream_revision"
                             ),
                             "sha256": prior_entries.get(spec.name, {}).get("sha256"),
+                            "parser_revision": prior_entries.get(spec.name, {}).get(
+                                "parser_revision", 1
+                            ),
+                            "http_validator": prior_entries.get(spec.name, {}).get(
+                                "http_validator"
+                            ),
                         }
                     )
-                    if supports(spec)
+                    if (supports(spec) or supports_http(spec))
                     and not force
                     and prior_entries.get(spec.name, {}).get("url") == spec.url
                     else ""
@@ -211,6 +218,7 @@ def collect_one(
         (replace(spec, required=False),),
         previous_directory=previous_directory,
         upstream_revision=revision,
+        http_state=upstream_state if check_upstream and supports_http(spec) else None,
     )
 
 
@@ -248,6 +256,7 @@ def assemble(
             "updated",
             "unchanged",
             "unchanged_upstream",
+            "unchanged_http",
             "bootstrap",
             "partial",
             "unavailable",
@@ -271,6 +280,7 @@ def assemble(
                 "unavailable",
                 "deferred",
                 "unchanged_upstream",
+                "unchanged_http",
                 "missing_api_key",
                 "permission_not_confirmed",
                 "missing_source_url",
@@ -309,6 +319,19 @@ def assemble(
                 raise ValueError(f"Unverified upstream reuse: {spec.name}")
             selected = old
             reason = "upstream_version_unchanged"
+        elif status == "unchanged_http":
+            if (
+                old is None
+                or not supports_http(spec)
+                or old.get("url") != spec.url
+                or old.get("parser_revision", 1) != parser_revision(spec.importer)
+                or not validated(old.get("http_validator"))
+                or old["http_validator"] != result[0].get("http_validator")
+                or old["sha256"] != result[0].get("previous_sha256")
+            ):
+                raise ValueError(f"Unverified HTTP reuse: {spec.name}")
+            selected = old
+            reason = "http_not_modified"
         elif status == "deferred":
             if not previous_outcomes.get(spec.name, {}).get("last_attempted_at"):
                 raise ValueError(
@@ -333,6 +356,9 @@ def assemble(
             }
             if selected["upstream_revision"] is None:
                 selected.pop("upstream_revision")
+            selected.pop("http_validator", None)
+            if fresh.get("http_validator"):
+                selected["http_validator"] = fresh["http_validator"]
             status = "partial" if status == "partial" else "unchanged"
         elif fresh is not None:
             selected = {**fresh, "file": payload_filename(spec, fresh["sha256"])}
@@ -400,7 +426,8 @@ def assemble(
                 ),
                 "last_success_at": (
                     report["checked_at"]
-                    if status in {"updated", "unchanged", "unchanged_upstream"}
+                    if status
+                    in {"updated", "unchanged", "unchanged_upstream", "unchanged_http"}
                     else previous_outcomes.get(spec.name, {}).get(
                         "last_success_at",
                         old.get("downloaded_at") if old else None,
@@ -409,7 +436,8 @@ def assemble(
                 "catalogue": metrics,
                 "partial_snapshot": (
                     False
-                    if status in {"updated", "unchanged", "unchanged_upstream"}
+                    if status
+                    in {"updated", "unchanged", "unchanged_upstream", "unchanged_http"}
                     else status == "partial"
                     or (
                         selected is old
@@ -420,7 +448,8 @@ def assemble(
                 ),
                 "attempted_catalogue": fresh_metrics,
                 "retention_reason": reason,
-                "upstream_download_skipped": status == "unchanged_upstream",
+                "upstream_download_skipped": status
+                in {"unchanged_upstream", "unchanged_http"},
                 "shrink_warning": warning,
                 "bytes": (
                     (directory / selected["file"]).stat().st_size
