@@ -97,6 +97,7 @@ LEGACY_PHYSICAL = {
     "name_claim_members",
     "name_claim_sets",
     "title_names_grouped",
+    "title_url_literal_lookup",
     *(name + "_packed" for name in SHARED_OBJECTS),
     *(
         "metadata_" + role + "_dictionary"

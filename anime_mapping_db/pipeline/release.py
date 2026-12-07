@@ -648,6 +648,7 @@ def package_release(
             "evidence_membership_storage": MEMBERSHIP_STORAGE,
             "conflict_reason_storage": "constant-if-homogeneous-v1",
             "metadata_storage": "dictionary-encoded-v7",
+            "url_reverse_lookup": "sparse-literal-v1",
             "scope_storage": "scope-dictionaries-v2-exact-lowercase",
             "identity_storage": "native-values-namespace-dictionary-v1",
             "sqlite_compression": {
