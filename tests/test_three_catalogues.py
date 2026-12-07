@@ -255,6 +255,9 @@ class ThreeCataloguesTests(unittest.TestCase):
         with (
             httpx.Client(transport=httpx.MockTransport(handler)) as client,
             patch("anime_mapping_db.collectors.crawler_policy.time.sleep"),
+            patch.dict(
+                os.environ, {"MAPPINGS_ANIMEVOST_ROBOTS_PERMISSION_CONFIRMED": "0"}
+            ),
         ):
             reader = PublicReader(client, "titles_animevost", VOST)
             reader.get(VOST + "/sitemap.xml")
