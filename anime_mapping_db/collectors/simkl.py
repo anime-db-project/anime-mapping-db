@@ -77,7 +77,12 @@ def fetch_titles(client, url, previous=None, target=None, *, importer="titles_si
             row = project_simkl(payload)
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code != 404:
-                if observed and recoverable_interruption(exc):
+                # A redirect is not an identity assertion. Do not follow
+                # it or attach the requested ID to the redirect destination.
+                if observed and (
+                    recoverable_interruption(exc)
+                    or 300 <= exc.response.status_code < 400
+                ):
                     raise PartialCatalogue(list(rows.values()), exc) from None
                 raise
             row = rows.get(native, {"id": native, "title_names": []})

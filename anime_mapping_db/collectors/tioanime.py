@@ -137,7 +137,18 @@ def fetch_tioanime(client: httpx.Client, url: str) -> list[dict]:
 
     rows = []
     for slug in sorted(catalogue):
-        html = get_html(f"{ORIGIN}/anime/{slug}")
+        try:
+            html = get_html(f"{ORIGIN}/anime/{slug}")
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code not in {404, 410}:
+                raise
+            # A stale directory link is not evidence that the card still
+            # exists. Do not invent a mapping or follow an alternate endpoint.
+            logging.warning(
+                "TioAnime catalogue contains a missing card; skipping HTTP %d",
+                exc.response.status_code,
+            )
+            continue
         if not re.search(r"<h1(?:\s|>)", html, re.I):
             raise ValueError("Invalid TioAnime metadata page")
         ids = set(_JIKAN.findall(html))
