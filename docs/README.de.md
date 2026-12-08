@@ -21,20 +21,20 @@ In neuen Releases entspricht ein Namespace einer Quelle. `source_namespaces` ent
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## Datenbank in Zahlen
 
-Dieses Release enthält **35,028 indexierte AMDB-Identitätsgruppen**. Das ist eine Datenbankkennzahl, **keine verifizierte Anzahl unterschiedlicher Anime-Titel**.
+Dieses Release enthält **35,201 indexierte AMDB-Identitätsgruppen**. Das ist eine Datenbankkennzahl, **keine verifizierte Anzahl unterschiedlicher Anime-Titel**.
 
 | Kennzahl | Wert |
 | --- | ---: |
-| Indexierte AMDB-Identitätsgruppen | **35,028** |
-| Provider-ID-Namensräume | **72** |
-| Quelldatensätze | **52** |
-| Akzeptierte Mapping-Kanten | **1,352,977** |
-| Sichere gerichtete Routen | **2,637,713** |
-| Mehrdeutige Zuordnungsrichtungen | **22,892** |
-| Quellrecords | **926,649** |
-| Evidenzbeziehungen | **2,477,313** |
-| SQLite-Größe | **233.8 MiB** |
-| Komprimierte SQLite-Größe | **59.8 MiB** |
+| Indexierte AMDB-Identitätsgruppen | **35,201** |
+| Provider-ID-Namensräume | **73** |
+| Quelldatensätze | **58** |
+| Akzeptierte Mapping-Kanten | **1,357,394** |
+| Sichere gerichtete Routen | **2,644,980** |
+| Mehrdeutige Zuordnungsrichtungen | **23,345** |
+| Quellrecords | **928,258** |
+| Evidenzbeziehungen | **2,482,509** |
+| SQLite-Größe | **210.2 MiB** |
+| Komprimierte SQLite-Größe | **54.7 MiB** |
 
 <a name="database-ambiguity"></a>
 
@@ -43,19 +43,19 @@ Dieses Release enthält **35,028 indexierte AMDB-Identitätsgruppen**. Das ist e
 
 Eine mehrdeutige Richtung bedeutet, dass eine Quell-ID mehrere akzeptierte Kandidaten in einem Ziel-Namespace besitzt, nicht zwingend eine fehlerhafte Zuordnung verschiedener Werke. Häufige Ursachen sind unterschiedliche Serien- und Staffelgrenzen, geteilte Staffeln, Specials, Episodenbereiche und Zusammenfassungen. Auch veraltete oder widersprüchliche Quelldaten sind möglich. Eine automatische Auswahl bleibt gesperrt; die ursprünglichen Belege bleiben erhalten.
 
-Betroffene externe IDs: **12,180**. Doppelte (Anbieter, ID)-Schlüssel: **0**. Die Zahl bestätigter Zuordnungsfehler ist nicht ermittelt.
+Betroffene externe IDs: **12,396**. Doppelte (Anbieter, ID)-Schlüssel: **0**. Die Zahl bestätigter Zuordnungsfehler ist nicht ermittelt.
 
 ### Belegte Unterschiede der Zuordnungsebene
 
 | Kennzahl | Wert |
 | --- | ---: |
-| Serie / verschiedene Staffeln | **7,968** |
-| Teile derselben Staffel | **214** |
-| Specials / weitere Episodengruppen | **726** |
+| Serie / verschiedene Staffeln | **7,872** |
+| Teile derselben Staffel | **211** |
+| Specials / weitere Episodengruppen | **716** |
 | Disjunkte Episodenbereiche | **104** |
 | Disjunkte Film-Episodenbereiche | **0** |
-| Belege vorhanden, Ursache nicht geklärt | **6,699** |
-| Keine unterstützten Belege zur Zuordnungsebene | **7,181** |
+| Belege vorhanden, Ursache nicht geklärt | **7,017** |
+| Keine unterstützten Belege zur Zuordnungsebene | **7,425** |
 
 Eine konkrete Kategorie setzt explizite Belege für alle Kandidaten in einem Datensatz voraus. Sie beschreibt die Struktur der Zuordnung, nicht deren unabhängig geprüfte Richtigkeit.
 
@@ -68,20 +68,20 @@ Eine konkrete Kategorie setzt explizite Belege für alle Kandidaten in einem Dat
 
 | Kennzahl | Pro Abfrage | Offene Sitzung |
 | --- | ---: | ---: |
-| Median | **1.675 ms** | **0.102 ms** |
-| Mittelwert | **1.686 ms** | **0.108 ms** |
-| p95 | **1.758 ms** | **0.157 ms** |
-| p99 | **1.862 ms** | **0.195 ms** |
-| Sequentielle Abfragen/s | **593** | **9,226** |
+| Median | **1.210 ms** | **0.051 ms** |
+| Mittelwert | **1.216 ms** | **0.055 ms** |
+| p95 | **1.263 ms** | **0.085 ms** |
+| p99 | **1.316 ms** | **0.110 ms** |
+| Sequentielle Abfragen/s | **822** | **18,232** |
 
 Sitzungsaufbau und Aufwärmen ausgeschlossen; identische Ergebnisse geprüft.
 
 | Operation — Median (ms) | Pro Abfrage | Offene Sitzung |
 | --- | ---: | ---: |
-| Titel | **1.487 ms** | **0.059 ms** |
-| Titelsuche | **1.438 ms** | **0.055 ms** |
-| Sprachfilter | **1.439 ms** | **0.064 ms** |
-| AMDB-Gruppe | **1.464 ms** | **0.062 ms** |
+| Titel | **1.104 ms** | **0.033 ms** |
+| Titelsuche | **1.042 ms** | **0.031 ms** |
+| Sprachfilter | **1.056 ms** | **0.035 ms** |
+| AMDB-Gruppe | **1.069 ms** | **0.034 ms** |
 
 Sequentielle MappingResolver-Lookups auf der Release-SQLite mit warmem Cache, Linux / Python 3.12 / SQLite 3.46.1. 300 IDs × 2 Runden; keine Netzwerklatenz.
 
@@ -89,7 +89,7 @@ Benchmark-Ergebnisse hängen von Hardware (CPU, RAM und Speicher), Betriebssyste
 
 </details>
 
-Release-Snapshot: **2026-12-05**, [v2026.12.05.66](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.05.66). [Aktuelles Manifest](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+Release-Snapshot: **2026-12-08**, [v2026.12.08.70](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.08.70). [Aktuelles Manifest](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 

@@ -21,20 +21,20 @@ Dans les nouvelles versions, un espace de noms correspond à une source. `source
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## La base en chiffres
 
-Cette version contient **35,028 groupes d'identités AMDB indexés**. Il s'agit d'une mesure de la base, **pas du nombre vérifié de titres d'anime distincts**.
+Cette version contient **35,201 groupes d'identités AMDB indexés**. Il s'agit d'une mesure de la base, **pas du nombre vérifié de titres d'anime distincts**.
 
 | Indicateur | Valeur |
 | --- | ---: |
-| Groupes d'identités AMDB indexés | **35,028** |
-| Espaces d'ID fournisseurs | **72** |
-| Jeux sources | **52** |
-| Liens acceptés | **1,352,977** |
-| Routes dirigées sûres | **2,637,713** |
-| Correspondances directionnelles ambiguës | **22,892** |
-| Enregistrements sources | **926,649** |
-| Relations de preuves | **2,477,313** |
-| Taille SQLite | **233.8 MiB** |
-| SQLite compressée | **59.8 MiB** |
+| Groupes d'identités AMDB indexés | **35,201** |
+| Espaces d'ID fournisseurs | **73** |
+| Jeux sources | **58** |
+| Liens acceptés | **1,357,394** |
+| Routes dirigées sûres | **2,644,980** |
+| Correspondances directionnelles ambiguës | **23,345** |
+| Enregistrements sources | **928,258** |
+| Relations de preuves | **2,482,509** |
+| Taille SQLite | **210.2 MiB** |
+| SQLite compressée | **54.7 MiB** |
 
 <a name="database-ambiguity"></a>
 
@@ -43,19 +43,19 @@ Cette version contient **35,028 groupes d'identités AMDB indexés**. Il s'agit 
 
 Une route ambiguë signifie qu'un ID source possède plusieurs candidats acceptés dans un espace cible, et non nécessairement que des œuvres distinctes sont associées par erreur. Les découpages différents des séries et saisons, les saisons divisées, les épisodes spéciaux, les plages d'épisodes et les compilations sont des causes fréquentes. Des données sources obsolètes ou contradictoires sont aussi possibles. La sélection automatique reste bloquée et les preuves originales sont conservées.
 
-ID externes concernés: **12,180**. Clés (fournisseur, ID) en double: **0**. Le nombre d'erreurs de correspondance confirmées n'a pas été établi.
+ID externes concernés: **12,396**. Clés (fournisseur, ID) en double: **0**. Le nombre d'erreurs de correspondance confirmées n'a pas été établi.
 
 ### Différences de périmètre documentées
 
 | Indicateur | Valeur |
 | --- | ---: |
-| Série / saisons différentes | **7,968** |
-| Parties d'une même saison | **214** |
-| Épisodes spéciaux / autres groupes | **726** |
+| Série / saisons différentes | **7,872** |
+| Parties d'une même saison | **211** |
+| Épisodes spéciaux / autres groupes | **716** |
 | Plages d'épisodes disjointes | **104** |
 | Plages d'épisodes de film disjointes | **0** |
-| Preuves présentes, cause non établie | **6,699** |
-| Aucune preuve de périmètre prise en charge | **7,181** |
+| Preuves présentes, cause non établie | **7,017** |
+| Aucune preuve de périmètre prise en charge | **7,425** |
 
 Une catégorie précise exige des preuves explicites pour tous les candidats dans un même jeu de données. Elle décrit la structure de la correspondance, pas son exactitude vérifiée indépendamment.
 
@@ -68,20 +68,20 @@ Une catégorie précise exige des preuves explicites pour tous les candidats dan
 
 | Indicateur | Par requête | Session ouverte |
 | --- | ---: | ---: |
-| Médiane | **1.675 ms** | **0.102 ms** |
-| Moyenne | **1.686 ms** | **0.108 ms** |
-| p95 | **1.758 ms** | **0.157 ms** |
-| p99 | **1.862 ms** | **0.195 ms** |
-| Requêtes séquentielles/s | **593** | **9,226** |
+| Médiane | **1.210 ms** | **0.051 ms** |
+| Moyenne | **1.216 ms** | **0.055 ms** |
+| p95 | **1.263 ms** | **0.085 ms** |
+| p99 | **1.316 ms** | **0.110 ms** |
+| Requêtes séquentielles/s | **822** | **18,232** |
 
 Ouverture et préchauffage exclus ; résultats identiques vérifiés.
 
 | Opération — Médiane (ms) | Par requête | Session ouverte |
 | --- | ---: | ---: |
-| Titres | **1.487 ms** | **0.059 ms** |
-| Recherche de titres | **1.438 ms** | **0.055 ms** |
-| Recherche par langue | **1.439 ms** | **0.064 ms** |
-| Groupe AMDB | **1.464 ms** | **0.062 ms** |
+| Titres | **1.104 ms** | **0.033 ms** |
+| Recherche de titres | **1.042 ms** | **0.031 ms** |
+| Recherche par langue | **1.056 ms** | **0.035 ms** |
+| Groupe AMDB | **1.069 ms** | **0.034 ms** |
 
 Appels séquentiels MappingResolver sur SQLite publiée avec cache chaud, Linux / Python 3.12 / SQLite 3.46.1. 300 IDs × 2 tours ; pas de latence réseau/API.
 
@@ -89,7 +89,7 @@ Les résultats dépendent du matériel (CPU, RAM et stockage), du système d’e
 
 </details>
 
-Instantané de version: **2026-12-05**, [v2026.12.05.66](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.05.66). [Manifeste actuel](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+Instantané de version: **2026-12-08**, [v2026.12.08.70](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.08.70). [Manifeste actuel](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 

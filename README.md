@@ -19,20 +19,20 @@ A reusable, evidence-aware SQLite catalogue for linking anime identifiers across
 <!-- BEGIN AUTO-GENERATED DATABASE STATS -->
 ## Database at a glance
 
-This release contains **35,028 indexed AMDB identity groups**. This measures indexed identity groups, **not a verified count of distinct anime works**.
+This release contains **35,201 indexed AMDB identity groups**. This measures indexed identity groups, **not a verified count of distinct anime works**.
 
 | Metric | Value |
 | --- | ---: |
-| Indexed AMDB identity groups | **35,028** |
-| Provider ID namespaces | **72** |
-| Source datasets | **52** |
-| Accepted mapping edges | **1,352,977** |
-| Safe directed export routes | **2,637,713** |
-| Ambiguous mapping routes | **22,892** |
-| Source records | **926,649** |
-| Evidence relationships | **2,477,313** |
-| Runtime SQLite size | **233.8 MiB** |
-| Compressed SQLite size | **59.8 MiB** |
+| Indexed AMDB identity groups | **35,201** |
+| Provider ID namespaces | **73** |
+| Source datasets | **58** |
+| Accepted mapping edges | **1,357,394** |
+| Safe directed export routes | **2,644,980** |
+| Ambiguous mapping routes | **23,345** |
+| Source records | **928,258** |
+| Evidence relationships | **2,482,509** |
+| Runtime SQLite size | **210.2 MiB** |
+| Compressed SQLite size | **54.7 MiB** |
 
 <a name="database-ambiguity"></a>
 
@@ -41,19 +41,19 @@ This release contains **35,028 indexed AMDB identity groups**. This measures ind
 
 An ambiguous route means one source ID has multiple accepted candidates in a target namespace, not that several unrelated titles are incorrectly mapped. Different series/season boundaries, split seasons, specials, episode ranges and compilations can legitimately cause such relations. Stale or inconsistent upstream mappings are also possible. Ambiguous automatic lookups remain blocked; the original evidence is retained.
 
-Affected external IDs: **12,180**. Duplicate (provider, ID) node keys: **0**. Confirmed mapping errors: not established.
+Affected external IDs: **12,396**. Duplicate (provider, ID) node keys: **0**. Confirmed mapping errors: not established.
 
 ### Documented scope differences
 
 | Metric | Value |
 | --- | ---: |
-| Series / different seasons | **7,968** |
-| Parts of one season | **214** |
-| Special / other episode buckets | **726** |
+| Series / different seasons | **7,872** |
+| Parts of one season | **211** |
+| Special / other episode buckets | **716** |
 | Disjoint episode ranges | **104** |
 | Disjoint movie episode ranges | **0** |
-| Scope evidence present, reason not established | **6,699** |
-| No supported scope evidence | **7,181** |
+| Scope evidence present, reason not established | **7,017** |
+| No supported scope evidence | **7,425** |
 
 Specific categories require explicit scope evidence for every candidate in one dataset. They describe the structure of the mapping, not independently verified correctness.
 
@@ -66,20 +66,20 @@ Specific categories require explicit scope evidence for every candidate in one d
 
 | Metric | Per call | Open session |
 | --- | ---: | ---: |
-| Median lookup | **1.675 ms** | **0.102 ms** |
-| Mean lookup | **1.686 ms** | **0.108 ms** |
-| p95 lookup | **1.758 ms** | **0.157 ms** |
-| p99 lookup | **1.862 ms** | **0.195 ms** |
-| Sequential queries per second | **593** | **9,226** |
+| Median lookup | **1.210 ms** | **0.051 ms** |
+| Mean lookup | **1.216 ms** | **0.055 ms** |
+| p95 lookup | **1.263 ms** | **0.085 ms** |
+| p99 lookup | **1.316 ms** | **0.110 ms** |
+| Sequential queries per second | **822** | **18,232** |
 
 Session setup and warmup excluded; identical results verified.
 
 | Operation — Median (ms) | Per call | Open session |
 | --- | ---: | ---: |
-| Title names | **1.487 ms** | **0.059 ms** |
-| Title search | **1.438 ms** | **0.055 ms** |
-| Search by language | **1.439 ms** | **0.064 ms** |
-| AMDB group | **1.464 ms** | **0.062 ms** |
+| Title names | **1.104 ms** | **0.033 ms** |
+| Title search | **1.042 ms** | **0.031 ms** |
+| Search by language | **1.056 ms** | **0.035 ms** |
+| AMDB group | **1.069 ms** | **0.034 ms** |
 
 Warm-cache, sequential, read-only MappingResolver calls against the released SQLite on Linux / Python 3.12 / SQLite 3.46.1. 300 IDs × 2 rounds. Not network/API latency.
 
@@ -87,7 +87,7 @@ Benchmark results depend on hardware (CPU, RAM and storage), operating system, S
 
 </details>
 
-Release snapshot: **2026-12-05**, [v2026.12.05.66](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.05.66). [Current release manifest](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
+Release snapshot: **2026-12-08**, [v2026.12.08.70](https://github.com/anime-db-project/anime-mapping-db/releases/tag/v2026.12.08.70). [Current release manifest](https://github.com/anime-db-project/anime-mapping-db/releases/latest/download/manifest.json).
 
 <!-- END AUTO-GENERATED DATABASE STATS -->
 
