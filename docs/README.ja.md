@@ -193,7 +193,7 @@ Anime Mapping DB は外部サービスに依存しない安定した作品 ID `a
 - [Anixart](https://anixart-app.com) — 公開作品ページ、数値 ID、作品名、別名。許可済みの既知 ID を `MAPPINGS_ANIXART_RELEASE_IDS` にカンマ区切りで指定し、収集・再配布の許可を `MAPPINGS_ANIXART_TITLES_PERMISSION_CONFIRMED=1` で確認してください。1 日最大 100 件。全件索引やモバイル API は使用しません。正規化した異なる 2 名称と年、形式、総話数が一致する唯一の既存グループにのみ ID を追加します。
 - BS.to — シリーズとシーズンの ID を分離し、Anime ジャンルを確認。別ホストに切り替えず、実収集は未確認。
 
-**データの範囲。** マッピングデータベースには ID、タイトル、出典ごとの作品形式（TV、Movie、OVA など）、リンク、関連情報を収録します。公開年と総エピソード数は収集および内部照合にのみ使用し、公開 SQLite、モジュール、エクスポートには含めません。`WorkResolver.formats(provider, id)` は出典ごとの形式を返し、`WorkResolver.candidates(provider, id)` はタイトルの一致候補を返しますが、確定した対応関係ではありません。
+**データの範囲。** マッピングデータベースには ID、タイトル、出典ごとの作品形式（TV、Movie、OVA など）、リンク、関連情報を収録します。公開年と総エピソード数は収集および内部照合にのみ使用し、公開 SQLite、モジュール、エクスポートには含めません。`WorkResolver.formats(provider, id)` は出典ごとの形式を返し、`WorkResolver.candidates(provider, id)` はタイトルの一致候補を返しますが、確定した対応関係ではありません。 `WorkResolver.sequence_candidates(provider, id)` は最大100件のタイトル・形式の候補を、競合のない共通の前日譚や続編に基づいて順位付けし、元の関係の根拠を返します。AMDB の対応関係は変更しません。
 
 
 各ソースの収集・再配布の許可を確認する必要があり、AnimeVost の詳細収集には追加の許可が必要。 `MAPPINGS_ONWAVE_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_BSTO_TITLES_PERMISSION_CONFIRMED=1`, `MAPPINGS_ANIMEVOST_DETAILS_PERMISSION_CONFIRMED=1`.
