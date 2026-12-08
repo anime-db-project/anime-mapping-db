@@ -5,15 +5,15 @@
 # Raw input snapshots can be re-imported locally by the offline release build.
 _REVISIONS = {
     "allanime": 2,
-    "tioanime": 2,
+    "tioanime": 3,
     "titles_onwave": 2,
     "titles_animevost": 2,
-    "titles_anilist": 3,
+    "titles_anilist": 4,
     "titles_shikimori": 2,
     "titles_anisearch": 2,
     "titles_tsukuyomi": 2,
     "titles_voiranime": 2,
-    "titles_simkl": 2,
+    "titles_simkl": 3,
     "titles_tmdb_movie": 2,
     "titles_tmdb_tv": 2,
     "titles_hikka": 2,

@@ -139,12 +139,27 @@ def fetch_known_titles(client, url, previous=None):
             if observed and recoverable_interruption(exc):
                 raise PartialCatalogue(list(rows.values()), exc) from None
             raise
+        # HTTP 200 is not proof of GraphQL success. Report the specific
+        # validation stage without logging response text or credentials.
+        reason = None
         if not isinstance(payload, dict) or payload.get("errors"):
-            raise ValueError("AniList GraphQL catalogue error")
-        block = payload["data"]["Page"]
+            reason = "graphql_response_error"
+        else:
+            data = payload.get("data")
+            block = data.get("Page") if isinstance(data, dict) else None
+            if not isinstance(block, dict) or not isinstance(block.get("media"), list):
+                reason = "response_invalid"
+            elif (
+                not isinstance(block.get("pageInfo"), dict)
+                or block["pageInfo"].get("hasNextPage") is not False
+            ):
+                reason = "pagination_invalid"
+        if reason:
+            exc = CollectionFailure(reason)
+            if observed:
+                raise PartialCatalogue(list(rows.values()), exc)
+            raise exc
         items = block["media"]
-        if not isinstance(items, list) or block["pageInfo"]["hasNextPage"] is not False:
-            raise ValueError("Incomplete AniList known-ID batch")
         batch = {}
         for item in items:
             row = project_anilist(item)
