@@ -35,6 +35,7 @@ from anime_mapping_db.pipeline.updater import _download, _sha256_file, _utc_now
 from anime_mapping_db.pipeline.upstream_versions import verifying, verify_file
 from anime_mapping_db.pipeline.parser_versions import parser_revision
 from anime_mapping_db.pipeline.collection_policy import uses_previous_snapshot
+from anime_mapping_db.pipeline.http_validators import checking, UnchangedHTTP, validated
 
 
 def _filename(spec: MappingSourceSpec) -> str:
@@ -195,6 +196,7 @@ def collect(
     *,
     previous_directory: Path | None = None,
     upstream_revision=None,
+    http_state=None,
 ) -> dict:
     directory.mkdir(parents=True, exist_ok=True)
     previous = {}
@@ -229,6 +231,16 @@ def collect(
         status = "unavailable"
         failure = None
         partial = False
+        validator = None
+        reused_http = None
+        prior_http = (
+            validated(http_state.get("http_validator"))
+            if http_state
+            and http_state.get("parser_revision", 1) == parser_revision(spec.importer)
+            and isinstance(http_state.get("sha256"), str)
+            and len(http_state["sha256"]) == 64
+            else None
+        )
         started = time.monotonic()
         try:
             if source_preflight(spec) == "source_suspended":
@@ -237,7 +249,10 @@ def collect(
                     entries.append(previous[spec.name])
                 continue
             try:
-                with verifying(upstream_revision):
+                with (
+                    verifying(upstream_revision),
+                    checking(spec, prior_http) as http_session,
+                ):
                     if uses_previous_snapshot(spec.importer):
                         prior = prior_details.get(spec.name) or previous.get(spec.name)
                         base = (
@@ -252,7 +267,30 @@ def collect(
                         )
                     else:
                         _download(spec, temp)
+                    if http_session:
+                        validator = http_session.observed
                 verify_file(temp, upstream_revision)
+            except UnchangedHTTP:
+                # The assembler owns the validated prior snapshot. Never
+                # fabricate a new payload from a 304 response.
+                if not prior_http or not http_state:
+                    raise
+                reused_http = {
+                    "http_validator": prior_http,
+                    "previous_sha256": http_state["sha256"],
+                }
+                if spec.name in previous:
+                    prior = previous[spec.name]
+                    if (
+                        prior.get("http_validator") != prior_http
+                        or prior["sha256"] != http_state["sha256"]
+                    ):
+                        raise ValueError("Local HTTP snapshot mismatch")
+                    entries.append(prior)
+                    status = "unchanged"
+                else:
+                    status = "unchanged_http"
+                continue
             except PartialCatalogue as exc:
                 if (
                     spec.importer not in INCREMENTAL_PARTIAL_IMPORTERS
@@ -302,8 +340,17 @@ def collect(
             if old and old["sha256"] == sha:
                 entries.append(
                     {
-                        **{k: v for k, v in old.items() if k != "upstream_revision"},
+                        **{
+                            k: v
+                            for k, v in old.items()
+                            if k not in {"upstream_revision", "http_validator"}
+                        },
                         "parser_revision": parser_revision(spec.importer),
+                        **(
+                            {"http_validator": validator}
+                            if validator and not partial
+                            else {}
+                        ),
                         **(
                             {"upstream_revision": upstream_revision.token}
                             if upstream_revision and not partial
@@ -325,6 +372,11 @@ def collect(
                         "sha256": sha,
                         "downloaded_at": _utc_now(),
                         "parser_revision": parser_revision(spec.importer),
+                        **(
+                            {"http_validator": validator}
+                            if validator and not partial
+                            else {}
+                        ),
                         **(
                             {"upstream_revision": upstream_revision.token}
                             if upstream_revision and not partial
@@ -348,6 +400,7 @@ def collect(
                     "collection_mode": spec.collection_mode,
                     "status": status,
                     "failure": failure,
+                    **(reused_http or {}),
                     "duration_seconds": round(time.monotonic() - started, 3),
                     "bytes": (
                         (directory / previous[spec.name]["file"]).stat().st_size
