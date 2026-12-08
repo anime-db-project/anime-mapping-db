@@ -56,7 +56,9 @@ def project_anilist(item: dict) -> dict:
     if facts:
         row["match_facts"] = facts
     for edge in (item.get("relations") or {}).get("edges") or []:
-        node = edge.get("node") or {}
+        if not isinstance(edge, dict) or not isinstance(edge.get("node"), dict):
+            continue
+        node = edge["node"]
         relation = str(edge.get("relationType") or "").lower()
         from anime_mapping_db.work_catalogue import RELATIONS
         from anime_mapping_db.native_ids import positive_id

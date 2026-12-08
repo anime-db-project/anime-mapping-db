@@ -682,6 +682,16 @@ class WorkResolver(ReadSessionMixin):
             (provider, str(external_id)),
         )
 
+    def sequence_candidates(self, provider, external_id, *, limit=20):
+        """Read-only candidates corroborated by mapped prequels or sequels."""
+        from anime_mapping_db.work_sequence import sequence_candidates
+
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError("Limit must be 1..100")
+        if not self.path.is_file():
+            return []
+        return sequence_candidates(self, provider, external_id, limit=limit)
+
     def candidates(self, provider, external_id, *, limit=20):
         """Exact multi-name candidates, never graph edges.
 

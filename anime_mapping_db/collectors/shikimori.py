@@ -14,7 +14,8 @@ from anime_mapping_db.title_names import (
     project_names,
 )
 
-from anime_mapping_db.work_catalogue import make_facts, add_resource
+from anime_mapping_db.work_catalogue import make_facts, add_resource, related
+from anime_mapping_db.native_ids import positive_id
 from anime_mapping_db.collectors._title_common import _row, validate_catalogue, _add
 
 
@@ -60,6 +61,29 @@ def project_shikimori(item: dict) -> dict:
         }.get(link.get("kind"))
         if kind:
             add_resource(row, link.get("url"), kind, "externalLinks.url")
+    # The official GraphQL RelatedType exposes anime and manga separately.
+    # Preserve only explicit anime-to-anime relations, never names of franchises
+    # or the internal ID of the relation record itself.
+    kinds = {
+        "prequel": "prequel",
+        "sequel": "sequel",
+        "side_story": "side_story",
+        "parent_story": "parent",
+        "alternative_version": "alternative",
+        "summary": "summary",
+        "spin_off": "spin_off",
+        "other": "other",
+    }
+    for claim in item.get("related") or []:
+        if not isinstance(claim, dict):
+            continue
+        anime = claim.get("anime")
+        relation = kinds.get(str(claim.get("relationKind") or "").lower())
+        if not isinstance(anime, dict) or claim.get("manga") or not relation:
+            continue
+        target = positive_id(anime.get("id"))
+        if target and target != row["id"]:
+            related(row, "shikimori", target, relation, "related.relationKind")
     return row
 
 
@@ -74,7 +98,7 @@ def fetch_titles(client, url, previous=None, target=None, *, max_pages=None):
         query = (
             "query{animes(page:"
             + str(page)
-            + ",limit:50,order:id){id malId name russian english japanese licenseNameRu synonyms url kind episodes airedOn{year} externalLinks{kind url}}}"
+            + ",limit:50,order:id){id malId name russian english japanese licenseNameRu synonyms url kind episodes airedOn{year} externalLinks{kind url} related{relationKind anime{id}}}}"
         )
         payload = paced.post(url, json={"query": query}).json()
         if payload.get("errors"):
